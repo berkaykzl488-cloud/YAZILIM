@@ -121,6 +121,7 @@ return function (Router $r) {
     }, ['auth' => 'none', 'csrf' => false]);
 
     $r->get('exchange/quote', function (Req $q, Db $db) {
+        RateLimit::enforce('exq_ip:' . $q->ip, 120, 60); // P8b
         $m = Exchange::market($db, Exchange::parseMarket($q->q('m')));
         if (!$m || !(int)$m['is_on']) {
             throw HttpError::notFound('Bu server şu an borsada değil.');
@@ -290,6 +291,15 @@ return function (Router $r) {
         return IdemTx::run($db, $u['id'], $key, $q->method . ' ' . $q->path, function (Db $db) use ($q, $u, $in, $fn, $detail) {
             $o = Exchange::lockOrder($db, $q->param('id'));
             $me = $db->one('SELECT * FROM {users} WHERE id=?', [(int)$u['id']]);
+            // P8b: operatör, alıcısı ya da (eşlenen/eşlenecek) satıcısı olduğu borsa siparişinde işlem yapamaz
+            $parties = array_merge([$o['user_id']], array_column(Exchange::fillsOf($db, $o['id']), 'seller_id'));
+            if (!empty($in['offer']) && is_scalar($in['offer'])) {
+                try {
+                    $parties[] = $db->val('SELECT user_id FROM {ex_offers} WHERE id=?', [Exchange::parseOffer($in['offer'])]);
+                } catch (HttpError $e) {
+                }
+            }
+            Perm::notSelf($me, $parties, 'Kendi borsa işleminizde (alıcı ya da satıcı olarak) operatörlük yapamazsınız; başka bir yetkili ya da yönetici yapmalı.');
             $msg = $fn($db, $me, $o, $in);
             $d = $detail($db, $o['id']);
             return ['msg' => $msg, 'data' => $d, 'patch' => ['upsert' => ['exOrders' => [$d['order']], 'exOffers' => $d['offers']]]];

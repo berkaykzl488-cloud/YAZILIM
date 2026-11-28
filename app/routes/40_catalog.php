@@ -66,6 +66,9 @@ return function (Router $r) {
     // ?sec=tr|pvp &server=sv3 &cat=yang|item|karakter|ep &game= &q= &seller=u5 &sort=yeni|ucuz|pahali|eski &after= &limit=
     $r->get('listings', function (Req $q, Db $db) use ($limitOf) {
         $f = Catalog::filtersFrom($q->query);
+        if ($f['q'] !== '') {
+            RateLimit::enforce('search_ip:' . $q->ip, 120, 60); // P8b: metin araması (LIKE) pahalı
+        }
         list($rows, $next) = Catalog::query($db, $f, $limitOf($q));
         list($L, $U) = Catalog::presentMany($db, $rows);
         return ['data' => ['listings' => $L, 'users' => $U, 'next' => $next]];
@@ -79,7 +82,7 @@ return function (Router $r) {
         }
         // görüntülenme: sahibi hariç, aynı IP için ilan başına 30 dakikada bir
         $own = $u && (int)$u['id'] === (int)$l['seller_id'];
-        if (!$own && $l['status'] === 'aktif' && RateLimit::hit('view:' . $q->ip . ':' . (int)$l['id'], 1, 1800)['allowed']) {
+        if (!$own && $l['status'] === 'aktif' && RateLimit::hit('view_' . (int)$l['id'] . ':' . $q->ip, 1, 1800)['allowed']) {
             $db->exec('UPDATE {listings} SET views=views+1 WHERE id=?', [(int)$l['id']]);
         }
         $out = $one($db, $l['id']);

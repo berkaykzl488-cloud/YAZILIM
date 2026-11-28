@@ -22,6 +22,8 @@ return function (Router $r) {
         if (Auth::$user) {
             throw new HttpError(409, 'Zaten giriş yapmış durumdasınız.', 'logged_in');
         }
+        // P8b: başarısız denemeler de sayılır ("bu e-posta kayıtlı" yanıtıyla hesap taraması yavaşlasın)
+        RateLimit::enforce('reg_try:' . $q->ip, 30, 3600, true, 'Bu bağlantıdan çok fazla üyelik denemesi yapıldı. Lütfen bir saat sonra tekrar deneyin.');
         $in = $q->body();
         $v = new V($in);
         $name = $v->str('name', 3, 20, V::RX_NAME, 'Kullanıcı adı 3-20 karakter olmalı; yalnızca harf, rakam ve alt çizgi kullanın.');
@@ -135,6 +137,7 @@ return function (Router $r) {
     };
 
     $r->post('auth/tfa/verify', function (Req $q, Db $db) use ($ctx) {
+        RateLimit::enforce('tfa_ip:' . $q->ip, 30, 900, true, 'Çok fazla doğrulama denemesi yapıldı. Lütfen 15 dakika sonra tekrar deneyin.'); // P8b
         list($u, $purposes, $pending) = $ctx($db);
         $in = $q->body();
         $cid = isset($in['id']) && is_scalar($in['id']) ? (int)$in['id'] : ($pending ? (int)$pending['cid'] : 0);

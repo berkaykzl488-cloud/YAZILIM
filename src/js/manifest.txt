@@ -61,4 +61,5 @@ prod/98h-hesabim.js
 prod/98g-google.js
 prod/97p7-admin.js
 prod/98p7-actions.js
+prod/98s-csp.js
 99z-start.js

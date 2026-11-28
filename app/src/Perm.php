@@ -91,6 +91,23 @@ final class Perm
     }
 
     /**
+     * P8b görevler ayrılığı: yönetici olmayan çalışan, kendi hesabını ilgilendiren para/güven kararını veremez
+     * (kendine bakiye ekleme, kendi yüklemesini/çekimini onaylama, taraf olduğu itirazı ya da borsa siparişini sonuçlandırma,
+     * kendi kimliğini onaylama). $ownerIds: kaydın sahibi/tarafları (kullanıcı kimlikleri).
+     */
+    public static function notSelf($actor, $ownerIds, $msg = 'Kendi hesabınızı ilgilendiren bu işlemi yapamazsınız; başka bir yetkili ya da yönetici yapmalı.')
+    {
+        if (!is_array($actor) || self::isAdmin($actor)) {
+            return;
+        }
+        foreach ((array)$ownerIds as $id) {
+            if ($id !== null && (int)$id === (int)$actor['id']) {
+                throw new HttpError(403, $msg, 'self_action');
+            }
+        }
+    }
+
+    /**
      * Yetki verme kuralı: yönetici her şeyi verir. Çalışan YALNIZ kendi sahip olduğu yetkileri verebilir/kaldırabilir;
      * sahip olmadığı yetkiler hedefte nasılsa öyle kalır. Sahip olmadığı bir yetkiyi eklemeye çalışırsa 403.
      */

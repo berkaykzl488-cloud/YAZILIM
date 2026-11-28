@@ -186,6 +186,7 @@ return function (Router $r) {
     // İtiraz kararı / teslim edilmemiş siparişi iptal: {to:'seller'|'buyer'}
     $r->post('admin/orders/{id}/resolve', function (Req $q, Db $db) use ($act) {
         return $act($q, $db, function (Db $db, $o, $u, $in) {
+            \YP\Perm::notSelf($u, [$o['buyer_id'], $o['seller_id']], 'Taraf olduğunuz siparişin itirazına karar veremezsiniz; başka bir yetkili ya da yönetici karar vermeli.'); // P8b
             Orders::resolve($db, $o, $u, isset($in['to']) && is_string($in['to']) ? $in['to'] : '');
             return 'Karar uygulandı.';
         });
