@@ -25,10 +25,11 @@ else
 fi
 rm -rf "$RUN/api/data/rl" "$RUN/api/data/log"
 
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 PHP_CLI_SERVER_WORKERS=6 php -d display_errors=0 -d log_errors=1 \
   -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -54,7 +55,6 @@ kur() {
   CODE="${out##*$'\n'}"; BODY="${out%$'\n'*}"
 }
 csrf_of() { api "$1" GET boot ""; j .data.csrf; }
-sq() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
 PIDS=()
 wjobs() { local p; for p in "${PIDS[@]}"; do wait "$p"; done; PIDS=(); }
 ik() { echo "k$(date +%s%N)$RANDOM"; }
@@ -71,7 +71,7 @@ PW='Hesap-Sifresi-Gizli-77'
 
 echo "=== 1. Kurulum: P3 ($P3_REF), üzerinde veri ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang P4" site_url="http://127.0.0.1:$PORT"
 APW='Yonetici-Sifre-2026'

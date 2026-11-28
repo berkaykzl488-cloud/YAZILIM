@@ -1,6 +1,6 @@
 <?php
 /**
- * YALNIZ TEST: YP_TEST=1 ortam değişkeni VE SQLite veritabanı birlikte varsa yüklenir. Canlı sitede (MySQL) asla etkin değildir.
+ * YALNIZ TEST: YP_TEST=1 ortam değişkeni VE test veritabanı (Db::testFixtures) varsa yüklenir. Canlı sitede (YP_TEST yok) asla etkin değildir.
  */
 if (!defined('YP_APP')) { http_response_code(404); exit; }
 
@@ -9,7 +9,7 @@ use YP\Http\Req;
 use YP\Http\Router;
 
 return function (Router $r) {
-    if (!yp_test_mode() || !Db::hasMain() || Db::main()->dialect !== 'sqlite') {
+    if (!Db::testFixtures()) {
         return;
     }
     // e-posta/SMS kuyruğundaki son iletiler (doğrulama kodunu okumak için)

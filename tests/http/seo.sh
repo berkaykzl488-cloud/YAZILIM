@@ -15,9 +15,10 @@ B="http://127.0.0.1:$PORT"
 SLOG="$RUN/server.log"
 
 php "$REPO/tools/build.php" --prod --out="$SITE" >"$RUN/build.out" 2>&1 || { cat "$RUN/build.out"; exit 1; }
+YPT_SQLITE="$SITE/storage/test.sqlite"; . "$REPO/tests/http/_db.sh"
 YP_TEST=1 PHP_CLI_SERVER_WORKERS=4 php -d display_errors=0 -d log_errors=1 -S 127.0.0.1:$PORT -t "$SITE" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -44,7 +45,6 @@ crumbs() { echo "$BODY" | sed -n 's:.*<script type="application/ld+json" id="ldj
 crumbUrls() { echo "$BODY" | sed -n 's:.*<script type="application/ld+json" id="ldjson">\(.*\)</script>.*:\1:p' | head -1 | jq -r '[.["@graph"][] | select(.["@type"]=="BreadcrumbList") | .itemListElement[].item] | join(" ")' 2>/dev/null; }
 ldtype() { echo "$BODY" | sed -n 's:.*<script type="application/ld+json" id="ldjson">\(.*\)</script>.*:\1:p' | head -1 | jq -r "[.[\"@graph\"][] | select(.[\"@type\"]==\"$1\")] | .[0] $2" 2>/dev/null; }
 hdr() { echo "$HDRS" | sed -n "s/^$1: //Ip" | head -1; }
-sq() { php -r '$p=new PDO("sqlite:'"$SITE"'/storage/test.sqlite"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
 kur() {
   local jar="$1"; shift
   local csrf; csrf=$(curl -s -b "$jar" -c "$jar" "$B/kurulum/" | grep -o 'name="csrf" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"$//')
@@ -56,7 +56,7 @@ J_K="$RUN/k.jar"; J_A="$RUN/a.jar"; J_ADM="$RUN/adm.jar"
 
 echo "=== 1. kurulum + veri ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$SITE/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang SEO" site_url="$B"
 APW='Yonetici-Sifre-2026'

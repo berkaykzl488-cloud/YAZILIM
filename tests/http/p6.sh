@@ -33,10 +33,11 @@ echo "----" >> "$RUN/sendmail.log"
 EOF
 chmod +x "$RUN/sendmail.sh"
 
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 PHP_CLI_SERVER_WORKERS=6 php -d display_errors=0 -d log_errors=1 -d upload_max_filesize=32M -d post_max_size=40M \
   -d sendmail_path="$RUN/sendmail.sh" -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -67,8 +68,6 @@ kur() {
 }
 csrf_of() { api "$1" GET boot ""; j .data.csrf; }
 rl_reset() { rm -f "$RUN"/storage/rl/*.json; }
-sq() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
-sqx() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $p->exec($argv[1]);' "$1"; }
 cron_run() { YP_TEST=1 php -d sendmail_path="$RUN/sendmail.sh" "$RUN/app/cron.php" >/dev/null 2>&1; }
 ms() { echo $(( $(date +%s%N) / 1000000 )); }
 outbox_last() { api "$J_X" GET "_test/outbox?to=$1" ""; }
@@ -78,7 +77,7 @@ J_DS="$RUN/ds.jar"; J_MS="$RUN/ms.jar"; J_SM="$RUN/sm.jar"; J_IL="$RUN/il.jar"; 
 
 echo "=== 1. Kurulum: 0.6.4 ($P5_REF), üzerinde veri ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang P6" site_url="http://127.0.0.1:$PORT"
 APW='Yonetici-Sifre-2026'
@@ -112,7 +111,7 @@ chk "boot.support: varsayılan saatler, kapalı değil, ziyaretçiye hazır yan�
 api "$J_A" GET boot ""; CS_A="$(j .data.csrf)"
 chk "yükseltmeden sonra üye oturumu sürüyor; okunmamış destek / mesaj 0" '[ "$(j .data.me.id)" = "$UA" ] && [ "$(j .data.unread.tk)" = 0 ] && [ "$(j .data.unread.dm)" = 0 ]'
 CS_B=$(csrf_of "$J_B"); CS_C=$(csrf_of "$J_C"); CS_E=$(csrf_of "$J_E"); CS_F=$(csrf_of "$J_F"); CS_ADM=$(csrf_of "$J_ADM")
-chk "sürüm 0.7.0" 'grep -q "YP_APP_VERSION., .0\.7\.0" "$RUN/app/bootstrap.php"'
+chk "sürüm 0.8.0" 'grep -q "YP_APP_VERSION., .0\.8\.0" "$RUN/app/bootstrap.php"'
 
 echo "=== 3. Çalışanlar: [destek], [mesaj], [sms], [ilan] ==="
 mk_staff() { api "$J_ADM" POST admin/staff "{\"name\":\"$1\",\"email\":\"$2\",\"ad\":\"$3\",\"soyad\":\"Ci\",\"password\":\"Calisan-Sifre-9\",\"perms\":[\"$4\"]}" -H "X-CSRF-Token: $CS_ADM"; }

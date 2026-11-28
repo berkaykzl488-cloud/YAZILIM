@@ -187,7 +187,9 @@ final class Orders
             [Ledger::credit($buyer['id']), -$split[1], $lbl],
             ['ESCROW:ORD', $total],
         ]);
-        $n = $db->exec("UPDATE {listings} SET stock=stock-?, status=CASE WHEN stock-?<=0 THEN 'satildi' ELSE status END, updated_at=? WHERE id=? AND stock>=? AND status='aktif'",
+        // Sıra önemli: MySQL/MariaDB SET atamalarını soldan sağa uygular ve sonraki ifade, önceki sütunun YENİ değerini görür
+        // (SQLite ve standart SQL eski değeri). status önce yazılır, böylece iki lehçede de eski stok üzerinden hesaplanır.
+        $n = $db->exec("UPDATE {listings} SET status=CASE WHEN stock-?<=0 THEN 'satildi' ELSE status END, stock=stock-?, updated_at=? WHERE id=? AND stock>=? AND status='aktif'",
             [$qty, $qty, $now, (int)$l['id'], $qty]);
         if ($n !== 1) {
             throw new HttpError(409, 'Bu ilan artık satışta değil.', 'sold_out');

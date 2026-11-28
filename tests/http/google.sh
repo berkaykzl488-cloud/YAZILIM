@@ -36,10 +36,11 @@ echo "----" >> "$RUN/sendmail.log"
 EOF
 chmod +x "$RUN/sendmail.sh"
 
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 PHP_CLI_SERVER_WORKERS=4 php -d display_errors=0 -d log_errors=1 -d sendmail_path="$RUN/sendmail.sh" \
   -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -65,8 +66,6 @@ kur() {
 }
 csrf_of() { api "$1" GET boot ""; j .data.csrf; }
 rl_reset() { rm -f "$RUN"/storage/rl/*.json; }
-sq() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
-sqx() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $p->exec($argv[1]);' "$1"; }
 mock() { echo "{\"google\":\"$1\"}" > "$RUN/storage/test_mock.json"; }
 # Google kimliği (sahte id_token içeriği): sub e-posta ad soyad [email_verified]
 ident() { jq -n --arg s "$1" --arg e "$2" --arg g "$3" --arg f "$4" --argjson v "${5:-true}" '{sub:$s,email:$e,email_verified:$v,name:($g+" "+$f),given_name:$g,family_name:$f}' > "$RUN/storage/test_google.json"; }
@@ -94,7 +93,7 @@ RURI="$B/api/v1/index.php?r=auth/google/callback"
 
 echo "=== 1. Kurulum: Google'sız sürüm ($OLD_REF) ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang Google" site_url="http://127.0.0.1:$PORT"
 APW='Yonetici-Sifre-2026'

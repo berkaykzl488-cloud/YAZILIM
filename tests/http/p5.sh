@@ -32,10 +32,11 @@ echo "----" >> "$RUN/sendmail.log"
 EOF
 chmod +x "$RUN/sendmail.sh"
 
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 YP_TEST_PAYTR=fake PHP_CLI_SERVER_WORKERS=6 php -d display_errors=0 -d log_errors=1 -d upload_max_filesize=32M -d post_max_size=40M \
   -d sendmail_path="$RUN/sendmail.sh" -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -66,8 +67,6 @@ kur() {
 }
 csrf_of() { api "$1" GET boot ""; j .data.csrf; }
 rl_reset() { rm -f "$RUN"/storage/rl/*.json; }
-sq() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
-sqx() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $p->exec($argv[1]);' "$1"; }
 ik() { echo "k$(date +%s%N)$RANDOM"; }
 nowms() { echo $(( $(date +%s%N) / 1000000 )); }
 cron_run() { YP_TEST=1 php -d sendmail_path="$RUN/sendmail.sh" "$RUN/app/cron.php" >/dev/null 2>&1; }
@@ -83,7 +82,7 @@ J_RK="$RUN/rk.jar"; J_KM="$RUN/km.jar"; J_VP="$RUN/vp.jar"; J_UY="$RUN/uy.jar"; 
 
 echo "=== 1. Kurulum: P3 ($P3_REF), üzerinde veri ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang P5" site_url="http://127.0.0.1:$PORT"
 APW='Yonetici-Sifre-2026'
@@ -155,6 +154,7 @@ done
 for p in "${P[@]}"; do wait "$p"; done
 W200=0; W409=0; for n in 0 1 2 3 4 5; do c=$(tail -1 "$RUN/par$n.out"); [ "$c" = 200 ] && W200=$((W200+1)); [ "$c" = 409 ] && grep -q ad_full "$RUN/par$n.out" && W409=$((W409+1)); done
 chk "6 eşzamanlı rezervasyon: tam 1 kazanan, 5 'dolu' (409 ad_full)" '[ "$W200" = 1 ] && [ "$W409" = 5 ]'
+[ "$W200" = 1 ] && [ "$W409" = 5 ] || for n in 0 1 2 3 4 5; do echo "      par$n: $(tr "\n" " " < "$RUN/par$n.out" | cut -c1-300)"; done
 chk "veritabanında aynı gün için tek alt banner; toplam bakiye yalnız 150 TL azaldı" '[ "$(sq "SELECT COUNT(*) FROM yp_ads WHERE type='\''altbanner'\''")" = 1 ] && [ $((SUM0 - $(walsum))) = 15000 ]'
 chk "ücret havuzda (ESCROW:ADS 150), gelir henüz yok" '[ "$(bal_of ESCROW:ADS)" = 15000 ] && [ "$(bal_of REV:ads)" = 0 ]'
 ALT_OWNER=$(sq "SELECT owner_id FROM yp_ads WHERE type='altbanner'"); ALT_ID="a$(sq "SELECT id FROM yp_ads WHERE type='altbanner'")"
@@ -188,6 +188,8 @@ chk "ikinci onay → 409, gelir iki kez yazılmaz" '[ "$CODE" = 409 ] && [ "$(ba
 api "$J_X" GET boot ""
 chk "onaylanan banner ana sayfa açılışında (boot.ads)" '[ "$(j "[.data.ads[] | select(.id==\"$BAN\")] | length")" = 1 ] && [ "$(j "[.data.ads[] | select(.id==\"$BAN\")][0].price")" = null ]'
 chk "sahibine onay bildirimi" '[ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UA#u} AND x LIKE '\''Reklamınız onaylandı%'\''")" = 1 ]'
+# iade beklentisi reddedilmeden hemen önce: kazanan A olabilir (eşzamanlı yarış), A'nın sonraki banner alımı cüzdanını değiştirir
+ALT_PRE=$(sq "SELECT (cash+paid_cash)||'/'||(credit+paid_credit) FROM yp_wallets w JOIN yp_ads a ON a.owner_id=w.user_id WHERE a.type='altbanner'")
 api "$J_RK" POST "admin/ads/$ALT_ID/reject" '{"reason":"Görsel ölçüsü uygun değil"}' -H "X-CSRF-Token: $CS_RK"
 chk "red: üyenin ödediği kovalara iade, havuz 0, gelir değişmedi" '[ "$CODE" = 200 ] && [ "$(j .data.ad.status)" = red ] && [ "$(bal_of ESCROW:ADS)" = 0 ] && [ "$(bal_of REV:ads)" = 12000 ] && [ "$(sq "SELECT cash||'\''/'\''||credit FROM yp_wallets WHERE user_id=$ALT_OWNER")" = "$ALT_PRE" ]'
 chk "red bildirimi gerekçe ve iade tutarıyla" '[ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=$ALT_OWNER AND x LIKE '\''%Görsel ölçüsü uygun değil%150,00 bakiyenize iade%'\''")" = 1 ]'

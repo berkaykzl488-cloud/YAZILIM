@@ -15,9 +15,10 @@ mkdir -p "$RUN/storage" "$RUN/uploads"
 cp -a "$REPO/app" "$REPO/api" "$REPO/kurulum" "$RUN/"
 cp "$REPO/storage/.htaccess" "$REPO/storage/index.php" "$RUN/storage/"; cp "$REPO/uploads/.htaccess" "$REPO/uploads/index.php" "$RUN/uploads/"
 rm -rf "$RUN/api/data/rl" "$RUN/api/data/log"
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 PHP_CLI_SERVER_WORKERS=4 php -d display_errors=0 -d log_errors=1 -d sendmail_path=/bin/true -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -43,8 +44,6 @@ kur() {
   CODE="${out##*$'\n'}"; BODY="${out%$'\n'*}"
 }
 csrf_of() { api "$1" GET boot ""; j .data.csrf; }
-sq()  { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
-sqx() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $p->exec($argv[1]);' "$1"; }
 ik() { echo "k$(date +%s%N)$RANDOM"; }
 nowms() { echo $(( $(date +%s%N) / 1000000 )); }
 reg() { local jar="$1" name="$2" mail="$3" tel="$4"; local cs; cs=$(csrf_of "$jar")
@@ -56,7 +55,7 @@ J_K="$RUN/k.jar"; J_ADM="$RUN/adm.jar"; J_A="$RUN/a.jar"; J_B="$RUN/b.jar"; J_C=
 
 echo "=== 1. Kurulum, üyeler ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang UI" site_url="http://127.0.0.1:$PORT"
 APW='Yonetici-Sifre-2026'

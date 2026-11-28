@@ -131,7 +131,7 @@ section('wa-outbox', function () {
     };
     ok('Notify::otp → WhatsApp kod şablonu, outbox provider=whatsapp, provider_id=wamid', Notify::otp($db, $u, 'sms', '654321')
         && $calls[0]['o']['json']['to'] === '905329998877' && $calls[0]['o']['json']['template']['components'][0]['parameters'][0]['text'] === '654321'
-        && $db->val("SELECT provider||'|'||provider_id||'|'||status FROM {outbox} WHERE ev='tfa'") === 'whatsapp|wamid.OTP1|sent');
+        && implode('|', $db->one("SELECT provider, provider_id, status FROM {outbox} WHERE ev='tfa'")) === 'whatsapp|wamid.OTP1|sent');
     Notify::otp($db, $u, 'sms', '111222');
     ok('teslim edilemez (131026) → hemen failed, Türkçe hata kayıtta', $db->val("SELECT status FROM {outbox} WHERE ev='tfa' ORDER BY id DESC LIMIT 1") === 'failed'
         && strpos($db->val("SELECT last_error FROM {outbox} WHERE ev='tfa' ORDER BY id DESC LIMIT 1"), 'WhatsApp kullanmıyor') !== false);
@@ -197,9 +197,9 @@ section('wa-settings', function () {
 section('wa-migrate', function () {
     $db = freshDb();
     Settings::set('sms', ['on' => true, 'provider' => 'netgsm', 'header' => 'YANGPAZAR', 'user' => '8503000000', 'pass' => 'eski-sifre', 'hourly' => 25, 'userPrice' => 0, 'ev' => ['call' => true]]);
-    $db->exec('PRAGMA foreign_keys=OFF'); // yalnız metin dönüşümü sınanıyor (sipariş satırı gerekmez)
+    $db->pdo->exec($db->dialect === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0' : 'PRAGMA foreign_keys=OFF'); // yalnız metin dönüşümü sınanıyor (sipariş satırı gerekmez)
     $db->insert('order_events', ['order_id' => 1, 'actor_id' => null, 'x' => 'Ödeme alındı, tutar güvenli havuza aktarıldı. Satıcıya bildirim ve SMS gönderildi.', 't' => 1]);
-    $db->exec('PRAGMA foreign_keys=ON');
+    $db->pdo->exec($db->dialect === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1' : 'PRAGMA foreign_keys=ON');
     $fn = require YP_APP . '/migrations/0006_whatsapp.php';
     $fn($db);
     Settings::clearCache();

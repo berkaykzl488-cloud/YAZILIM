@@ -85,8 +85,8 @@ final class Paytr
         if (self::$tokenFn) {
             return call_user_func(self::$tokenFn, $cfg, $p);
         }
-        // Yalnız test ortamı (YP_TEST=1 + SQLite + YP_TEST_PAYTR=fake): PayTR'a gitmeden sahte token
-        if (yp_test_mode() && getenv('YP_TEST_PAYTR') === 'fake' && \YP\Db::hasMain() && \YP\Db::main()->dialect === 'sqlite') {
+        // Yalnız test ortamı (Db::testFixtures() + YP_TEST_PAYTR=fake): PayTR'a gitmeden sahte token
+        if (getenv('YP_TEST_PAYTR') === 'fake' && \YP\Db::testFixtures()) {
             return ['ok' => true, 'token' => 'TEST' . $p['oid'], 'msg' => 'sahte'];
         }
         return yp_paytr_get_token($cfg, $p);

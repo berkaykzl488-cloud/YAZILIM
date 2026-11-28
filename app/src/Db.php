@@ -23,6 +23,8 @@ final class Db
     public $prefix;
     /** @var string */
     public $version = '';
+    /** MySQL oturumunun işlem yalıtım düzeyi (READ-COMMITTED beklenir; bkz. kurucu) */
+    public $isolation = '';
     private $depth = 0;
 
     /** @var Db|null */
@@ -33,7 +35,7 @@ final class Db
         if (!in_array($dialect, ['mysql', 'sqlite'], true)) {
             throw new RuntimeException('Desteklenmeyen veritabanı türü.');
         }
-        if (!preg_match('/^[a-z0-9_]{0,20}$/', $prefix)) {
+        if (!preg_match('/^[a-z0-9_]{0,32}$/', $prefix)) {
             throw new RuntimeException('Geçersiz tablo öneki.');
         }
         $this->pdo = $pdo;
@@ -45,11 +47,34 @@ final class Db
             $pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
             $pdo->exec("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
             $pdo->exec("SET time_zone='+03:00'");
-            $this->version = (string)$pdo->query('SELECT VERSION()')->fetchColumn();
+            // READ COMMITTED: uygulama "önce satırı kilitle (FOR UPDATE), sonra denetle" düzenini kullanır (ör. reklam alanı,
+            // EP stoku, çekim, belge numarası). InnoDB'nin varsayılanı REPEATABLE READ'de kilitten SONRA yapılan düz SELECT,
+            // işlemin kilitten ÖNCE alınmış anlık görüntüsünü okur ve az önce işlenmiş satırları göremez (çift rezervasyon).
+            // READ COMMITTED'da her okuma en son işlenmiş veriyi görür; SQLite'taki BEGIN IMMEDIATE davranışına denktir.
+            // Tutarlı yedek dökümü kendi işlemi için REPEATABLE READ'i ayrıca açar (Backup::dump).
+            $r = $pdo->query('SELECT VERSION() AS v, @@log_bin AS lb, @@binlog_format AS bf')->fetch(PDO::FETCH_ASSOC);
+            $this->version = (string)$r['v'];
+            // İkili günlük STATEMENT kipindeyse InnoDB READ COMMITTED'da yazmayı reddeder (hata 1665); o zaman varsayılan kalır.
+            // (YP_TEST_DB_ISOLATION=REPEATABLE-READ yalnız testte: bu geri dönüş yolunu sınamak için)
+            $forceRr = yp_test_mode() && getenv('YP_TEST_DB_ISOLATION') === 'REPEATABLE-READ';
+            if (!$forceRr && !((int)$r['lb'] === 1 && strtoupper((string)$r['bf']) === 'STATEMENT')) {
+                $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+                $this->isolation = 'READ-COMMITTED';
+            } else {
+                $this->isolation = 'REPEATABLE-READ';
+                foreach (['@@SESSION.tx_isolation', '@@SESSION.transaction_isolation'] as $v) {
+                    try {
+                        $this->isolation = strtoupper((string)$pdo->query('SELECT ' . $v)->fetchColumn());
+                        break;
+                    } catch (\Throwable $e) {
+                    }
+                }
+            }
         } else {
             $pdo->exec('PRAGMA foreign_keys=ON');
             $pdo->exec('PRAGMA busy_timeout=8000');
             $this->version = (string)$pdo->query('SELECT sqlite_version()')->fetchColumn();
+            $this->isolation = 'SERIALIZABLE';
         }
     }
 
@@ -98,6 +123,33 @@ final class Db
     public static function hasMain()
     {
         return self::$main !== null;
+    }
+
+    /**
+     * Test sahteleri / test uçları açılabilir mi? YALNIZ YP_TEST=1 ortamında ve (SQLite ya da test koşucusunun açıkça
+     * istediği YP_TEST_DB=mysql + adı "yptest" ile başlayan MySQL veritabanı). Canlı sitede (YP_TEST yok) her zaman false.
+     */
+    public static function testFixtures()
+    {
+        if (!yp_test_mode() || !self::$main) {
+            return false;
+        }
+        $db = self::$main;
+        if ($db->dialect === 'sqlite') {
+            return true;
+        }
+        if (getenv('YP_TEST_DB') !== 'mysql') {
+            return false;
+        }
+        static $name = null;
+        if ($name === null) {
+            try {
+                $name = (string)$db->pdo->query('SELECT DATABASE()')->fetchColumn();
+            } catch (\Throwable $e) {
+                $name = '';
+            }
+        }
+        return strncmp($name, 'yptest', 6) === 0;
     }
 
     /* ---------------------------------------------------------------- */
@@ -229,6 +281,15 @@ final class Db
     public function forUpdate()
     {
         return $this->dialect === 'mysql' ? ' FOR UPDATE' : '';
+    }
+
+    /**
+     * "Kilitten sonra güncel oku" eki. READ COMMITTED'da (varsayılanımız) düz SELECT zaten en son işlenmiş veriyi görür → ''.
+     * MySQL REPEATABLE READ'e düşüldüyse (binlog STATEMENT) paylaşımlı kilitli okuma, işlemin eski anlık görüntüsü yerine güncel satırları okur.
+     */
+    public function freshRead()
+    {
+        return $this->dialect === 'mysql' && $this->isolation !== 'READ-COMMITTED' ? ' LOCK IN SHARE MODE' : '';
     }
 
     public function supportsSkipLocked()
@@ -423,7 +484,8 @@ final class Db
 
     public function serverInfo()
     {
-        $info = ['dialect' => $this->dialect, 'version' => $this->version, 'charset' => '', 'skip_locked' => $this->supportsSkipLocked()];
+        $info = ['dialect' => $this->dialect, 'version' => $this->version, 'charset' => '', 'skip_locked' => $this->supportsSkipLocked(),
+            'isolation' => $this->isolation];
         if ($this->dialect === 'mysql') {
             try {
                 $info['charset'] = (string)$this->pdo->query('SELECT @@character_set_database')->fetchColumn()

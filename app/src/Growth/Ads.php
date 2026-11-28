@@ -132,8 +132,9 @@ final class Ads
     /** adBooked(type, ds): o gün alanı kaplayan reklam sayısı (reddedilen ve durdurulanlar hariç) */
     public static function booked(Db $db, $type, $ds, $exceptId = 0)
     {
-        return (int)$db->val("SELECT COUNT(*) FROM {ads} WHERE type=? AND status<>'red' AND active=1 AND start_at<? AND until_at>? AND id<>?",
-            [$type, (int)$ds + self::D, (int)$ds, (int)$exceptId]);
+        // İşlem içinde (lockSlot'tan sonra): MySQL REPEATABLE READ'e düşülse bile en son işlenmiş rezervasyonları gör (Db::freshRead)
+        return (int)$db->val("SELECT COUNT(*) FROM {ads} WHERE type=? AND status<>'red' AND active=1 AND start_at<? AND until_at>? AND id<>?"
+            . ($db->inTx() ? $db->freshRead() : ''), [$type, (int)$ds + self::D, (int)$ds, (int)$exceptId]);
     }
 
     /** adRangeFree: [start, start+days) içinde dolu ilk günün başlangıcı (yoksa 0) */

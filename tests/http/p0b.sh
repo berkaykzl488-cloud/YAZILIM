@@ -20,10 +20,11 @@ echo "----" >> "$RUN/sendmail.log"
 EOF
 chmod +x "$RUN/sendmail.sh"
 
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 PHP_CLI_SERVER_WORKERS=4 php -d display_errors=0 -d log_errors=1 -d sendmail_path="$RUN/sendmail.sh" \
   -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -53,7 +54,6 @@ kur() {
 csrf_of() { local jar="$1"; api "$jar" GET boot ""; j .data.csrf; }
 rl_reset() { rm -f "$RUN"/storage/rl/*.json; }
 otp_for() { curl -s "$B/api/v1/_test/outbox?to=$1" | jq -r '[.data.rows[] | select(.ev=="tfa")][0].body' | grep -oE '[0-9]{6}' | head -1; }
-sq() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); echo $p->query($argv[1])->fetchColumn();' "$1"; }
 
 J_K="$RUN/k.jar"; J_K2="$RUN/k2.jar"; J_A="$RUN/a.jar"; J_A2="$RUN/a2.jar"; J_B="$RUN/b.jar"; J_ADM="$RUN/adm.jar"
 J_S1="$RUN/s1.jar"; J_S2="$RUN/s2.jar"; J_X="$RUN/x.jar"; J_R="$RUN/r.jar"
@@ -75,11 +75,11 @@ kur "$J_K" action=env
 chk "ortam → veritabanı formu (Bağlantıyı test et)" 'echo "$BODY" | grep -q "Bağlantıyı test et" && echo "$BODY" | grep -q "MySQL Database Wizard"'
 kur "$J_K" action=dbtest driver=mysql host=127.0.0.1 port=1 name=yok user=yok pass=x
 chk "MySQL bağlantı hatası → Türkçe mesaj" 'echo "$BODY" | grep -q "note bad"'
-kur "$J_K" action=dbtest driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
-chk "bağlantı testi (YP_TEST SQLite) → başarılı + sürüm" 'echo "$BODY" | grep -q "Bağlantı başarılı" && echo "$BODY" | grep -q "Sunucu: 3\."'
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbtest "${DB_KUR[@]}"
+chk "bağlantı testi (YP_TEST SQLite) → başarılı + sürüm" 'echo "$BODY" | grep -q "Bağlantı başarılı" && echo "$BODY" | grep -Eq "$DB_SERVER_RX"'
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 chk "kaydet → tablolar adımı" 'echo "$BODY" | grep -q "Tabloları oluştur" && echo "$BODY" | grep -q "yp_users"'
-chk "storage/db.php şifreli (düz yol yok)" '[ -f "$RUN/storage/db.php" ] && ! grep -q "test.sqlite" "$RUN/storage/db.php" && grep -Eq "^return '\''[A-Za-z0-9+/=]+'\'';$" "$RUN/storage/db.php"'
+chk "storage/db.php şifreli (düz yol yok)" '[ -f "$RUN/storage/db.php" ] && ! grep -qF "$DB_PLAIN" "$RUN/storage/db.php" && grep -Eq "^return '\''[A-Za-z0-9+/=]+'\'';$" "$RUN/storage/db.php"'
 kur "$J_K2" action=code install_code=KOD123abc
 chk "başka tarayıcı (kodu bilse bile) kurulumu sürdüremez" 'echo "$BODY" | grep -q "başka bir tarayıcıda"'
 kur "$J_K" action=schema
@@ -171,7 +171,7 @@ chk "geçersiz IBAN (sağlama) → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.iba
 api "$J_A" POST me/ibans '{"bank":"Ziraat","name":"Deniz Yılmaz","iban":"TR33 0006 1005 1978 6457 8413 26"}' -H "X-CSRF-Token: $CS_A"
 chk "IBAN eklendi, yanıtta maskeli" '[ "$CODE" = 200 ] && [ "$(j ".patch.me.ibans[0].iban")" = "TR33••••••1326" ] && ! echo "$BODY" | grep -q "TR330006100519786457841326"'
 IB="$(j '.patch.me.ibans[0].id')"
-chk "veritabanında IBAN şifreli" '[ -z "$(grep -a -l "TR330006100519786457841326" "$RUN/storage/test.sqlite" "$RUN"/storage/*.sqlite-wal 2>/dev/null)" ]'
+chk "veritabanında IBAN şifreli" '! db_grep "TR330006100519786457841326"'
 api "$J_A" POST me/ibans '{"bank":"Ziraat","name":"Deniz Yılmaz","iban":"TR330006100519786457841326"}' -H "X-CSRF-Token: $CS_A"
 chk "aynı IBAN ikinci kez → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.iban)" = "Bu IBAN zaten kayıtlı." ]'
 api "$J_B" DELETE "me/ibans/$IB" "" -H "X-CSRF-Token: $CS_B"
@@ -418,7 +418,7 @@ chk "mail ayarı kaydedildi, anahtar maskeli" '[ "$CODE" = 200 ] && [ "$(j .data
 api "$J_ADM" PUT admin/settings/mail '{"brevo_key":"••••••56","fromName":"Yang"}' -H "X-CSRF-Token: $CS_ADM"
 api "$J_ADM" GET admin/settings/mail ""
 chk "maskeli değer gönderilince anahtar korunur" '[ "$(j .data.mail.brevo_key)" = "••••••56" ] && [ "$(j .data.mail.fromName)" = Yang ] && [ "$(j .data.mail.provider)" = brevo ]'
-chk "veritabanında Brevo anahtarı düz metin değil" '! grep -a -q GIZLIANAHTAR "$RUN/storage/test.sqlite" "$RUN"/storage/*.sqlite-wal 2>/dev/null'
+chk "veritabanında Brevo anahtarı düz metin değil" '! db_grep GIZLIANAHTAR'
 api "$J_ADM" PUT admin/settings/mail '{"on":true,"from":"gecersiz"}' -H "X-CSRF-Token: $CS_ADM"
 chk "geçersiz gönderen → 422" '[ "$CODE" = 422 ]'
 api "$J_ADM" PUT admin/settings/sms '{"on":true,"wa_phone_id":"106540352242922"}' -H "X-CSRF-Token: $CS_ADM"

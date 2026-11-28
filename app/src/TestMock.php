@@ -4,7 +4,7 @@ namespace YP;
 if (!defined('YP_APP')) { http_response_code(404); exit; }
 
 /**
- * Dış servis sahteleri (YALNIZ test): YP_TEST=1 ortam değişkeni VE SQLite veritabanı birlikte varsa storage/test_mock.json okunur
+ * Dış servis sahteleri (YALNIZ test): YP_TEST=1 ortam değişkeni VE test veritabanı (Db::testFixtures: SQLite ya da yptest* MySQL) varsa storage/test_mock.json okunur
  * (ör. {"nvi":"ok"|"fail"|"down", "acct":"ok"|"down", "paytr":"ok"|"down"}). Canlı sitede (MySQL, YP_TEST yok) her zaman null döner
  * ve gerçek servis çağrılır. HTTP testleri sunucuyu yeniden başlatmadan dosyayı değiştirerek senaryo değiştirir.
  */
@@ -12,7 +12,7 @@ final class TestMock
 {
     public static function get($k)
     {
-        if (!yp_test_mode() || !Db::hasMain() || Db::main()->dialect !== 'sqlite') {
+        if (!Db::testFixtures()) {
             return null;
         }
         $f = YP_STORAGE . '/test_mock.json';

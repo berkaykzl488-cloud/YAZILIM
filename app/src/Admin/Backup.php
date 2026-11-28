@@ -143,6 +143,10 @@ final class Backup
         $tx = false;
         if (!$db->inTx()) {
             try {
+                if ($my) {
+                    // oturum READ COMMITTED'dır (Db); tüm tabloların aynı andaki hali için yalnız bu işlem REPEATABLE READ
+                    $db->pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                }
                 $db->pdo->exec($my ? 'START TRANSACTION WITH CONSISTENT SNAPSHOT' : 'BEGIN');
                 $tx = true;
             } catch (\Throwable $e) {
@@ -526,6 +530,48 @@ final class Backup
     /* ================= geri yükleme ================= */
 
     /**
+     * Yedek dosyasındaki satırları (dosya scan ile doğrulanarak) hazır ifadelerle yazar; 100 satırlık parçalar, dosya satır satır
+     * okunur (bellek kullanımı yedek boyutundan bağımsız). $have: [tablo => mevcut sütunlar]; dosyadaki fazla tablo/sütun atlanır.
+     * Tabloları boşaltmaz ve işlem açmaz (restore ve öz-sınama bunu kendisi yapar). Dönüş: ['rows' => n, 'skipped' => [tablo => true]]
+     */
+    public static function load(Db $db, $path, array $have)
+    {
+        $written = 0;
+        $skipped = [];
+        self::scan($path, function ($t, $cols, $vals) use ($db, $have, &$written, &$skipped) {
+            if (!isset($have[$t])) {
+                $skipped[$t] = true;
+                return;
+            }
+            $idx = [];
+            foreach ($cols as $i => $c) {
+                if (in_array($c, $have[$t], true)) {
+                    $idx[$i] = $c;
+                }
+            }
+            if (!$idx) {
+                return;
+            }
+            $ph = '(' . implode(',', array_fill(0, count($idx), '?')) . ')';
+            foreach (array_chunk($vals, 100) as $chunk) {
+                $args = [];
+                foreach ($chunk as $r) {
+                    foreach ($idx as $i => $c) {
+                        $args[] = $r[$i];
+                    }
+                }
+                $st = $db->pdo->prepare('INSERT INTO `' . $db->prefix . $t . '` (`' . implode('`,`', $idx) . '`) VALUES ' . implode(',', array_fill(0, count($chunk), $ph)));
+                foreach ($args as $k => $v) {
+                    $st->bindValue($k + 1, $v, $v === null ? PDO::PARAM_NULL : (is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR));
+                }
+                $st->execute();
+                $written += count($chunk);
+            }
+        });
+        return ['rows' => $written, 'skipped' => $skipped];
+    }
+
+    /**
      * Yedeği geri yükler. Koşul: bakım modu açık. Sıra: dosya doğrulama → geri yükleme öncesi yedek → tablolar boşaltılıp
      * yedekteki satırlar yazılır (tek işlem) → şema/göçler → defter denetimi. Dönüş: ['log' => [...], 'check' => Ledger::check, …]
      */
@@ -573,36 +619,9 @@ final class Backup
                 foreach (array_reverse(array_keys($have)) as $t) {
                     $db->pdo->exec('DELETE FROM `' . $db->prefix . $t . '`');
                 }
-                self::scan($path, function ($t, $cols, $vals) use ($db, $have, &$written, &$skipped) {
-                    if (!isset($have[$t])) {
-                        $skipped[$t] = true;
-                        return;
-                    }
-                    $idx = [];
-                    foreach ($cols as $i => $c) {
-                        if (in_array($c, $have[$t], true)) {
-                            $idx[$i] = $c;
-                        }
-                    }
-                    if (!$idx) {
-                        return;
-                    }
-                    $ph = '(' . implode(',', array_fill(0, count($idx), '?')) . ')';
-                    foreach (array_chunk($vals, 100) as $chunk) {
-                        $args = [];
-                        foreach ($chunk as $r) {
-                            foreach ($idx as $i => $c) {
-                                $args[] = $r[$i];
-                            }
-                        }
-                        $st = $db->pdo->prepare('INSERT INTO `' . $db->prefix . $t . '` (`' . implode('`,`', $idx) . '`) VALUES ' . implode(',', array_fill(0, count($chunk), $ph)));
-                        foreach ($args as $k => $v) {
-                            $st->bindValue($k + 1, $v, $v === null ? PDO::PARAM_NULL : (is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR));
-                        }
-                        $st->execute();
-                        $written += count($chunk);
-                    }
-                });
+                $r = self::load($db, $path, $have);
+                $written = $r['rows'];
+                $skipped = $r['skipped'];
                 // bakım ve yedek ayarları geri yüklenen veriyle değişmez
                 $db->exec('DELETE FROM {settings} WHERE k IN (' . implode(',', array_fill(0, count(self::KEEP_SETTINGS), '?')) . ')', self::KEEP_SETTINGS);
             });

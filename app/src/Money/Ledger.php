@@ -49,7 +49,9 @@ final class Ledger
         if (!$id) {
             list($type, $uid) = self::parse($code);
             $db->insertIgnore('accounts', ['code' => $code, 'type' => $type, 'user_id' => $uid, 'created_at' => yp_now_ms()]);
-            $id = $db->val('SELECT id FROM {accounts} WHERE code=?', [$code]);
+            // MySQL/MariaDB (REPEATABLE READ): hesabı aynı anda başka bir işlem açtıysa INSERT IGNORE onu atlar, düz SELECT ise
+            // işlemin anlık görüntüsünü okur ve satırı göremez. Kilitli okuma en son işlenmiş satırı döndürür.
+            $id = $db->val('SELECT id FROM {accounts} WHERE code=?' . $db->forUpdate(), [$code]);
         }
         if (!$id) {
             throw new RuntimeException('Hesap açılamadı: ' . $code);

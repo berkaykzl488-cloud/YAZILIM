@@ -26,10 +26,11 @@ else
 fi
 rm -rf "$RUN/api/data/rl" "$RUN/api/data/log"
 
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 YP_TEST_PAYTR=fake PHP_CLI_SERVER_WORKERS=4 php -d display_errors=0 -d log_errors=1 -d upload_max_filesize=32M -d post_max_size=40M \
   -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -60,7 +61,6 @@ kur() {
 }
 csrf_of() { api "$1" GET boot ""; j .data.csrf; }
 rl_reset() { rm -f "$RUN"/storage/rl/*.json; }
-sq() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
 PIDS=()
 wjobs() { local p; for p in "${PIDS[@]}"; do wait "$p"; done; PIDS=(); }   # yalnız istek süreçlerini bekle (php -S'yi değil)
 ik() { echo "k$(date +%s%N)$RANDOM"; }
@@ -72,7 +72,7 @@ J_K="$RUN/k.jar"; J_A="$RUN/a.jar"; J_B="$RUN/b.jar"; J_C="$RUN/c.jar"; J_ADM="$
 
 echo "=== 1. Kurulum (P0b $P0B_REF) → P1 ($P1_REF) → P2 yükseltmesi ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang P2" site_url="http://127.0.0.1:$PORT"
 APW='Yonetici-Sifre-2026'

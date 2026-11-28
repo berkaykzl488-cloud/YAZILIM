@@ -94,10 +94,50 @@ function section($name, callable $fn)
         echo "FAIL  [$name] beklenmeyen istisna: " . get_class($e) . ': ' . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine() . "\n";
     }
 }
-/** Taze bellek içi veritabanı + şema */
+/**
+ * Test veritabanı: varsayılan SQLite (bellek içi). YP_TEST_DB=mysql ile yerel MariaDB/MySQL'de geçici bir yptest_unit_* veritabanı
+ * (YP_TEST_MYSQL_HOST/PORT/USER/PASS; varsayılanlar yalnız yerel test sunucusu içindir), çıkışta silinir.
+ */
+function unitMysqlCfg()
+{
+    static $cfg = null;
+    if ($cfg === null) {
+        $g = function ($k, $d) {
+            $v = getenv($k);
+            return $v === false || $v === '' ? $d : $v;
+        };
+        $cfg = ['driver' => 'mysql', 'host' => $g('YP_TEST_MYSQL_HOST', '127.0.0.1'), 'port' => (int)$g('YP_TEST_MYSQL_PORT', '3306'),
+            'user' => $g('YP_TEST_MYSQL_USER', 'yptest'), 'pass' => $g('YP_TEST_MYSQL_PASS', 'yptest-local-pw'),
+            'name' => 'yptest_unit_' . getmypid() . '_' . bin2hex(random_bytes(3)), 'prefix' => 'yp_'];
+        $p = new PDO('mysql:host=' . $cfg['host'] . ';port=' . $cfg['port'] . ';charset=utf8mb4', $cfg['user'], $cfg['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $p->exec('CREATE DATABASE `' . $cfg['name'] . '`'); // sunucu varsayılanı (latin1 olabilir): uygulama tablolarını utf8mb4 açar
+        register_shutdown_function(function () use ($cfg) {
+            try {
+                $p = new PDO('mysql:host=' . $cfg['host'] . ';port=' . $cfg['port'], $cfg['user'], $cfg['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                $p->exec('DROP DATABASE IF EXISTS `' . $cfg['name'] . '`');
+            } catch (Throwable $e) {
+            }
+        });
+    }
+    return $cfg;
+}
+function unitMysql()
+{
+    return getenv('YP_TEST_DB') === 'mysql';
+}
+/** Taze veritabanı + şema */
 function freshDb()
 {
-    $db = Db::connect(['driver' => 'sqlite', 'path' => ':memory:']);
+    if (unitMysql()) {
+        $db = Db::connect(unitMysqlCfg());
+        $db->pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+        foreach ($db->pdo->query('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+            $db->pdo->exec('DROP TABLE `' . $t . '`');
+        }
+        $db->pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+    } else {
+        $db = Db::connect(['driver' => 'sqlite', 'path' => ':memory:']);
+    }
     Db::setMain($db);
     Settings::clearCache();
     Schema::install($db);
@@ -169,7 +209,8 @@ Store::write('app', ['pepper' => base64_encode(random_bytes(32)), 'cron_key' => 
 
 section('db', function () {
     $db = freshDb();
-    ok('lehçe sqlite, sürüm okundu', $db->dialect === 'sqlite' && preg_match('/^3\./', $db->version));
+    ok('lehçe ' . $db->dialect . ', sürüm okundu', unitMysql() ? $db->dialect === 'mysql' && preg_match('/^[0-9]+\.[0-9]+/', $db->version)
+        : $db->dialect === 'sqlite' && preg_match('/^3\./', $db->version));
     ok('{tablo} → `yp_tablo`', $db->sql('SELECT * FROM {users} u JOIN {wallets} w') === 'SELECT * FROM `yp_users` u JOIN `yp_wallets` w');
     $u = mkUser($db, 'KurtPazar');
     ok('insert + one', $u && $u['name'] === 'KurtPazar' && (int)$u['session_ver'] === 1 && $u['role'] === 'member');
@@ -186,7 +227,9 @@ section('db', function () {
     ok('geçersiz sütun adı reddedilir', throws(function () use ($db) {
         $db->insert('users', ['name; DROP' => 1]);
     }) instanceof RuntimeException);
-    ok('forUpdate/skipLocked sqlite\'ta boş', $db->forUpdate() === '' && $db->skipLocked() === '');
+    ok(unitMysql() ? 'forUpdate/skipLocked MySQL\'te kilitli okuma' : 'forUpdate/skipLocked sqlite\'ta boş', unitMysql()
+        ? $db->forUpdate() === ' FOR UPDATE' && strpos($db->skipLocked(), ' FOR UPDATE') === 0 && $db->isolation === 'READ-COMMITTED'
+        : $db->forUpdate() === '' && $db->skipLocked() === '');
     // işlemler
     $db->tx(function (Db $d) use ($u) {
         $d->update('users', ['pts' => 5], 'id=?', [$u['id']]);
@@ -210,7 +253,7 @@ section('db', function () {
     $db->tx(function () use (&$n) {
         if (++$n === 1) {
             $e = new PDOException('database is locked');
-            $e->errorInfo = ['HY000', 5, 'database is locked'];
+            $e->errorInfo = unitMysql() ? ['40001', 1213, 'Deadlock found'] : ['HY000', 5, 'database is locked'];
             throw $e;
         }
     });
@@ -220,7 +263,7 @@ section('db', function () {
         $db->tx(function () use (&$n) {
             $n++;
             $e = new PDOException('x');
-            $e->errorInfo = ['HY000', 5, 'x'];
+            $e->errorInfo = unitMysql() ? ['HY000', 1205, 'x'] : ['HY000', 5, 'x'];
             throw $e;
         });
     });
@@ -322,6 +365,78 @@ section('schema', function () {
         Schema::colDdl('mysql', 'x', "enum:a,b'c");
     }) instanceof RuntimeException);
     ok('varsayılan site ayarları yazıldı', Settings::get('site', $db)['siteName'] === 'yangpazar.com');
+});
+
+/** MySQL/MariaDB ↔ SQLite davranış farkları: uygulama SQL'inde tehlikeli kalıplar (statik tarama) */
+section('mysql-uyum', function () {
+    $hazard = [];
+    $lite = [];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(YP_APP, FilesystemIterator::SKIP_DOTS));
+    foreach ($it as $f) {
+        $f = (string)$f;
+        if (substr($f, -4) !== '.php' || basename($f) === 'Db.php' || basename($f) === 'SelfTest.php') {
+            continue;
+        }
+        $src = file_get_contents($f);
+        // UPDATE … SET a=…, b=<a'yı kullanan ifade>: MySQL soldan sağa uygular (b, a'nın YENİ değerini görür), SQLite eskisini
+        if (preg_match_all('/UPDATE\s+\{[a-z_]+\}\s+(?:[a-z]\s+)?SET\s+(.*?)(?:\s+WHERE\s|["\']\s*[,)\.])/s', $src, $mm)) {
+            foreach ($mm[1] as $set) {
+                $parts = [];
+                $d = 0;
+                $q = false;
+                $cur = '';
+                for ($i = 0; $i < strlen($set); $i++) {
+                    $c = $set[$i];
+                    if ($c === "'") {
+                        $q = !$q;
+                    }
+                    if (!$q && $c === '(') {
+                        $d++;
+                    } elseif (!$q && $c === ')') {
+                        $d--;
+                    }
+                    if (!$q && $d === 0 && $c === ',') {
+                        $parts[] = $cur;
+                        $cur = '';
+                        continue;
+                    }
+                    $cur .= $c;
+                }
+                $parts[] = $cur;
+                $assigned = [];
+                foreach ($parts as $p) {
+                    if (!preg_match('/^\s*`?([a-z_][a-z0-9_]*)`?\s*=(.*)$/s', $p, $x)) {
+                        continue;
+                    }
+                    $rhs = preg_replace("/'[^']*'/", '', $x[2]);
+                    foreach ($assigned as $a) {
+                        if (preg_match('/(?<![a-z0-9_.])`?' . $a . '`?(?![a-z0-9_])/', $rhs)) {
+                            $hazard[] = basename($f) . ': ' . trim(preg_replace('/\s+/', ' ', $set));
+                        }
+                    }
+                    $assigned[] = $x[1];
+                }
+            }
+        }
+        // yalnız SQLite'ta çalışan sözdizimi (Db.php ve Backup.php lehçe dallarını kendileri yönetir)
+        if (!in_array(basename($f), ['Backup.php'], true) && preg_match('/INSERT OR (IGNORE|REPLACE)|ON CONFLICT\s*\(|\bRETURNING\b|\bstrftime\(|\bjulianday\(|PRAGMA |sqlite_master/', $src, $m)) {
+            $lite[] = basename($f) . ': ' . $m[0];
+        }
+    }
+    ok('UPDATE SET: önceki atanan sütunu kullanan ifade yok (MySQL soldan sağa atar)', !$hazard, $hazard);
+    ok('uygulama SQL\'inde yalnız SQLite\'a özgü sözdizimi yok', !$lite, $lite);
+    $db = freshDb();
+    $s = mkUser($db, 'StokSatici');
+    $db->insert('servers', ['name' => 'Uyum Server', 'slug' => 'uyum-server', 'sec' => 'tr', 'added_at' => 1]);
+    $sid = (int)$db->val("SELECT id FROM {servers} WHERE slug='uyum-server'");
+    $lid = $db->insert('listings', ['seller_id' => (int)$s['id'], 'server_id' => $sid, 'title' => 'Stok 2', 'title_norm' => 'stok 2', 'cat' => 'yang', 'game' => 'metin2',
+        'price' => 100, 'stock' => 2, 'status' => 'aktif', 'created_at' => 1, 'updated_at' => 1, 'bump_at' => 1]);
+    $db->exec("UPDATE {listings} SET status=CASE WHEN stock-?<=0 THEN 'satildi' ELSE status END, stock=stock-? WHERE id=?", [1, 1, $lid]);
+    $r = $db->one('SELECT stock, status FROM {listings} WHERE id=?', [$lid]);
+    ok('stok 2 → 1 düşünce ilan satışta kalır (' . $db->dialect . ')', (int)$r['stock'] === 1 && $r['status'] === 'aktif', $r);
+    $txt = 'İıĞğŞşÇçÖöÜü 🐉🎉 Yang';
+    $db->exec("UPDATE {listings} SET title=? WHERE id=?", [$txt, $lid]);
+    ok('Türkçe + emoji gidiş-dönüş (' . $db->dialect . ')', $db->val('SELECT title FROM {listings} WHERE id=?', [$lid]) === $txt);
 });
 
 section('text', function () {

@@ -33,10 +33,11 @@ echo "----" >> "$RUN/sendmail.log"
 EOF
 chmod +x "$RUN/sendmail.sh"
 
+. "$REPO/tests/http/_db.sh"
 YP_TEST=1 PHP_CLI_SERVER_WORKERS=4 php -d display_errors=0 -d log_errors=1 -d sendmail_path="$RUN/sendmail.sh" \
   -S 127.0.0.1:$PORT -t "$RUN" "$REPO/tests/http/router.php" >"$SLOG" 2>&1 &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; }
+cleanup() { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; [ "${KEEP:-0}" = 1 ] && echo "çalışma klasörü: $RUN" || rm -rf "$RUN"; db_drop; }
 trap cleanup EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "$B/api/durum.php" && break; sleep 0.1; done
 
@@ -62,8 +63,6 @@ kur() {
 }
 csrf_of() { api "$1" GET boot ""; j .data.csrf; }
 rl_reset() { rm -f "$RUN"/storage/rl/*.json; }
-sq() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $v=$p->query($argv[1])->fetchColumn(); echo $v===false?"":$v;' "$1"; }
-sqx() { php -r '$p=new PDO("sqlite:'"$RUN"'/storage/test.sqlite"); $p->exec("PRAGMA busy_timeout=8000"); $p->exec($argv[1]);' "$1"; }
 mock() { echo "{\"wa\":\"$1\"}" > "$RUN/storage/test_mock.json"; }
 walast() { tail -1 "$RUN/storage/test_wa.jsonl" 2>/dev/null; }
 wacount() { [ -f "$RUN/storage/test_wa.jsonl" ] && wc -l < "$RUN/storage/test_wa.jsonl" | tr -d ' ' || echo 0; }
@@ -75,7 +74,7 @@ J_K="$RUN/k.jar"; J_A="$RUN/a.jar"; J_A2="$RUN/a2.jar"; J_A3="$RUN/a3.jar"; J_AD
 
 echo "=== 1. Kurulum: NetGSM'li eski sürüm ($OLD_REF), NetGSM ayarı ve SMS 2FA'lı üye ==="
 kur "$J_K" action=env
-kur "$J_K" action=dbsave driver=sqlite "sqlite_path=$RUN/storage/test.sqlite"
+kur "$J_K" action=dbsave "${DB_KUR[@]}"
 kur "$J_K" action=schema
 kur "$J_K" action=site site_name="Yang WA" site_url="http://127.0.0.1:$PORT"
 APW='Yonetici-Sifre-2026'
@@ -133,7 +132,7 @@ chk "kaydedildi: anahtar maskeli döner (••••••88)" '[ "$CODE" = 200
 api "$J_ADM" PUT admin/settings/sms '{"wa_token":"••••••88","hourly":50}' -H "X-CSRF-Token: $CS_ADM"
 chk "maskeli anahtar gönderilince eski anahtar korunur" '[ "$CODE" = 200 ] && [ "$(smsget | jq -r .wa_token)" = "$TOKEN" ] && [ "$(smsget | jq -r .hourly)" = 50 ]'
 api "$J_ADM" GET admin/settings/mail ""
-chk "GET: anahtar maskeli, veritabanında düz metin yok" '[ "$(j .data.sms.wa_token)" = "••••••88" ] && ! echo "$BODY" | grep -q SISTEMKULLANICI && ! grep -a -q SISTEMKULLANICI "$RUN/storage/test.sqlite" "$RUN"/storage/*.sqlite-wal 2>/dev/null'
+chk "GET: anahtar maskeli, veritabanında düz metin yok" '[ "$(j .data.sms.wa_token)" = "••••••88" ] && ! echo "$BODY" | grep -q SISTEMKULLANICI && ! db_grep SISTEMKULLANICI'
 api "$J_X" GET boot ""
 chk "boot.set: artık WhatsApp ile doğrulama kullanılabilir; sır yok" '[ "$(j .data.set.smsOn)" = true ] && ! echo "$BODY" | grep -q -e SISTEMKULLANICI -e wa_token'
 
