@@ -48,6 +48,10 @@ return function (Router $r) {
     $r->put('admin/settings/site', function (Req $q, Db $db) use ($out) {
         $patch = Site::sitePatch($q->body());
         $old = Settings::get('site', $db);
+        // P8b: site adresi şifre sıfırlama bağlantılarının ve köken (Origin) izninin temelidir; yalnız yönetici değiştirir
+        if (isset($patch['siteUrl']) && rtrim((string)$patch['siteUrl'], '/') !== rtrim((string)$old['siteUrl'], '/') && !Perm::isAdmin(Auth::$user)) {
+            throw new HttpError(403, 'Site adresini yalnız yönetici değiştirebilir.', 'admin_only', ['field' => 'siteUrl']);
+        }
         Settings::set('site', array_replace($old, $patch), Auth::$user['id'], $db);
         if (isset($patch['siteUrl']) && $patch['siteUrl'] !== (string)$old['siteUrl']) {
             try {

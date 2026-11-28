@@ -73,7 +73,9 @@ return function (Router $r) {
 
     $r->post('admin/deposits/{id}/approve', function (Req $q, Db $db) use ($actor) {
         $d = $db->tx(function (Db $db) use ($q, $actor) {
-            return Deposits::approve($db, $actor(), Deposits::ids($q->param('id')));
+            $id = Deposits::ids($q->param('id'));
+            \YP\Perm::notSelf($actor(), $db->val('SELECT user_id FROM {deposits} WHERE id=?', [$id])); // P8b: kendi yüklemesini onaylayamaz
+            return Deposits::approve($db, $actor(), $id);
         });
         $p = View::deposit($db, $d, true);
         return ['msg' => 'Yükleme onaylandı.', 'data' => ['deposit' => $p], 'patch' => ['upsert' => ['deps' => [$p]]]];
@@ -83,7 +85,9 @@ return function (Router $r) {
         $in = Api::body($q);
         $why = isset($in['reason']) && is_scalar($in['reason']) ? trim((string)$in['reason']) : '';
         $d = $db->tx(function (Db $db) use ($q, $actor, $why) {
-            return Deposits::reject($db, $actor(), Deposits::ids($q->param('id')), $why);
+            $id = Deposits::ids($q->param('id'));
+            \YP\Perm::notSelf($actor(), $db->val('SELECT user_id FROM {deposits} WHERE id=?', [$id]));
+            return Deposits::reject($db, $actor(), $id, $why);
         });
         $p = View::deposit($db, $d, true);
         return ['msg' => 'Yükleme reddedildi.', 'data' => ['deposit' => $p], 'patch' => ['upsert' => ['deps' => [$p]]]];
@@ -101,6 +105,7 @@ return function (Router $r) {
             if (!$U) {
                 throw HttpError::validation(['user' => 'Bu kullanıcı adı veya telefonla üye bulunamadı.']);
             }
+            \YP\Perm::notSelf($staff, $U['id'], 'Kendi bakiyenizi değiştiremezsiniz; yönetici yapmalı.'); // P8b
             $amount = Text::kurus(isset($in['amount']) ? $in['amount'] : null);
             $w = isset($in['w']) ? Api::bool($in['w']) : (isset($in['type']) && $in['type'] === 'w');
             $neg = isset($in['neg']) ? Api::bool($in['neg']) : (isset($in['dir']) && $in['dir'] === '-');

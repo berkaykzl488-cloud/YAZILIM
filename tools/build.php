@@ -98,10 +98,12 @@ function prod(bool $demo, string $out, bool $zip, bool $upd = false): void {
   $h = fn(string $c) => substr(sha1($c), 0, 10);
   $css = rd(SRC . '/app.css'); wr("$out/assets/app.css", $css);
   $tags = [];
+  // canlı paket: her <script> index.php'nin ürettiği CSP nonce'unu taşır (script-src 'nonce-…' 'strict-dynamic'; P8b)
+  $nonce = $demo ? '' : ' nonce="<?php echo $ypNonce; ?>"';
   foreach (manifest() as $f) {
     $k = kind($f); if ($k === ($demo ? 'prod' : 'demo')) continue;
     $c = rd(SRC . "/js/$f"); wr("$out/assets/js/$f", $c);
-    $tags[] = '<script src="assets/js/' . $f . '?v=' . $h($c) . '"></script>';
+    $tags[] = '<script' . $nonce . ' src="assets/js/' . $f . '?v=' . $h($c) . '"></script>';
   }
   $page = fn(string $boot) => strtr(shell(), [
     '<!--@CSS-->' => '<link rel="stylesheet" href="assets/app.css?v=' . $h($css) . '">',

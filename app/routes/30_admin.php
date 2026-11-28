@@ -186,6 +186,7 @@ return function (Router $r) {
     $r->post('admin/users/{id}/verify', function (Req $q, Db $db) use ($load) {
         $actor = Auth::$user;
         $t = $load($db, $q->param('id'));
+        Perm::notSelf($actor, $t['id']); // P8b: kendine "doğrulanmış" rozeti veremez
         $in = $q->body();
         $on = array_key_exists('verified', $in) ? yp_bool($in['verified']) : !(int)$t['verified'];
         $db->update('users', ['verified' => $on ? 1 : 0], 'id=?', [(int)$t['id']]);
