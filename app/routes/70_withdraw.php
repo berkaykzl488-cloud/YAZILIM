@@ -189,6 +189,7 @@ return function (Router $r) {
         $in = Api::body($q);
         $staff = Auth::$user;
         list($w, $st, $notc) = $db->tx(function (Db $db) use ($q, $in, $staff) {
+            Perm::notSelf($staff, $db->val('SELECT user_id FROM {withdrawals} WHERE id=?', [Withdraw::id($q->param('id'))])); // P8b
             return Withdraw::approve($db, $staff, Withdraw::id($q->param('id')), $in);
         });
         $p = $one($db, $w['id']);
@@ -202,6 +203,7 @@ return function (Router $r) {
         $in = Api::body($q);
         $staff = Auth::$user;
         list($w, $st) = $db->tx(function (Db $db) use ($q, $in, $staff) {
+            Perm::notSelf($staff, $db->val('SELECT user_id FROM {withdrawals} WHERE id=?', [Withdraw::id($q->param('id'))])); // P8b
             return Withdraw::reject($db, $staff, Withdraw::id($q->param('id')), isset($in['why']) ? $in['why'] : '');
         });
         $p = $one($db, $w['id']);
@@ -213,6 +215,7 @@ return function (Router $r) {
         $in = Api::body($q);
         $staff = Auth::$user;
         list($w, $was) = $db->tx(function (Db $db) use ($q, $in, $staff) {
+            Perm::notSelf($staff, $db->val('SELECT user_id FROM {withdrawals} WHERE id=?', [Withdraw::id($q->param('id'))])); // P8b
             return Withdraw::issueFor($db, $staff, Withdraw::id($q->param('id')), $in);
         });
         $p = $one($db, $w['id']);
@@ -258,6 +261,7 @@ return function (Router $r) {
 
     $r->post('admin/users/{id}/tc-full', function (Req $q, Db $db) use ($member) {
         $u = $member($db, $q->param('id'));
+        Perm::notSelf(Auth::$user, $u['id']); // P8b
         $in = Api::body($q);
         $msg = Kimlik::setFull($db, Auth::$user, $u, isset($in['tc']) ? $in['tc'] : '');
         return ['msg' => $msg, 'data' => ['user' => Present::staffUser($db, $member($db, $u['id']))]];
@@ -265,6 +269,7 @@ return function (Router $r) {
 
     $r->post('admin/users/{id}/tc-reset', function (Req $q, Db $db) use ($member) {
         $u = $member($db, $q->param('id'));
+        Perm::notSelf(Auth::$user, $u['id']); // P8b
         Kimlik::reset($db, Auth::$user, $u);
         return ['msg' => 'Kimlik doğrulaması sıfırlandı; üye yeniden doğrulamalı.', 'data' => ['user' => Present::staffUser($db, $member($db, $u['id']))]];
     }, $S('ui:act:tc-reset'));
@@ -277,6 +282,7 @@ return function (Router $r) {
 
     $r->post('admin/users/{id}/tc-approve', function (Req $q, Db $db) use ($member) {
         $u = $member($db, $q->param('id'));
+        Perm::notSelf(Auth::$user, $u['id']); // P8b: kendi kimliğini elle onaylayamaz
         Kimlik::approveManual($db, Auth::$user, $u);
         return ['msg' => 'Kimlik elle onaylandı.', 'data' => ['user' => Present::staffUser($db, $member($db, $u['id']))]];
     }, $S(['cekim', 'uye']));

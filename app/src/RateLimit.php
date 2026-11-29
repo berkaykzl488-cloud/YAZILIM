@@ -13,7 +13,37 @@ final class RateLimit
 {
     private static function file($key)
     {
-        return YP_STORAGE . '/rl/' . hash('sha256', $key) . '.json';
+        return YP_STORAGE . '/rl/' . hash('sha256', self::key($key)) . '.json';
+    }
+
+    /**
+     * P8b: IPv6 adresleri /64 ağına indirgenir (tek bir abone genelde /64 alır; adres değiştirerek sınırı aşamasın).
+     * Anahtar biçimi 'önek:<ip>' (IP en sonda; ek bilgi önekte, ör. 'view_12:<ip>'); IPv4 ve kullanıcı anahtarları olduğu gibi kalır.
+     */
+    public static function key($key)
+    {
+        $key = (string)$key;
+        $p = strpos($key, ':');
+        if ($p === false || substr_count($key, ':') < 3) {
+            return $key;
+        }
+        return substr($key, 0, $p + 1) . self::ipGroup(substr($key, $p + 1));
+    }
+
+    /** IPv6 → /64 öneki ('2001:db8:1:2::/64'); IPv4 ve IPv4'e eşlenmiş IPv6 (::ffff:1.2.3.4) → IPv4; IP değilse olduğu gibi. */
+    public static function ipGroup($ip)
+    {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            return $ip;
+        }
+        $bin = @inet_pton($ip);
+        if ($bin === false || strlen($bin) !== 16) {
+            return $ip;
+        }
+        if (substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
+            return inet_ntop(substr($bin, 12));
+        }
+        return inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
     }
 
     /** Dönüş: ['allowed'=>bool, 'retry'=>saniye, 'count'=>int] */

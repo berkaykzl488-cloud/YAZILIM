@@ -515,8 +515,17 @@ final class Backup
         if (!$in || !$out) {
             throw new \RuntimeException('Yüklenen yedek kaydedilemedi.');
         }
+        $raw = 0;
         while (!gzeof($in)) {
-            gzwrite($out, gzread($in, 262144));
+            $chunk = gzread($in, 262144);
+            $raw += strlen((string)$chunk);
+            if ($raw > 1073741824) { // P8b: açılmış boyut 1 GB'ı aşan dosya (sıkıştırma bombası) diski doldurmasın
+                gzclose($in);
+                gzclose($out);
+                @unlink($abs . '.part');
+                throw HttpError::validation(['file' => 'Yedek dosyası açıldığında 1 GB\'ı aşıyor; yüklenemez.']);
+            }
+            gzwrite($out, $chunk);
         }
         gzclose($in);
         gzclose($out);

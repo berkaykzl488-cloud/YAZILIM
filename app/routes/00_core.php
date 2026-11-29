@@ -50,6 +50,8 @@ return function (Router $r) {
     // Kısa yoklama: ?n=<son bildirim no> → yeni bildirimler + okunmamış sayısı
     $r->get('poll', function (Req $q, Db $db) {
         $u = Auth::$user;
+        // P8b: istemci 8 sn'de bir yoklar; sekme/sekme çoğaltma ya da betik ile sunucuyu yormasın (429 → istemci yavaşlar)
+        RateLimit::enforce('poll:' . (int)$u['id'], 240, 60, true, 'Çok sık yenileme isteği. Lütfen biraz bekleyin.');
         $after = 0;
         $n = $q->q('n');
         if ($n !== '' && preg_match('/^n?([0-9]{1,18})$/', $n, $m)) {

@@ -14,12 +14,19 @@
  */
 require __DIR__ . '/app/bootstrap.php';
 
+// P8b: her yanıtta yeni CSP nonce'u; tüm <script> etiketleri (açılış verisi + assets/js/*) bunu taşır
+$ypNonce = bin2hex(random_bytes(16));
 if (!headers_sent()) {
     header('Content-Type: text/html; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Cache-Control: no-store, max-age=0');
+    header('Cross-Origin-Opener-Policy: same-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=(self "https://www.paytr.com")');
+    if (yp_is_https()) {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
     header_remove('X-Powered-By');
 }
 if (!YP\Store::installed()) {
@@ -89,7 +96,22 @@ if ($ypSeo && is_array($ypBoot) && isset($ypBoot['set']) && is_array($ypBoot['se
     } catch (\Throwable $e) {
     }
 }
-$ypBootTag = '<script>window.YP_MODE="prod";window.YP_BASE=' . $ypJ($ypBase) . ';window.YP_BOOT=' . $ypJ($ypBoot) . ';</script>';
+// P8b Content-Security-Policy: betikler yalnız nonce ile (strict-dynamic: nonce'lu betiğin eklediği betikler — Google Analytics,
+// Excel kitaplığı — da çalışır; satır içi on*= işleyicileri ve javascript: adresleri çalışmaz). Stiller satır içi (style="…")
+// kullanıldığı için 'unsafe-inline'. Çerçeve: yalnız PayTR ödeme sayfası ve sitenin kendi widget önizlemesi; bu sayfa hiçbir
+// siteye çerçevelenemez (frame-ancestors 'none'; /widget/ kendi başlığını gönderir).
+$ypConnect = "'self'";
+if (is_array($ypBoot) && !empty($ypBoot['set']['seo']['ga'])) {
+    $ypConnect .= ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com';
+}
+if (!headers_sent()) {
+    header("Content-Security-Policy: default-src 'self'; script-src 'nonce-" . $ypNonce . "' 'strict-dynamic' 'unsafe-inline' https:; "
+        . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; "
+        . "img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src " . $ypConnect . '; '
+        . "frame-src 'self' https://www.paytr.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; "
+        . "form-action 'self'; frame-ancestors 'none'; manifest-src 'self'");
+}
+$ypBootTag = '<script nonce="' . $ypNonce . '">window.YP_MODE="prod";window.YP_BASE=' . $ypJ($ypBase) . ';window.YP_BOOT=' . $ypJ($ypBoot) . ';</script>';
 $ypHead = '<base href="' . htmlspecialchars($ypBase, ENT_QUOTES, 'UTF-8') . '">' . "\n"
     . ($ypSeo ? $ypSeo['html'] : '<title>yangpazar.com · Metin2 Yang, Won, EP ve İtem Pazaryeri</title>' . "\n");
 $ypBody = '';

@@ -149,6 +149,9 @@ return function (Router $r) {
 
     $r->post('me/notifications/{id}/read', function (Req $q, Db $db) use ($unread) {
         $id = Ids::parse($q->param('id'), 'n');
+        if (!$db->val('SELECT id FROM {notifications} WHERE id=? AND user_id=?', [$id, (int)Auth::$user['id']])) {
+            throw HttpError::notFound('Bildirim bulunamadı.'); // P8b: başkasının bildirim kimliği → 404
+        }
         $db->exec('UPDATE {notifications} SET is_read=1 WHERE id=? AND user_id=?', [$id, (int)Auth::$user['id']]);
         return ['data' => ['unread' => ['n' => $unread($db)]]];
     });

@@ -98,6 +98,16 @@ return function (Router $r) {
         }
         $v->done();
         $new = $keep($old, array_merge($new, array_intersect_key($in, array_flip($secretMail))), $secretMail);
+        // P8b: gönderim altyapısını (sağlayıcı, sunucu, anahtar, gönderen) yalnız yönetici değiştirir; aksi halde [sms] yetkilisi
+        // yöneticinin şifre sıfırlama / doğrulama e-postalarını kendi sunucusuna yönlendirebilirdi.
+        $transport = array_merge(['provider', 'from', 'fallback', 'smtp_host', 'smtp_port', 'smtp_sec', 'smtp_user'], $secretMail);
+        if (!\YP\Perm::isAdmin(Auth::$user)) {
+            foreach ($transport as $k) {
+                if ((isset($old[$k]) ? $old[$k] : null) != (isset($new[$k]) ? $new[$k] : null)) {
+                    throw new HttpError(403, 'E-posta sağlayıcısını, sunucusunu, anahtarlarını ve gönderen adresini yalnız yönetici değiştirebilir.', 'admin_only', ['field' => $k]);
+                }
+            }
+        }
         if ($new['on'] && !Mime::validAddr($new['from'])) {
             throw HttpError::validation(['from' => 'E-posta gönderimini açmak için gönderen adresini yazın (sağlayıcıda doğrulanmış olmalı).']);
         }
@@ -152,6 +162,13 @@ return function (Router $r) {
         }
         $new = $keep($old, array_merge($new, array_intersect_key($in, ['wa_token' => 1])), $secretSms);
         unset($new['header'], $new['user'], $new['pass']); // eski NetGSM alanları
+        if (!\YP\Perm::isAdmin(Auth::$user)) { // P8b: WhatsApp hesabını (numara kimliği, işletme hesabı, anahtar) yalnız yönetici değiştirir
+            foreach (['wa_phone_id', 'wa_waba_id', 'wa_token'] as $k) {
+                if ((isset($old[$k]) ? (string)$old[$k] : '') !== (isset($new[$k]) ? (string)$new[$k] : '')) {
+                    throw new HttpError(403, 'WhatsApp hesap bilgilerini (numara kimliği, işletme hesabı, erişim anahtarı) yalnız yönetici değiştirebilir.', 'admin_only', ['field' => $k]);
+                }
+            }
+        }
         if ($new['on'] && ($new['wa_phone_id'] === '' || $new['wa_token'] === '' || $new['wa_otp_tpl'] === '')) {
             throw HttpError::validation(['wa_phone_id' => 'WhatsApp\'ı açmak için Telefon numarası kimliği, erişim anahtarı ve doğrulama kodu şablonunun adı gerekli.']);
         }
