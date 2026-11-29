@@ -44,7 +44,7 @@ return [
         'fk'    => ['thread_id' => ['dm_threads', 'id', 'CASCADE']],
     ],
     'password_resets' => [
-        'cols'   => ['id' => 'pk', 'user_id' => 'ref', 'token_hash' => 'char:64', 'code_hash' => 'char:64', 'channel' => 'enum:mail,sms',
+        'cols'   => ['id' => 'pk', 'user_id' => 'ref', 'token_hash' => 'char:64', 'code_hash' => 'char:64', 'channel' => 'enum:mail,sms,wa',
                      'expires_at' => 'bigint', 'used_at' => 'bigint?', 'tries' => 'int=0', 'ip' => 'str:45=', 'created_at' => 'bigint'],
         'unique' => [['token_hash']],
         'index'  => [['user_id', 'created_at'], ['expires_at']],

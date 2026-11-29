@@ -13,7 +13,7 @@ return [
             'verified' => 'tinyint=0',
             'rating' => 'dec:4,2=5', 'rating_n' => 'int=0', 'sales' => 'int=0', 'vol' => 'bigint=0', 'pts' => 'int=0',
             'joined_at' => 'bigint', 'last_seen' => 'bigint=0',
-            'tfa' => 'enum:,sms,mail=',
+            'tfa' => 'enum:,sms,mail,wa=',            // 0.9: wa = WhatsApp, sms = NetGSM SMS, mail = e-posta
             'ref_by' => 'ref?', 'ref_code' => 'str:40?', 'ref_paid' => 'tinyint=0', 'refs' => 'int=0', 'src' => 'str:60?',
             'tc_ok' => 'tinyint=0', 'tc_enc' => 'text?', 'tc_hash' => 'char:64?', 'tc_mask' => 'str:20?', 'tc_year' => 'int?',
             'tc_by' => 'ref?', 'tc_at' => 'bigint?', 'tc_tries' => 'int=0', 'tc_lock_until' => 'bigint?', 'tc_ask_at' => 'bigint?',
@@ -42,11 +42,20 @@ return [
         'fk'    => ['user_id' => ['users', 'id', 'CASCADE']],
     ],
     'auth_challenges' => [
-        'cols'  => ['id' => 'pk', 'user_id' => 'ref', 'purpose' => 'enum:login,enable,disable,withdraw', 'channel' => 'enum:mail,sms',
+        'cols'  => ['id' => 'pk', 'user_id' => 'ref', 'purpose' => 'enum:login,enable,disable,withdraw', 'channel' => 'enum:mail,sms,wa',
                     'code_hash' => 'char:64', 'expires_at' => 'bigint', 'tries' => 'int=0', 'sends' => 'int=1', 'sent_at' => 'bigint',
                     'consumed_at' => 'bigint?', 'created_at' => 'bigint', 'ip' => 'str:45='],
         'index' => [['user_id', 'purpose'], ['expires_at']],
         'fk'    => ['user_id' => ['users', 'id', 'CASCADE']],
+    ],
+    // 0.9: güvenilir cihazlar. Doğrulama kodu bir kez girilen tarayıcı kalıcı olarak tanınır (YPT çerezi: rastgele cihaz anahtarı +
+    // HMAC imzası). Sunucuda yalnız anahtarın özeti tutulur; üye listeden kaldırabilir, şifre değişince / "tüm cihazlardan çık"ta silinir.
+    'trusted_devices' => [
+        'cols'   => ['id' => 'pk', 'user_id' => 'ref', 'tok_hash' => 'char:64', 'ua' => 'str:120=', 'ip' => 'str:45=',
+                     'created_at' => 'bigint', 'last_used' => 'bigint', 'expires_at' => 'bigint'],
+        'unique' => [['tok_hash']],
+        'index'  => [['user_id']],
+        'fk'     => ['user_id' => ['users', 'id', 'CASCADE']],
     ],
     'notifications' => [
         // is_read: PLAN'daki "read" (MySQL'de ayrılmış sözcük); sunucu çıktısında "read" adıyla verilir
