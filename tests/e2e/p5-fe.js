@@ -99,6 +99,7 @@ sh('php', ['-r', '$i=imagecreatetruecolor(300,250); imagefill($i,0,0,imagecolora
     await A.reload(); await A.waitForSelector('#hdr');
     await nav(A, 'reklam-ver', 700);
     ok('Reklam Ver sayfası canlı ("yakında" yok), paketler ve takvim', await at(A, 'reklam-ver') && !(await txt(A, '#app')).includes('çok yakında') && await A.locator('#app .packs .pack').count() === 7 && await A.locator('#adCal .cal-d').count() === 42);
+    ok('0.9 Reklam Ver: görsel ölçüleri tablosu (1200 × 400, 300 × 250, 300 × 600) ve "Telefonda" sütunu', await A.evaluate(() => { const t = document.querySelector('#app table.adsz'); if (!t) return false; const x = t.innerText; return /Telefonda/.test(x) && /1200 × 400/.test(x) && /300 × 250/.test(x) && /300 × 600/.test(x) && /esnetilmez|kırpılır/.test(document.querySelector('#app').innerText); }));
     await A.click('#app .packs [data-act=pick-ad][data-type=banner]'); await A.waitForTimeout(600);
     ok('banner seçildi: ölçü notu ve görsel alanı', (await txt(A, '#app')).includes('300 × 250') && await A.locator('#ad_media').count() === 1);
     await A.click('label[for=dur0]'); await A.waitForTimeout(300);

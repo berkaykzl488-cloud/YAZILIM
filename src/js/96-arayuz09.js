@@ -28,7 +28,7 @@ function ordList(L, role, opt) { opt = opt || {};
   <ul class="ocards">${L.map(o => `<li class="ocard${ordHot(role, o) ? ' hot' : ''}" data-ocard="${esc(o.id)}"><div class="oc-h"><span class="mono">#${esc(o.id)}</span>${pill(o)}</div><a class="oc-t" href="#siparis-${esc(o.id)}">${esc(o.title)}${qty(o)}</a><div class="oc-m"><span>${whoL}: <b>${who(o)}</b></span>${o.t ? `<span>${dtstr(o.t)}</span>` : ''}</div>${ex(o)}<div class="oc-f"><span class="oc-p"><small>${amtL}</small><b class="mono">${TL(amt(o))}</b></span>${ordBtn(role, o)}</div></li>`).join('')}</ul></div>`; }
 
 /* ================= para çek: adım adım (üye) ================= */
-const WD_STEPS = ['Tutar', 'Banka hesabı', 'Kontrol ve onay'];
+const WD_STEPS = ['Tutar', 'Banka hesabı', 'Onay'];
 const wdNum = s => { const x = String(s == null ? '' : s).trim().replace(/\s/g, ''); return +(x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x) || 0; };
 const wdNorm = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
 function wdD(u) { if (!ui.wdD || ui.wdD.u !== (u && u.id)) ui.wdD = { u: u && u.id, step: 1, amt: '' }; return ui.wdD; }

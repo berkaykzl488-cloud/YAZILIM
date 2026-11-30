@@ -3,7 +3,7 @@
 //      hiç açık iş yoksa tek boş durum; çalışan yalnız yetkili olduğu işleri görür
 //   2. Yönetim sol menüsü: her öğe ve grupta simge, açılır-kapanır grup başlığı (ok), açık iş rozetleri, kullanıcı kartı; mobil çekmece aynı
 //   3. Server kartları: büyük ad, kategori sayıları kutucukta, "aktif ilan" vurgulu; uzun ad taşmaz
-//   4. Mobil üst satır: 360 / 390 / 430 px'te "yangpazar.com" tam görünür (girişli ve girişsiz), Mesajlar simgesi ☰ çekmecede
+//   4. Mobil üst satır: 360 / 390 / 430 px'te girişsiz "yangpazar.com" tam görünür; girişlide Mesajlar (zarf) simgesi geri geldi, yer darsa marka "yangpazar"
 //   5. iOS: ≤760 px'te görünen her input / select / textarea ≥ 16 px (AL / SAT pencereleri, başlık araması, yönetim); pencere alanı odaktayken yatay taşma yok
 //
 //   node tests/e2e/demo-ui-fe.js        (SHOTS=<klasör> ekran görüntüleri; varsayılan geçici klasör)
@@ -40,7 +40,7 @@ const ok = (name, cond, info) => { if (cond) { PASS++; console.log('PASS  ' + na
     .filter(e => e.offsetParent && !/^(checkbox|radio|range|hidden|button|submit|color|file)$/.test(e.type))
     .map(e => [e.id || e.name || e.className || e.tagName, parseFloat(getComputedStyle(e).fontSize)]).filter(x => !(x[1] >= 16)).map(x => x.join(':')), sc);
   const brand = P => P.evaluate(() => { const s = document.querySelector('#hdr .brand>span'), a = document.querySelector('#hdr .brand');
-    return { txt: s ? s.firstChild.textContent : '', sw: s ? s.scrollWidth : -1, cw: s ? s.clientWidth : -1, aw: a ? a.scrollWidth <= a.clientWidth : false, top: a ? a.getBoundingClientRect().top : -1,
+    const tl = s && s.querySelector('.bn-tld'); return { txt: s ? (s.querySelector('.bn') || s.firstChild).textContent + (tl && tl.offsetParent ? tl.textContent : '') : '', sw: s ? s.scrollWidth : -1, cw: s ? s.clientWidth : -1, aw: a ? a.scrollWidth <= a.clientWidth : false, top: a ? a.getBoundingClientRect().top : -1,
       msg: (() => { const m = document.querySelector('#hdr a.hmsg'); return !!(m && m.offsetParent); })(),
       bell: (() => { const b = document.querySelector('#hdr a[href="#bildirimler"]'); return b && b.offsetParent ? Math.abs(b.getBoundingClientRect().top - a.getBoundingClientRect().top) < 20 : null; })(),
       login: (() => { const g = document.querySelector('#hdr [data-act=login]'); if (!g || !g.offsetParent) return null; const r = g.getBoundingClientRect(); return r.right <= innerWidth && Math.abs(r.top - a.getBoundingClientRect().top) < 24; })() }; });
@@ -53,7 +53,7 @@ const ok = (name, cond, info) => { if (cond) { PASS++; console.log('PASS  ' + na
     ok(`${W} px girişsiz: "yangpazar.com" tam görünür (scrollWidth ≤ clientWidth), Giriş Yap ilk satırda sığar`, b.txt === 'yangpazar.com' && b.sw <= b.cw && b.aw && b.login === true, JSON.stringify(b));
     await P.evaluate(() => ACT.as({ id: 'u2', ok: 1 })); await P.waitForTimeout(300); await nav(P, 'home');
     b = await brand(P);
-    ok(`${W} px girişli: marka tam görünür; zil ve avatar aynı satırda; Mesajlar simgesi gizli`, b.sw <= b.cw && b.aw && b.bell === true && !b.msg, JSON.stringify(b));
+    ok(`${W} px girişli: marka (en az "yangpazar") taşmadan görünür; Mesajlar, zil ve avatar aynı satırda`, /^yangpazar/.test(b.txt) && b.sw <= b.cw && b.aw && b.bell === true && b.msg, JSON.stringify(b));
     ok(`${W} px: yatay taşma yok`, await noOverflow(P));
     if (W === 390) await shot(P, 'header-390');
     await ctx.close();
@@ -166,6 +166,57 @@ const ok = (name, cond, info) => { if (cond) { PASS++; console.log('PASS  ' + na
       gico: [...D.querySelectorAll('.asb-gh')].every(h => h.querySelector('.asb-gic svg') && h.querySelector('.asb-chev')), nb: D.querySelectorAll('.asb-i .nb, .asb-top .nb').length, w: D.scrollWidth <= D.clientWidth + 1 }; });
     ok('390 px çekmece: kullanıcı kartı, simgeler, grup okları, rozetler, taşma yok', d.vis && d.who && d.ico && d.gico && d.nb >= 3 && d.w, JSON.stringify(d));
     await shot(P, 'drawer-390');
+    await ctx.close();
+  }
+
+  /* ---------- 6. arayüz 0.9 (ISTEKLER-0.9 §D): taşma yok, sipariş kartları, adım adım para çekme, alt bilgi, ortaklık, yönetim çekim ---------- */
+  for (const W of [390, 360]) {
+    const { ctx, P } = await open(W, 844, '09-' + W);
+    await P.evaluate(() => ACT.as({ id: 'u2', ok: 1 })); await P.waitForTimeout(300);
+    await nav(P, 'home', 600);
+    ok(`${W} px ana sayfa: yatay taşma yok; vitrin en fazla 6 ilan; 300×600 alt banner gizli`, await noOverflow(P) && await P.evaluate(() => [...document.querySelectorAll('.h-vit .lcard')].filter(e => e.offsetParent).length <= 6 && !(document.querySelector('.h-alt') || {}).offsetParent));
+    const ban = await P.evaluate(() => { const b = document.querySelector('.h-ban>.ban, .h-ban>.ban-empty'); if (!b) return null; const r = b.getBoundingClientRect(); return Math.abs(r.width / r.height - 1.2) < 0.03 && r.width <= 301; });
+    ok(`${W} px reklam kutusu 300×250 oranında (esnemez)`, ban === true, String(ban));
+    await P.evaluate(() => document.querySelector('#ftr').scrollIntoView()); await P.waitForTimeout(150);
+    const ft = await P.evaluate(() => { const D = [...document.querySelectorAll('#ftr details.ft-col')]; return { n: D.length, closed: D.every(d => !d.open), h: D.map(d => d.querySelector('h4').textContent).join('|'), pay: document.querySelectorAll('#ftr .ft-pay li').length, copy: /© \d{4} yangpazar\.com — Tüm hakları saklıdır\./.test(document.querySelector('#ftr .fbot').textContent), co: !document.querySelector('#ftr .ft-co') }; });
+    ok(`${W} px alt bilgi: Kurumsal / Destek / Pazar açılır-kapanır (kapalı), 4 ödeme logosu, telif satırı, boş şirket künyesi gizli`, ft.n === 3 && ft.closed && ft.h === 'Kurumsal|Destek|Pazar' && ft.pay === 4 && ft.copy && ft.co, JSON.stringify(ft));
+    await P.click('#ftr details.ft-col summary'); await P.waitForTimeout(100);
+    ok(`${W} px alt bilgi: Kurumsal açılır, Gizlilik / Çerez / İade / Üyelik / Mesafeli / KVKK / Hakkımızda / Reklam`, await P.evaluate(() => { const t = document.querySelector('#ftr details.ft-col[open] .ft-l').innerText; return ['Gizlilik Politikası', 'Çerez Politikası', 'İade Sözleşmesi', 'Üyelik Sözleşmesi', 'Mesafeli Satış Sözleşmesi', 'KVKK', 'Hakkımızda', 'Reklam'].every(x => t.includes(x)); }) && await noOverflow(P));
+    // Aldıklarım: kart düzeni, Onayla düğmesi tamamen ekranda
+    await nav(P, 'hesabim', 300); await P.evaluate(() => { ui.tab = 'alis'; render(); }); await P.waitForTimeout(300);
+    const al = await P.evaluate(() => { const t = document.querySelector('#app .olist-t'); const c = [...document.querySelectorAll('#app .ocard')]; const btn = [...document.querySelectorAll('#app .ocard .btn')].find(b => b.textContent.trim() === 'Onayla');
+      const r = btn && btn.getBoundingClientRect(); return { tbl: !!(t && t.offsetParent), cards: c.length, btn: !!btn && r.left >= 0 && r.right <= innerWidth, w: document.documentElement.scrollWidth <= innerWidth + 1 }; });
+    ok(`${W} px Aldıklarım: tablo yerine kartlar, "Onayla" tamamen görünür, yatay taşma yok`, !al.tbl && al.cards > 0 && al.btn && al.w, JSON.stringify(al));
+    if (W === 390) await shot(P, 'aldiklarim-390');
+    // para çek: 3 adım
+    await P.evaluate(() => { ui.tab = 'cek'; ui.wdD = null; render(); }); await P.waitForTimeout(300);
+    ok(`${W} px para çek 1. adım: yalnız tutar görünür, taşma yok`, await P.evaluate(() => { const s = [...document.querySelectorAll('#app .wds')]; return s.length === 3 && !s[0].hidden && s[1].hidden && s[2].hidden; }) && await noOverflow(P));
+    await P.click('#app .wds[data-s="1"] [data-act=wd-next]'); await P.waitForTimeout(150);
+    ok(`${W} px para çek: boş tutarla ilerlenmez, hata görünür`, await P.evaluate(() => !document.querySelector('#app .wds[data-s="1"]').hidden && !document.querySelector('#app .wds[data-s="1"] .wd-err').hidden));
+    await P.fill('#w_amt', '9999999'); await P.click('#app .wds[data-s="1"] [data-act=wd-next]'); await P.waitForTimeout(150);
+    ok(`${W} px para çek: bakiyeden fazla tutar → uyarı`, /Çekilebilir bakiyeniz/.test(await P.locator('#app .wds[data-s="1"] .wd-err').innerText()));
+    await P.click('#app [data-act=wd-all]'); await P.click('#app .wds[data-s="1"] [data-act=wd-next]'); await P.waitForTimeout(150);
+    ok(`${W} px para çek 2. adım: banka hesabı seçimi`, await P.evaluate(() => !document.querySelector('#app .wds[data-s="2"]').hidden && document.querySelector('#app .wdst li.on').dataset.n === '2'));
+    await P.click('#app .wds[data-s="2"] [data-act=wd-next]'); await P.waitForTimeout(150);
+    const rv = await P.evaluate(() => { const s = document.querySelector('#app .wds[data-s="3"]'); return !s.hidden && /IBAN'ınıza gönderilecek/.test(s.innerText) && /Garanti/.test(s.innerText) && !/pusula|e-gider/i.test(document.querySelector('#app').innerText); });
+    ok(`${W} px para çek 3. adım: özet (tutar, net, banka); üye ekranında pusula / e-Gider yok`, rv && await noOverflow(P));
+    if (W === 390) await shot(P, 'cek-adim3-390');
+    const n0 = await P.evaluate(() => S.wd.length);
+    await P.click('#app .wds[data-s="3"] button[type=submit]'); await P.waitForTimeout(400);
+    ok(`${W} px para çek: talep oluştu, zaman çizelgesi "Talep alındı → İnceleniyor → Gönderildi"`, await P.evaluate(n => S.wd.length === n + 1 && /Talep alındı[\s\S]*İnceleniyor[\s\S]*Gönderildi/.test(document.querySelector('#userWdTbl .wdreq').innerText), n0) && await noOverflow(P));
+    // yönetim: para çekme incele, ortaklık kartı
+    await P.evaluate(() => ACT.as({ id: 'admin', ok: 1 })); await P.waitForTimeout(300);
+    await P.evaluate(() => { location.hash = 'yonetim/cekim/talepler'; }); await P.waitForTimeout(600);
+    ok(`${W} px yönetim › para çekme listesi: taşma yok, "İncele" düğmesi`, await noOverflow(P) && await P.locator('#app [data-act=wd-open]').count() > 0);
+    await P.locator('#app [data-act=wd-open]').first().click(); await P.waitForTimeout(500);
+    const dt = await P.evaluate(() => { const S_ = [...document.querySelectorAll('#app .wda-s h4')].map(h => h.textContent); return { s: S_.join('|'), ok: !!document.querySelector('#app .wdadm [data-act=wd-ok]'), no: !!document.querySelector('#app .wdadm [data-act=wd-no]'), cp: document.querySelectorAll('#app .wdadm .cpy').length }; });
+    ok(`${W} px yönetim › çekim incele: 3 adım (kontrol, gönder, sonuç), kopyala düğmeleri, Onayla / Reddet`, /Bilgileri kontrol et/.test(dt.s) && /bankadan gönderin/.test(dt.s) && /Sonucu kaydedin/.test(dt.s) && dt.ok && dt.no && dt.cp === 4 && await noOverflow(P), JSON.stringify(dt));
+    if (W === 390) await shot(P, 'adm-cekim-detay-390');
+    await P.evaluate(() => { S.partnerApps = S.partnerApps || []; S.partnerApps.unshift({ id: 'paT', tp: 'server', n: 'Aisha2 Ekibi', s: 'Aisha2', u: 'https://www.aisha2-ornek-cok-uzun-alan-adi.com/baglantilar/sayfa', l: 'https://www.aisha2-ornek.com/baglantilar', c: 'discord: aisha2#0001', x: 'Rozet eklendi', st: 'bekliyor', t: Date.now() }); save(); location.hash = 'yonetim/seo/backlink'; });
+    await P.waitForTimeout(600);
+    const pa = await P.evaluate(() => { const c = document.querySelector('#app .pacard'); if (!c) return null; const dd = c.querySelector('dd.mono'), act = c.querySelector('.pa-act'); return { w: dd.getBoundingClientRect().width > 200, below: act.getBoundingClientRect().top > dd.getBoundingClientRect().bottom, inView: c.getBoundingClientRect().right <= innerWidth }; });
+    ok(`${W} px yönetim › ortaklık başvurusu kartı: adres geniş satırda (harf harf dökülmez), düğmeler altta, taşma yok`, pa && pa.w && pa.below && pa.inView && await noOverflow(P), JSON.stringify(pa));
+    if (W === 390) { await P.locator('#app .pacard').first().scrollIntoViewIfNeeded(); await shot(P, 'adm-ortaklik-390'); }
     await ctx.close();
   }
 
