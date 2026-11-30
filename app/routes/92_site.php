@@ -7,6 +7,8 @@
  *   PUT  admin/settings/company         şirket bilgisi (yasal sayfalardaki [ŞİRKET UNVANI] vb. buradan dolar)
  *   PUT  admin/settings/etbis           {on, url, code, date, imgData?}  (ETBİS'in verdiği koddaki karekod data: adresiyle gelebilir)
  *   POST admin/settings/etbis/img       multipart file=<görsel>  · DELETE admin/settings/etbis/img
+ *   PUT  admin/settings/social          {facebook, instagram, x, tiktok, youtube, discord} — alt bilgideki simgeler (boş = gizli; yalnız https)
+ *   boot: set.social (dolu hesaplar), set.company (alt bilgide gösterilecek dolu şirket alanları; boşsa hiç gönderilmez)
  *   GET  admin/golive                   yayına alma kontrol listesi (sunucuda hesaplanır)  [ayar | bakim]
  *   PUT  admin/settings/golive          {demoMode}  — yalnız yönetici (demo hesap değiştiriciyi açar/kapatır)
  */
@@ -18,6 +20,7 @@ use YP\Admin\Site;
 use YP\Audit;
 use YP\Auth;
 use YP\Db;
+use YP\Hooks;
 use YP\Http\HttpError;
 use YP\Http\Req;
 use YP\Http\Router;
@@ -38,8 +41,23 @@ return function (Router $r) {
         foreach ($keys as $k) {
             $s[$k] = isset($site[$k]) ? $site[$k] : null;
         }
-        return ['site' => $s, 'company' => Content::company($db), 'etbis' => Site::etbis($db), 'demoMode' => (bool)(int)Settings::get('demo_mode', $db)];
+        return ['site' => $s, 'company' => Content::company($db), 'etbis' => Site::etbis($db), 'social' => Site::social($db), 'demoMode' => (bool)(int)Settings::get('demo_mode', $db)];
     };
+
+    // 0.9 alt bilgi: sosyal medya simgeleri ve (doluysa) şirket künyesi herkese açık açılış verisinde
+    Hooks::on('boot', function (array $data, Db $db, $u) {
+        try {
+            if (isset($data['set']) && is_array($data['set'])) {
+                $data['set']['social'] = array_filter(Site::social($db), function ($v) {
+                    return $v !== '';
+                });
+                $data['set']['company'] = Site::publicCompany($db);
+            }
+        } catch (\Throwable $e) {
+            YP\Log::write('hata', 'Alt bilgi açılış verisi: ' . $e->getMessage());
+        }
+        return $data;
+    }, 'p9footer');
 
     $r->get('admin/settings/site', function (Req $q, Db $db) use ($out) {
         return ['data' => $out($db)];
@@ -72,6 +90,15 @@ return function (Router $r) {
         return ['msg' => 'Şirket bilgileri kaydedildi.' . ($miss ? ' Eksik: ' . implode(', ', array_map(function ($k) {
             return Content::COMPANY[$k][0];
         }, $miss)) . '.' : ' Yasal sayfalar güncel bilgilerle gösteriliyor.'), 'data' => $out($db) + ['legal' => Content::legalStatus($db)]];
+    }, $S('ayar'));
+
+    $r->put('admin/settings/social', function (Req $q, Db $db) use ($out) {
+        $soc = Site::socialPatch($db, $q->body());
+        Settings::set('social', $soc, Auth::$user['id'], $db);
+        Audit::log($db, Auth::$user['id'], 'settings_social', 'settings', 'social', ['set' => array_keys(array_filter($soc))]);
+        return ['msg' => 'Sosyal medya hesapları kaydedildi.', 'data' => $out($db), 'patch' => ['set' => ['social' => array_filter($soc, function ($v) {
+            return $v !== '';
+        })]]];
     }, $S('ayar'));
 
     $r->put('admin/settings/etbis', function (Req $q, Db $db) use ($out) {

@@ -46,70 +46,73 @@ function renderStrip(){
   $('#strip').innerHTML=`<div class="strip"><div class="wrap">
     <span class="strip-tag">Reklam</span>
     <div class="marquee"><div class="marquee-in">${items||'<a href="#reklam-ver">Bu şeritte reklamınız yer alabilir. <b>Reklam Ver →</b></a>'}</div></div>
-    ${S.set.demoMode===false&&!(me()&&me().admin)?'':`<label class="demo-sw" for="demoUser">Demo hesap <select id="demoUser" data-change="switch"><option value="">Çıkış yapmış</option>${opts}</select></label>`}
+    ${S.set.demoMode===false&&!(me()&&me().admin)?'':`<label class="demo-sw" for="demoUser"><span class="dsw-l">Demo hesap</span> <select id="demoUser" data-change="switch"><option value="">Çıkış yapmış</option>${opts}</select></label>`}
   </div></div>`;
 }
+/* 0.9: alt bilgi — marka + kısa tanıtım + sosyal medya, Kurumsal, Destek, Pazar; ETBİS karekodu ve ödeme logoları; şirket künyesi yalnız
+   dolu alanlarla (96-arayuz09.js). Telefonda bağlantı grupları açılır-kapanır (details); masaüstünde hep açık. */
 function renderFooter(){
-  $('#ftr').innerHTML=`<div class="wrap"><div class="fgrid">
-    <div><a href="#home" class="brand" style="color:var(--hdr-fg)">${ICO.han}<span>${esc(S.set.siteName)}</span></a>
-      <p style="max-width:34ch">Alıcı ile satıcı arasında aracı olan güvenli ilan pazarı. Ödemeniz, ürünü teslim aldığınızı onaylayana kadar havuzda bekler.</p>
-      <div class="pays">${S.gws.filter(g=>g.on).map(g=>`<span>${esc(g.n)}</span>`).join('')}</div>${etbisBadge()}</div>
-    <div><h4>Pazar</h4><a href="#metin2-tr">Metin2 TR Won & EP</a><a href="#metin2-pvp">Metin2 PVP Serverlar</a><a href="#metin2-ep">Metin2 EP</a><a href="#borsa">Yang Borsası</a><a href="#ortaklik">Ortaklık & Partner</a></div>
-    <div><h4>Popüler serverlar</h4>${S.servers.map(x=>[x,active().filter(l=>l.server===x.id).length]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([x])=>`<a href="#server-${x.id}">${esc(x.name)}</a>`).join('')}</div>
-    <div><h4>Rehber</h4>${posts().slice(0,4).map(p=>`<a href="#rehber-${p.slug}">${esc(cut(p.title,38))}</a>`).join('')}<a href="#rehber">Tüm rehberler →</a></div>
-    <div><h4>Kazan</h4><a href="#cekilis">Haftalık Çekiliş</a><a href="#cekilis">Günlük Şans Çarkı</a><a href="#hesabim" data-act="tab" data-t="puan">VIP & Puan</a><a href="#hesabim" data-act="tab" data-t="davet">Davet Et Kazan</a></div>
-    <div><h4>Yardım</h4><a href="#guvenli">Güvenli Alışveriş & SSS</a><a href="#home" data-act="ls-open">Canlı Destek</a><a href="#sayfa-kvkk">KVKK Aydınlatma Metni</a><a href="#sayfa-mesafeli">Mesafeli Satış Sözleşmesi</a><a href="#sayfa-iade">İade ve İptal</a><a href="#sayfa-gizlilik">Gizlilik & Çerez</a><a href="#sayfa-hakkimizda">Hakkımızda</a><a href="#sayfa-iletisim">İletişim</a></div>
-  </div><div class="fbot"><span>© 2026 ${esc(S.set.siteName)} · Tüm hakları saklıdır.</span><span>Altyapı: Lisay Yazılım</span></div></div>`;
+  const wide=window.innerWidth>760, col=(t,links)=>`<details class="ft-col"${wide?' open':''}><summary><h4>${t}</h4></summary><div class="ft-l">${links.map(([h,l,a])=>`<a href="#${h}"${a?` data-act="${a}"`:''}>${l}</a>`).join('')}</div></details>`;
+  $('#ftr').innerHTML=`<div class="wrap"><div class="ft-top">
+    <div class="ft-brand"><a href="#home" class="brand">${ICO.han}<span>${brandName()}</span></a>
+      <p>Metin2 oyuncularının yang, won, EP, item ve karakter alıp sattığı ilan pazarı. Ödemeniz, ürünü teslim aldığınızı onaylayana kadar havuzda bekler.</p>${socHtml()}</div>
+    ${col('Kurumsal',[['sayfa-gizlilik','Gizlilik Politikası'],['sayfa-gizlilik','Çerez Politikası'],['sayfa-iade','İade Sözleşmesi'],['sayfa-mesafeli','Üyelik Sözleşmesi'],['sayfa-mesafeli','Mesafeli Satış Sözleşmesi'],['sayfa-kvkk','KVKK Aydınlatma Metni'],['sayfa-hakkimizda','Hakkımızda'],['reklam-ver','Reklam']])}
+    ${col('Destek',[['guvenli','Sıkça Sorulan Sorular'],['sayfa-iletisim','Bize Ulaşın'],['home','Canlı Destek','ls-open'],['guvenli','Güvenli Alışveriş']])}
+    ${col('Pazar',[['metin2-tr','Metin2 TR'],['metin2-pvp','Metin2 PVP Serverlar'],['metin2-ep','Metin2 EP'],['borsa','Yang Borsası'],['rehber','Rehber'],['ortaklik','Ortaklık & Partner']])}
+    <div class="ft-trust">${etbisBadge()}${PAYLOGO}</div>
+  </div>${ftCompany()}<div class="fbot"><span>© ${new Date(now()).getFullYear()} ${esc(S.set.siteName)} — Tüm hakları saklıdır.</span></div></div>`;
 }
 
-/* ================== ana sayfa ================== */
+/* 0.9: ana sayfa — tek akış: vitrin (slider) → kampanyalar → vitrin ilanları → reklam → son ilanlar; yan sütunlar masaüstünde.
+   ≤760 px'te sütunlar çözülür (display:contents) ve bloklar .h-* sırasıyla tek sütunda dizilir; 300×600 alt banner telefonda gösterilmez.
+   Vitrin ilk 12 (telefonda 6) ilan, "Tüm vitrin ilanları" ile açılır. Reklam kutuları sabit oranlıdır (görsel kırpılır, asla esnemez). */
+const HOME_VIT = 12;
 function vHome(){
   const sl=[...S.slides.filter(x=>x.on).map(x=>({...x,site:true})),...liveAds('slider')];
   const prem=liveAds('premium').map(a=>a.server);
   const tr=S.servers.filter(s=>s.sec==='tr');
   const vit=sortL(active().filter(l=>on(l,'vitrin')&&l.game!=='cs2'));
   const latest=sortL(active().filter(l=>l.game!=='cs2'),'yeni').slice(0,8);
-  const skins=sortL(active().filter(l=>l.game==='cs2')).slice(0,8);
-  const ban=liveAds('banner');
+  const ban=liveAds('banner'), banCap=(S.packs.banner&&S.packs.banner.cap)||3;
   const alt=S.packs.altbanner?liveAds('altbanner')[0]:null;
   const rf=activeRaffles().sort((a,b)=>b.value-a.value)[0];
+  const vitShow=ui.homeVitAll?vit:vit.slice(0,HOME_VIT);
   return `<div class="wrap home">
   <aside class="col lcol">
-    <div class="panel"><div class="panel-h"><h3>Metin2 TR</h3><a href="#metin2-tr">Tümü</a></div><div class="slist"><a href="#metin2-ep" class="sitem"><span class="slogo" style="--c1:#6d1f9a;--c2:#e8962a;--sz:34px">EP</span><div style="min-width:0"><div class="n">Metin2 EP</div><div class="m">${hhOn()?'<b style="color:var(--ok)">Happy Hour +%'+S.set.hh.pct+'</b>':'Anında kod · site satıcı'}</div></div></a>${tr.map(s=>sItem(s)).join('')}</div></div>
-    ${exMini()}
-    <div class="panel"><div class="panel-h"><h3>Premium PVP</h3><span class="sponsor">Sponsorlu</span></div>
+    <div class="panel h-tr"><div class="panel-h"><h3>Metin2 TR</h3><a href="#metin2-tr">Tümü</a></div><div class="slist"><a href="#metin2-ep" class="sitem"><span class="slogo" style="--c1:#6d1f9a;--c2:#e8962a;--sz:34px">EP</span><div style="min-width:0"><div class="n">Metin2 EP</div><div class="m">${hhOn()?'<b style="color:var(--ok)">Happy Hour +%'+S.set.hh.pct+'</b>':'Anında kod · site satıcı'}</div></div></a>${tr.map(s=>sItem(s)).join('')}</div></div>
+    <div class="h-ex">${exMini()}</div>
+    <div class="panel h-prem"><div class="panel-h"><h3>Premium PVP</h3><span class="sponsor">Sponsorlu</span></div>
       <div class="slist">${prem.map(id=>srv(id)).filter(Boolean).map(s=>sItem(s,true)).join('')||'<div class="empty">Boş alan</div>'}</div>
       <div class="panel-b" style="padding-top:0"><a href="#reklam-ver" class="btn btn-sm btn-block" data-act="pick-ad" data-type="premium">Server'ını buraya taşı</a></div></div>
   </aside>
   <section class="col mcol">
-    ${sl.length?`<div class="slider" id="slider"><div class="slides" style="transform:translateX(-${(ui.slide%sl.length)*100}%)">${sl.map(a=>{if(a.site) return siteSlide(a); const s=srv(a.server)||{name:a.title,c:['#333','#666']};adImp(a);return `<div class="slide" data-adc="${a.id}" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,92)}<div><span class="sponsor">Sponsorlu${s.type&&s.type!=='PVP'?' · '+esc(s.type):''}${s.lv?' · '+esc(s.lv):''}</span><h2>${esc(s.name)}</h2><p><b>${esc(a.title)}</b> — ${esc(a.text)}</p><div class="hstack"><a class="btn btn-primary" href="#server-${s.id}">Server'ı İncele</a><a class="btn" href="#server-${s.id}">İlanları Gör</a></div></div></div>`}).join('')}</div>
+    ${sl.length?`<div class="slider h-slider" id="slider" aria-roledescription="carousel"><div class="slides" style="transform:translateX(-${(ui.slide%sl.length)*100}%)">${sl.map(a=>{if(a.site) return siteSlide(a); const s=srv(a.server)||{name:a.title,c:['#333','#666']};adImp(a);return `<div class="slide" data-adc="${a.id}" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,92)}<div><span class="sponsor">Sponsorlu${s.type&&s.type!=='PVP'?' · '+esc(s.type):''}${s.lv?' · '+esc(s.lv):''}</span><h2>${esc(s.name)}</h2><p><b>${esc(a.title)}</b> — ${esc(a.text)}</p><div class="hstack"><a class="btn btn-primary" href="#server-${s.id}">Server'ı İncele</a><a class="btn" href="#server-${s.id}">İlanları Gör</a></div></div></div>`}).join('')}</div>
       <div class="dots">${sl.map((_,i)=>`<button data-act="slide" data-i="${i}" class="${i===ui.slide%sl.length?'on':''}" aria-label="Reklam ${i+1}"></button>`).join('')}</div></div>`
-      :`<a href="#reklam-ver" class="ban-empty" style="aspect-ratio:auto;min-height:200px"><b>Ana sayfa slider boş</b>Server'ını binlerce oyuncuya göster.</a>`}
-    ${hhOn()?hhBand():''}
-    <div class="promo">
+      :`<a href="#reklam-ver" class="ban-empty h-slider slider-empty" data-act="pick-ad" data-type="slider"><span class="sponsor">1200 × 400</span><b>Ana sayfa slider boş</b>Server'ını binlerce oyuncuya göster.</a>`}
+    ${hhOn()?`<div class="h-hh">${hhBand()}</div>`:''}
+    <div class="promo h-promo">
       <a href="#cekilis" class="p1"><span class="pi">${ICO.gift}</span><span style="min-width:0"><b>${rf?esc(rf.title):'Haftalık çekiliş'}</b><small>${rf?`Çekilişe ${left(rf.end)} kaldı · Her 100 TL alışveriş 1 bilet`:'Yakında yeni çekiliş'}</small></span><span class="go">Katıl</span></a>
       <a href="#cekilis" class="p2"><span class="pi">${ICO.wheel}</span><span style="min-width:0"><b>Günlük şans çarkı</b><small>Her gün ücretsiz çevir, 50 TL'ye kadar bakiye kazan</small></span><span class="go">Çevir</span></a>
     </div>
-    <div class="trust">
+    <div class="panel h-vit"><div class="panel-h"><h2>Vitrin İlanları</h2><a href="#metin2-tr">Serverlara göz at</a></div>
+      <div class="lrows${ui.homeVitAll?' all':''}">${vitShow.map(row).join('')||emptyBox('Vitrinde ilan yok','İlanınızı vitrine çıkarmak için ilan verirken Vitrin dopingini seçin.')}</div>${vit.length>6&&!ui.homeVitAll?`<div class="h-more${vit.length>HOME_VIT?'':' m-only'}"><button type="button" class="btn" data-act="home-vit-all">Tüm vitrin ilanları (${vit.length})</button></div>`:''}</div>
+    <div class="panel h-new"><div class="panel-h"><h2>Son Eklenen İlanlar</h2><a href="#ilan-ver">Sen de ilan ver</a></div>
+      <div class="lrows">${latest.map(row).join('')}</div></div>
+    <div class="trust h-trust">
       <div>${ICO.shield}<span><b>Paranız havuzda</b>Teslim edilmeyen siparişi destek ekibimiz inceleyip iptal ve iade eder.</span></div>
       <div>${ICO.bolt}<span><b>Hızlı teslimat</b>Won ve yang siparişlerinde ortalama teslim 9 dakika.</span></div>
       <div>${ICO.chat}<span><b>${esc(S.set.supportHours)} canlı destek</b>Her siparişte itiraz hakkı ve destek ekibi.</span></div>
     </div>
-    <div class="panel"><div class="panel-h"><h2>Vitrin İlanları</h2><a href="#metin2-tr">Serverlara göz at →</a></div>
-      <div class="lrows">${vit.map(row).join('')||emptyBox('Vitrinde ilan yok','İlanınızı vitrine çıkarmak için ilan verirken Vitrin dopingini seçin.')}</div></div>
-    <div class="panel"><div class="panel-h"><h2>Son Eklenen İlanlar</h2><a href="#ilan-ver">+ Sen de ilan ver</a></div>
-      <div class="lrows">${latest.map(row).join('')}</div></div>
   </section>
   <aside class="col rcol">
-    ${ban.map(bannerHtml).join('')}
-    <a href="#reklam-ver" class="ban-empty" data-act="pick-ad" data-type="banner"><span class="sponsor">300 × 250</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.banner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a>
-    <div class="panel"><div class="panel-h"><h3>Neden ${esc(S.set.siteName)}?</h3></div><div class="why">
+    <div class="h-ban" aria-label="Reklamlar">${ban.map(bannerHtml).join('')}${ban.length<banCap?`<a href="#reklam-ver" class="ban-empty" data-act="pick-ad" data-type="banner"><span class="sponsor">300 × 250</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.banner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a>`:''}</div>
+    <div class="panel h-why"><div class="panel-h"><h3>Neden ${esc(S.set.siteName)}?</h3></div><div class="why">
       <div><i>1</i><span><b>Havuz güvencesi</b>Para, siz onaylayana kadar satıcıya geçmez.</span></div>
       <div><i>2</i><span><b>VIP komisyon indirimi</b>Satış hacmin arttıkça komisyon %${S.set.commission}'den %${S.set.commission-VIP[VIP.length-1].disc}'e iner.</span></div>
       <div><i>3</i><span><b>Her alışverişe puan</b>Harcamanın %2'sine kadar puan, bakiyeye çevrilir.</span></div>
       <div><i>4</i><span><b>Çekiliş ve şans çarkı</b>Item ve bakiye ödülleri, her gün ücretsiz çevirme.</span></div>
       <div><i>5</i><span><b>Davet et kazan</b>Getirdiğin her arkadaş için ${TL(S.set.refBonus)}.</span></div></div></div>
-    ${alt?altBannerHtml(alt):S.packs.altbanner?`<a href="#reklam-ver" class="ban-empty altban-empty" data-act="pick-ad" data-type="altbanner"><span class="sponsor">300 × 600</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.altbanner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a>`:''}
+    ${alt?`<div class="h-alt">${altBannerHtml(alt)}</div>`:S.packs.altbanner?`<div class="h-alt"><a href="#reklam-ver" class="ban-empty altban-empty" data-act="pick-ad" data-type="altbanner"><span class="sponsor">300 × 600</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.altbanner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a></div>`:''}
   </aside></div>`;
 }
 function sItem(s,prem){

@@ -2164,6 +2164,261 @@ div.hs-ti{cursor:default}.hs-ti:hover{background:var(--surface-2)}div.hs-ti:hove
  .md.sheet .md-b>*,.md.sheet .sheet-f>*,.md.sheet .fld,.md.sheet .bx-f2>*{min-width:0;max-width:100%}
  .md.sheet .inp{max-width:100%;box-sizing:border-box}
 }
+
+/* ==== arayüz 0.9 ==== (docs/ISTEKLER-0.9.md §D; parçalar src/js/96-arayuz09.js)
+   Tema rötuşu: başlıklar cümle düzeninde (büyük harf yalnız marka ve reklamda), tek tip yazı ölçeği, ince kenarlıklar,
+   süslü degradeler ve "yüzen" gölgeler kaldırıldı, fiyatlar tablo rakamlı, belirgin odak çerçevesi. İki temada da geçerli. */
+:root,:root[data-theme]{--r:10px;--r-sm:6px;--fs-xs:12px;--fs-s:13px;--fs-m:14px;--fs-l:16px}
+.fs12{font-size:12px}.nowrap{white-space:nowrap}
+/* yazı düzeni */
+.panel-h h2,.panel-h h3{font-family:var(--f-body);font-size:15px;font-weight:700;text-transform:none;letter-spacing:0}
+.panel-h a:not(.btn){font-size:13px}
+.page-h h1{text-transform:none;letter-spacing:.005em}
+.eyebrow{font-family:var(--f-body);font-size:12px;font-weight:600;letter-spacing:.01em;text-transform:none}
+.tbl th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600}
+.kpi small,.asum small{text-transform:none;letter-spacing:0;font-size:12px}
+.sitem .n{text-transform:none;font-size:16px;letter-spacing:0}
+.lc-p b,.price-big,.kpi b,.tbl td.num,.mono,.oc-p b{font-variant-numeric:tabular-nums}
+.pill{border-radius:var(--r-sm)}
+.chip{border-radius:var(--r-sm)}
+/* kartlar: tek kenarlık, üzerine gelince yalnız kenar rengi değişir (zıplama / gölge yok) */
+.lcard,.lcard:hover{box-shadow:none;transform:none}
+.lcard{border-radius:var(--r)}
+.lcard:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+.panel{box-shadow:none}
+.sitem .slogo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+/* düğmeler ve odak */
+.btn{border-radius:8px;min-height:36px}
+.btn-sm{min-height:30px}
+.btn:focus-visible,.cpy:focus-visible,.inp:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.inp:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+/* kampanya kartları: düz yüzey, solda ince vurgu çizgisi (degrade ve çizgili desen yok) */
+.promo a,.promo .p1,.promo .p2{background:var(--surface);color:var(--fg);border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--accent);padding:14px 16px}
+.promo .p2{box-shadow:inset 3px 0 0 var(--ok)}
+.promo a::before{display:none}
+.promo b{font-family:var(--f-body);font-size:15px;font-weight:700;text-transform:none}
+.promo small{color:var(--muted);opacity:1}
+.promo .pi{width:40px;height:40px;border-radius:8px;background:var(--gold-soft);color:var(--accent)}
+.promo .p2 .pi{background:var(--ok-soft);color:var(--ok)}
+.promo .pi svg{width:22px;height:22px}
+.promo .go{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px}
+.promo a:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+/* slider: sabit 3:1 kutu (1200 × 400 görsel); çizgili desen kaldırıldı */
+.slide::before{background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 70%)}
+.slide h2{text-transform:none;text-shadow:none;letter-spacing:.005em}
+.slide p{text-shadow:none}
+@media (min-width:761px){.slider{aspect-ratio:3/1;min-height:0}.slider .slides,.slider .slide{height:100%}.slide{min-height:0}.slide.site.has-media{min-height:0}}
+.ban-empty{border-width:1px}
+.ban-empty b{font-family:var(--f-body);font-size:16px;text-transform:none}
+.slider-empty{aspect-ratio:3/1;min-height:0}
+/* güven satırı: kutu yerine tek şerit */
+.trust{gap:0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.trust div{border:0;border-radius:0;background:none}
+.trust div+div{border-left:1px solid var(--line)}
+@media (max-width:760px){.trust{grid-template-columns:1fr}.trust div+div{border-left:0;border-top:1px solid var(--line)}}
+
+/* ---- ana sayfa ---- */
+.home .h-more{display:flex;justify-content:center;padding:0 12px 14px}
+@media (min-width:761px){.home .h-more.m-only{display:none}}
+.h-ban{display:flex;flex-direction:column;gap:16px}
+.h-ban .ban,.h-ban .ban-empty{width:100%;max-width:300px;margin-inline:auto}
+@media (max-width:1100px) and (min-width:761px){.home .rcol .h-ban{flex-direction:row;flex-wrap:wrap}.home .rcol .h-ban>*{flex:1 1 260px}}
+@media (max-width:760px){
+ .home{display:flex;flex-direction:column;gap:14px}
+ .home>.col{display:contents}
+ .home>*,.home>.col>*{min-width:0;max-width:100%;width:100%}
+ .home .h-slider{order:1}.home .h-hh{order:2}.home .h-promo{order:3}.home .h-vit{order:4}.home .h-ban{order:5}.home .h-new{order:6}
+ .home .h-tr{order:7}.home .h-ex{order:8}.home .h-prem{order:9}.home .h-trust{order:10}.home .h-why{order:11}
+ .home .h-alt{display:none}
+ .home .h-ex:empty{display:none}
+ .home .h-vit .lrows:not(.all)>.lcard:nth-child(n+7){display:none}
+ .home .lrows{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
+ .promo{grid-template-columns:1fr;gap:10px}
+ .promo a{padding:12px 14px}
+ /* reklam: 300 × 250 kutular yan yana kaydırmalı şerit (sayfa yatay kaymaz) */
+ .h-ban{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:4px;scrollbar-width:thin}
+ .h-ban>*{flex:0 0 min(300px,84%);scroll-snap-align:start;margin:0}
+ .h-tr .slist .sitem:nth-child(n+9){display:none}
+ /* slider: görselli reklamda görsel üstte 3:1 kutuda, yazılar altında — görsel kırpılmaz, esnemez */
+ .slider{min-height:0}
+ .slide{min-height:170px;padding:20px 18px 38px}
+ .slide:has(.admedia){display:flex;flex-direction:column;align-items:stretch;padding:0 0 38px;background:var(--hdr)}
+ .slide:has(.admedia)::before{display:none}
+ .slide:has(.admedia) .admedia{position:relative!important;inset:auto;aspect-ratio:3/1;width:100%;flex:none;border-radius:0}
+ .slide:has(.admedia)>.slogo{display:none}
+ .slide:has(.admedia)>div:not(.admedia){padding:12px 16px 0}
+ .slide h2{font-size:24px}
+ .dots{left:16px;bottom:12px}
+}
+
+/* ---- üst şerit ve başlık (telefon) ---- */
+@media (max-width:640px){
+ .strip .wrap{gap:8px;padding-block:5px}
+ .strip-tag{font-size:10px;padding:2px 6px}
+ .dsw-l{display:none}
+ .demo-sw select{max-width:44vw;height:30px;padding:0 6px;line-height:1.1}
+ .hdr .hmsg{display:grid}
+ .hdr a.hmsg{order:3}
+ .hdr-in{gap:6px}
+}
+@media (max-width:400px){.hdr-in:has(.hmsg) .bn-tld{display:none}}
+.brand .bn-tld{color:inherit}
+
+/* ---- siparişler: masaüstü tablo, telefonda kart ---- */
+.otbl .ot-d{font-size:11.5px;font-family:var(--f-body)}
+.otbl .ot-t{min-width:180px;overflow-wrap:anywhere}
+.otbl .ot-a{text-align:right;white-space:nowrap}
+.otbl .ot-cd,.ocard .ot-cd{font-size:11.5px;margin-top:3px}
+.otbl tr.hot td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.ocards{display:none;list-style:none;margin:0;padding:10px;gap:10px}
+.ocard{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:6px;background:var(--surface);min-width:0}
+.ocard.hot{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));box-shadow:inset 3px 0 0 var(--accent)}
+.oc-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.oc-h .pill{white-space:normal;text-align:right}
+.oc-t{font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere;color:var(--fg)}
+.oc-m{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--muted)}
+.oc-m b{color:var(--fg);font-weight:600}
+.oc-f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line);margin-top:2px}
+.oc-p{display:flex;flex-direction:column;line-height:1.2}.oc-p small{font-size:11.5px;color:var(--muted)}.oc-p b{font-size:16px}
+.oc-f .btn{min-width:96px;min-height:40px}
+@media (max-width:760px){.olist-t{display:none}.ocards{display:grid}}
+
+/* ---- para çek: adım adım ---- */
+.wdwiz{max-width:640px}
+.wdf{display:grid;gap:0}
+.wdst{list-style:none;margin:0;padding:14px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--line);counter-reset:none}
+.wdst li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-width:0}
+.wdst li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wdst li i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px;border:1px solid var(--line);background:var(--surface-2)}
+.wdst li.on{color:var(--fg);font-weight:600}
+.wdst li.on i{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.wdst li.done i{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.wds{display:grid;gap:14px;padding:16px}
+.wds[hidden]{display:none}
+.wd-bal{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:8px;background:var(--gold-soft)}
+.wd-bal small{display:block;font-size:12px;color:var(--muted)}
+.wd-bal b{font-size:24px;line-height:1.1}
+.wd-bal>.muted{font-size:12px;text-align:right}
+.wd-amt{display:flex;gap:8px}.wd-amt .inp{flex:1;font-size:18px;min-height:44px}
+.wd-err{color:var(--bad);font-size:13px;font-weight:600}
+.wd-nav{display:flex;justify-content:space-between;gap:10px;padding-top:4px}
+.wd-nav .btn{min-width:120px;min-height:42px}
+.wd-rev{display:grid;gap:10px}
+.wd-kv{margin:0;display:grid;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.wd-kv>div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;font-size:13.5px;min-width:0}
+.wd-kv>div+div{border-top:1px solid var(--line)}
+.wd-kv dt{color:var(--muted)}.wd-kv dd{margin:0;text-align:right;min-width:0;overflow-wrap:anywhere}
+.wd-kv .tot{background:var(--surface-2);font-weight:700}.wd-kv .tot dt{color:var(--fg)}
+@media (max-width:480px){.wdst li span{font-size:12px}.wdst li:not(.on) span{display:none}.wd-nav .btn{flex:1;min-width:0}}
+/* çekim taleplerim: zaman çizelgesi */
+.wdreqs{display:grid;gap:10px;padding:12px}
+.wdreq{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:6px;min-width:0}
+.wr-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.wr-h>span:first-child{display:grid;gap:2px}.wr-h b.mono{font-size:16px}.wr-h small{font-size:12px}
+.wr-m{font-size:12.5px;overflow-wrap:anywhere}
+.wdtl{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wdtl li{position:relative;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--muted);min-width:0;padding-top:10px;border-top:3px solid var(--line)}
+.wdtl li i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--line)}
+.wdtl li span{display:grid;min-width:0}.wdtl li b{color:var(--fg);font-size:13px}.wdtl li small{overflow-wrap:anywhere}
+.wdtl li.done{border-top-color:var(--ok)}.wdtl li.done i{background:var(--ok)}
+.wdtl li.on{border-top-color:var(--accent)}.wdtl li.on i{background:var(--accent)}
+.wdtl li.bad{border-top-color:var(--bad)}.wdtl li.bad i{background:var(--bad)}.wdtl li.bad b{color:var(--bad)}
+@media (max-width:560px){.wdtl{grid-template-columns:1fr;gap:0}.wdtl li{border-top:0;border-left:3px solid var(--line);padding:0 0 10px 12px}.wdtl li.done{border-left-color:var(--ok)}.wdtl li.on{border-left-color:var(--accent)}.wdtl li.bad{border-left-color:var(--bad)}}
+
+/* ---- yönetim › para çekme: liste ve adım adım inceleme ---- */
+.wd-how{margin:12px 14px 0}
+.wdlist .wl-a{text-align:right;white-space:nowrap}
+.wdlist .egp-badge{margin-top:4px}
+.wdadm{overflow:hidden}
+.wda-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.wda-id{flex:1;min-width:0;font-size:13px;color:var(--muted)}
+.wda-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.wda-sum>div{padding:12px 16px;display:grid;gap:2px;min-width:0}
+.wda-sum>div+div{border-left:1px solid var(--line)}
+.wda-sum small{font-size:12px;color:var(--muted)}.wda-sum b{font-size:15px;overflow-wrap:anywhere}.wda-sum span{font-size:12.5px;overflow-wrap:anywhere}
+.wda-sum .acc b{font-size:20px;color:var(--accent)}
+.wda-steps{list-style:none;margin:0;padding:0}
+.wda-s{padding:16px;display:grid;gap:10px;min-width:0}
+.wda-s+.wda-s{border-top:1px solid var(--line)}
+.wda-s h4{margin:0;display:flex;align-items:center;gap:10px;font-size:15px;font-family:var(--f-body)}
+.wda-s h4 i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:var(--surface-2);border:1px solid var(--line)}
+.wda-s.cur h4 i{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.wda-s.warn h4 i{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.wda-s.done h4 i{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.wda-kv{max-width:720px}
+.wda-p{margin:0;font-size:13px}
+.wda-cp{display:flex;flex-wrap:wrap;gap:8px}
+.wda-cp .cpy{min-height:38px;padding:6px 12px;font-size:13px}
+.wda-desc{display:grid;gap:6px;max-width:720px}
+.wda-desc .wdesc{font-size:12.5px;line-height:1.5;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow-wrap:anywhere}
+.wda-desc .cpy{justify-self:start;min-height:38px;padding:6px 12px}
+.wda-act{display:flex;flex-wrap:wrap;gap:8px}.wda-act .btn{min-height:42px}
+@media (max-width:640px){.wda-sum{grid-template-columns:1fr}.wda-sum>div+div{border-left:0;border-top:1px solid var(--line)}.wda-act .btn{flex:1 1 auto}.wd-how{margin:10px 10px 0}}
+.adsz-n{display:block;font-size:11.5px}
+
+/* ---- yönetim › ortaklık başvuruları: bilgi üstte, düğmeler altta (uzun adresler kırılır, harf harf dökülmez) ---- */
+.pacards{display:grid;gap:12px}
+.pacard{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:10px;min-width:0}
+.pa-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.pa-h b{font-size:15px}.pa-t{margin-left:auto}
+.pa-kv{margin:0;display:grid;gap:6px}
+.pa-kv>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;font-size:13px}
+.pa-kv dt{color:var(--muted)}.pa-kv dd{margin:0;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.pa-kv dd.mono{font-size:12.5px}
+.pa-act{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+@media (max-width:640px){.pa-kv>div{grid-template-columns:1fr;gap:1px}.pa-act .btn{flex:1 1 auto;min-height:38px}.pa-t{margin-left:0;width:100%}}
+
+/* ---- sosyal medya hesapları formu ---- */
+.socgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+
+/* ---- alt bilgi (footer) ---- */
+#ftr{border-top:1px solid rgba(255,255,255,.06)}
+#ftr .wrap{padding-block:32px 22px}
+.ft-top{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto;gap:28px;align-items:start}
+.ft-brand .brand{color:var(--hdr-fg);font-size:24px}
+.ft-brand p{margin:12px 0 0;max-width:36ch;line-height:1.55;font-size:13px}
+.ft-col summary{list-style:none;cursor:default}
+.ft-col summary::-webkit-details-marker{display:none}
+#ftr .ft-col h4{font-family:var(--f-body);font-size:14px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--hdr-fg);margin:0 0 10px}
+.ft-l{display:grid;gap:2px}
+#ftr .ft-l a{padding:4px 0;font-size:13px}
+.ft-soc{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.ft-soc a{width:36px;height:36px;display:grid;place-items:center;border-radius:8px;border:1px solid rgba(255,255,255,.14);color:var(--hdr-fg);padding:0}
+.ft-soc a:hover{border-color:var(--hdr-accent);color:var(--hdr-accent)}
+.ft-soc svg{width:18px;height:18px}
+.ft-trust{display:grid;gap:14px;justify-items:end}
+.ft-trust .etbis-b{margin-top:0}
+.ft-pay{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.ft-pay li{width:52px;height:30px;border-radius:5px;background:#fff;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.ft-pay svg{width:44px;height:18px;display:block}
+.ft-co{font-style:normal;display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;line-height:1.5}
+.ft-co b{color:var(--hdr-fg);font-weight:600}
+#ftr .fbot{font-size:12px}
+@media (max-width:1100px){.ft-top{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr))}.ft-trust{grid-column:1/-1;justify-items:start;grid-template-columns:auto 1fr;align-items:center}.ft-pay{justify-content:flex-start}}
+@media (max-width:760px){
+ #ftr .wrap{padding-block:24px 18px}
+ .ft-top{grid-template-columns:1fr;gap:0}
+ .ft-brand{padding-bottom:16px}
+ .ft-col{border-top:1px solid rgba(255,255,255,.08)}
+ .ft-col summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:46px}
+ .ft-col summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--hdr-muted);border-bottom:2px solid var(--hdr-muted);transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+ .ft-col[open] summary::after{transform:rotate(-135deg)}
+ #ftr .ft-col h4{margin:0}
+ .ft-l{padding-bottom:10px}
+ #ftr .ft-l a{padding:8px 0}
+ .ft-trust{border-top:1px solid rgba(255,255,255,.08);padding-top:16px;grid-template-columns:1fr;justify-items:start}
+ .ft-co{flex-direction:column;gap:2px}
+ body.has-mtab #ftr{padding-bottom:8px}
+}
+
+/* ---- yüzen destek düğmesi: telefonda küçük yuvarlak, içeriği ve işlem düğmelerini kapatmaz ---- */
+@media (max-width:760px){
+ .ls-fab{padding:0;width:48px;height:48px;justify-content:center;border-radius:50%;font-size:0;gap:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 14px rgba(0,0,0,.28)}
+ .ls-fab svg{width:22px;height:22px}
+ .ls-fab .cnt{position:absolute;top:-4px;right:-4px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px;text-align:center}
+ .ls-fab .dot{position:absolute;top:2px;left:2px}
+ body.adm-mode main,body:has(.ls-fab) main{padding-bottom:84px}
+}
 </style>
 </head><body>
 <div id="strip"></div>
@@ -2436,7 +2691,8 @@ function lastAct(u){ let m=u.lastSeen||0; S.tx.forEach(t=>{ if(t.u===u.id&&t.t>m
 function refundPart(u,o,amt){ if(amt<=0) return; const p=o.paid||{nw:0,w:o.total}; const nw=Math.min(amt,p.nw||0); u.bonus=r2((u.bonus||0)+nw); u.bal=r2((u.bal||0)+amt-nw); p.nw=r2((p.nw||0)-nw); p.w=r2((p.w||0)-(amt-nw)); o.paid=p; }
 const maintOn = () => !!(S.set.maint&&S.set.maint.on&&(!S.set.maint.until||S.set.maint.until>now()));
 /* ================== v8: reklam rezervasyonu, 2 adımlı doğrulama, borsa çağrı ================== */
-const AD_SIZE={yan:{w:160,h:600,r:'4:15'},slider:{w:1200,h:400,r:'3:1'},banner:{w:300,h:250,r:'6:5'},altbanner:{w:300,h:600,r:'1:2'},popup:{w:600,h:600,r:'1:1'},premium:null,text:null};
+/* reklam görsel ölçüleri (0.9): her alan her ekranda aynı oranda gösterilir; görsel kutuya kırpılarak sığar, asla esnemez. m: telefonda nasıl görünür */
+const AD_SIZE={yan:{w:160,h:600,r:'4:15',m:'Telefonda gösterilmez (yalnız geniş ekran, 1600 px ve üstü)'},slider:{w:1200,h:400,r:'3:1',m:'Telefonda görsel üstte aynı oranda (yaklaşık 360 × 120), yazılar altında'},banner:{w:300,h:250,r:'6:5',m:'Telefonda 300 × 250 aynen, ilanların arasında kaydırmalı şerit'},altbanner:{w:300,h:600,r:'1:2',m:'Telefonda gösterilmez (yalnız bilgisayar ve tablet)'},popup:{w:600,h:600,r:'1:1',m:'Telefonda ekran genişliğine sığan kare'},premium:null,text:null};
 const adSt = a => a.status||'onayli';
 const dayStart = t => { const d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
 function adBooked(type,ds){ const de=ds+D; return S.ads.filter(a=>a.type===type&&adSt(a)!=='red'&&a.active!==false&&(a.start||0)<de&&a.until>ds).length; }
@@ -2926,70 +3182,73 @@ function renderStrip(){
   $('#strip').innerHTML=`<div class="strip"><div class="wrap">
     <span class="strip-tag">Reklam</span>
     <div class="marquee"><div class="marquee-in">${items||'<a href="#reklam-ver">Bu şeritte reklamınız yer alabilir. <b>Reklam Ver →</b></a>'}</div></div>
-    ${S.set.demoMode===false&&!(me()&&me().admin)?'':`<label class="demo-sw" for="demoUser">Demo hesap <select id="demoUser" data-change="switch"><option value="">Çıkış yapmış</option>${opts}</select></label>`}
+    ${S.set.demoMode===false&&!(me()&&me().admin)?'':`<label class="demo-sw" for="demoUser"><span class="dsw-l">Demo hesap</span> <select id="demoUser" data-change="switch"><option value="">Çıkış yapmış</option>${opts}</select></label>`}
   </div></div>`;
 }
+/* 0.9: alt bilgi — marka + kısa tanıtım + sosyal medya, Kurumsal, Destek, Pazar; ETBİS karekodu ve ödeme logoları; şirket künyesi yalnız
+   dolu alanlarla (96-arayuz09.js). Telefonda bağlantı grupları açılır-kapanır (details); masaüstünde hep açık. */
 function renderFooter(){
-  $('#ftr').innerHTML=`<div class="wrap"><div class="fgrid">
-    <div><a href="#home" class="brand" style="color:var(--hdr-fg)">${ICO.han}<span>${esc(S.set.siteName)}</span></a>
-      <p style="max-width:34ch">Alıcı ile satıcı arasında aracı olan güvenli ilan pazarı. Ödemeniz, ürünü teslim aldığınızı onaylayana kadar havuzda bekler.</p>
-      <div class="pays">${S.gws.filter(g=>g.on).map(g=>`<span>${esc(g.n)}</span>`).join('')}</div>${etbisBadge()}</div>
-    <div><h4>Pazar</h4><a href="#metin2-tr">Metin2 TR Won & EP</a><a href="#metin2-pvp">Metin2 PVP Serverlar</a><a href="#metin2-ep">Metin2 EP</a><a href="#borsa">Yang Borsası</a><a href="#ortaklik">Ortaklık & Partner</a></div>
-    <div><h4>Popüler serverlar</h4>${S.servers.map(x=>[x,active().filter(l=>l.server===x.id).length]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([x])=>`<a href="#server-${x.id}">${esc(x.name)}</a>`).join('')}</div>
-    <div><h4>Rehber</h4>${posts().slice(0,4).map(p=>`<a href="#rehber-${p.slug}">${esc(cut(p.title,38))}</a>`).join('')}<a href="#rehber">Tüm rehberler →</a></div>
-    <div><h4>Kazan</h4><a href="#cekilis">Haftalık Çekiliş</a><a href="#cekilis">Günlük Şans Çarkı</a><a href="#hesabim" data-act="tab" data-t="puan">VIP & Puan</a><a href="#hesabim" data-act="tab" data-t="davet">Davet Et Kazan</a></div>
-    <div><h4>Yardım</h4><a href="#guvenli">Güvenli Alışveriş & SSS</a><a href="#home" data-act="ls-open">Canlı Destek</a><a href="#sayfa-kvkk">KVKK Aydınlatma Metni</a><a href="#sayfa-mesafeli">Mesafeli Satış Sözleşmesi</a><a href="#sayfa-iade">İade ve İptal</a><a href="#sayfa-gizlilik">Gizlilik & Çerez</a><a href="#sayfa-hakkimizda">Hakkımızda</a><a href="#sayfa-iletisim">İletişim</a></div>
-  </div><div class="fbot"><span>© 2026 ${esc(S.set.siteName)} · Tüm hakları saklıdır.</span><span>Altyapı: Lisay Yazılım</span></div></div>`;
+  const wide=window.innerWidth>760, col=(t,links)=>`<details class="ft-col"${wide?' open':''}><summary><h4>${t}</h4></summary><div class="ft-l">${links.map(([h,l,a])=>`<a href="#${h}"${a?` data-act="${a}"`:''}>${l}</a>`).join('')}</div></details>`;
+  $('#ftr').innerHTML=`<div class="wrap"><div class="ft-top">
+    <div class="ft-brand"><a href="#home" class="brand">${ICO.han}<span>${brandName()}</span></a>
+      <p>Metin2 oyuncularının yang, won, EP, item ve karakter alıp sattığı ilan pazarı. Ödemeniz, ürünü teslim aldığınızı onaylayana kadar havuzda bekler.</p>${socHtml()}</div>
+    ${col('Kurumsal',[['sayfa-gizlilik','Gizlilik Politikası'],['sayfa-gizlilik','Çerez Politikası'],['sayfa-iade','İade Sözleşmesi'],['sayfa-mesafeli','Üyelik Sözleşmesi'],['sayfa-mesafeli','Mesafeli Satış Sözleşmesi'],['sayfa-kvkk','KVKK Aydınlatma Metni'],['sayfa-hakkimizda','Hakkımızda'],['reklam-ver','Reklam']])}
+    ${col('Destek',[['guvenli','Sıkça Sorulan Sorular'],['sayfa-iletisim','Bize Ulaşın'],['home','Canlı Destek','ls-open'],['guvenli','Güvenli Alışveriş']])}
+    ${col('Pazar',[['metin2-tr','Metin2 TR'],['metin2-pvp','Metin2 PVP Serverlar'],['metin2-ep','Metin2 EP'],['borsa','Yang Borsası'],['rehber','Rehber'],['ortaklik','Ortaklık & Partner']])}
+    <div class="ft-trust">${etbisBadge()}${PAYLOGO}</div>
+  </div>${ftCompany()}<div class="fbot"><span>© ${new Date(now()).getFullYear()} ${esc(S.set.siteName)} — Tüm hakları saklıdır.</span></div></div>`;
 }
 
-/* ================== ana sayfa ================== */
+/* 0.9: ana sayfa — tek akış: vitrin (slider) → kampanyalar → vitrin ilanları → reklam → son ilanlar; yan sütunlar masaüstünde.
+   ≤760 px'te sütunlar çözülür (display:contents) ve bloklar .h-* sırasıyla tek sütunda dizilir; 300×600 alt banner telefonda gösterilmez.
+   Vitrin ilk 12 (telefonda 6) ilan, "Tüm vitrin ilanları" ile açılır. Reklam kutuları sabit oranlıdır (görsel kırpılır, asla esnemez). */
+const HOME_VIT = 12;
 function vHome(){
   const sl=[...S.slides.filter(x=>x.on).map(x=>({...x,site:true})),...liveAds('slider')];
   const prem=liveAds('premium').map(a=>a.server);
   const tr=S.servers.filter(s=>s.sec==='tr');
   const vit=sortL(active().filter(l=>on(l,'vitrin')&&l.game!=='cs2'));
   const latest=sortL(active().filter(l=>l.game!=='cs2'),'yeni').slice(0,8);
-  const skins=sortL(active().filter(l=>l.game==='cs2')).slice(0,8);
-  const ban=liveAds('banner');
+  const ban=liveAds('banner'), banCap=(S.packs.banner&&S.packs.banner.cap)||3;
   const alt=S.packs.altbanner?liveAds('altbanner')[0]:null;
   const rf=activeRaffles().sort((a,b)=>b.value-a.value)[0];
+  const vitShow=ui.homeVitAll?vit:vit.slice(0,HOME_VIT);
   return `<div class="wrap home">
   <aside class="col lcol">
-    <div class="panel"><div class="panel-h"><h3>Metin2 TR</h3><a href="#metin2-tr">Tümü</a></div><div class="slist"><a href="#metin2-ep" class="sitem"><span class="slogo" style="--c1:#6d1f9a;--c2:#e8962a;--sz:34px">EP</span><div style="min-width:0"><div class="n">Metin2 EP</div><div class="m">${hhOn()?'<b style="color:var(--ok)">Happy Hour +%'+S.set.hh.pct+'</b>':'Anında kod · site satıcı'}</div></div></a>${tr.map(s=>sItem(s)).join('')}</div></div>
-    ${exMini()}
-    <div class="panel"><div class="panel-h"><h3>Premium PVP</h3><span class="sponsor">Sponsorlu</span></div>
+    <div class="panel h-tr"><div class="panel-h"><h3>Metin2 TR</h3><a href="#metin2-tr">Tümü</a></div><div class="slist"><a href="#metin2-ep" class="sitem"><span class="slogo" style="--c1:#6d1f9a;--c2:#e8962a;--sz:34px">EP</span><div style="min-width:0"><div class="n">Metin2 EP</div><div class="m">${hhOn()?'<b style="color:var(--ok)">Happy Hour +%'+S.set.hh.pct+'</b>':'Anında kod · site satıcı'}</div></div></a>${tr.map(s=>sItem(s)).join('')}</div></div>
+    <div class="h-ex">${exMini()}</div>
+    <div class="panel h-prem"><div class="panel-h"><h3>Premium PVP</h3><span class="sponsor">Sponsorlu</span></div>
       <div class="slist">${prem.map(id=>srv(id)).filter(Boolean).map(s=>sItem(s,true)).join('')||'<div class="empty">Boş alan</div>'}</div>
       <div class="panel-b" style="padding-top:0"><a href="#reklam-ver" class="btn btn-sm btn-block" data-act="pick-ad" data-type="premium">Server'ını buraya taşı</a></div></div>
   </aside>
   <section class="col mcol">
-    ${sl.length?`<div class="slider" id="slider"><div class="slides" style="transform:translateX(-${(ui.slide%sl.length)*100}%)">${sl.map(a=>{if(a.site) return siteSlide(a); const s=srv(a.server)||{name:a.title,c:['#333','#666']};adImp(a);return `<div class="slide" data-adc="${a.id}" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,92)}<div><span class="sponsor">Sponsorlu${s.type&&s.type!=='PVP'?' · '+esc(s.type):''}${s.lv?' · '+esc(s.lv):''}</span><h2>${esc(s.name)}</h2><p><b>${esc(a.title)}</b> — ${esc(a.text)}</p><div class="hstack"><a class="btn btn-primary" href="#server-${s.id}">Server'ı İncele</a><a class="btn" href="#server-${s.id}">İlanları Gör</a></div></div></div>`}).join('')}</div>
+    ${sl.length?`<div class="slider h-slider" id="slider" aria-roledescription="carousel"><div class="slides" style="transform:translateX(-${(ui.slide%sl.length)*100}%)">${sl.map(a=>{if(a.site) return siteSlide(a); const s=srv(a.server)||{name:a.title,c:['#333','#666']};adImp(a);return `<div class="slide" data-adc="${a.id}" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,92)}<div><span class="sponsor">Sponsorlu${s.type&&s.type!=='PVP'?' · '+esc(s.type):''}${s.lv?' · '+esc(s.lv):''}</span><h2>${esc(s.name)}</h2><p><b>${esc(a.title)}</b> — ${esc(a.text)}</p><div class="hstack"><a class="btn btn-primary" href="#server-${s.id}">Server'ı İncele</a><a class="btn" href="#server-${s.id}">İlanları Gör</a></div></div></div>`}).join('')}</div>
       <div class="dots">${sl.map((_,i)=>`<button data-act="slide" data-i="${i}" class="${i===ui.slide%sl.length?'on':''}" aria-label="Reklam ${i+1}"></button>`).join('')}</div></div>`
-      :`<a href="#reklam-ver" class="ban-empty" style="aspect-ratio:auto;min-height:200px"><b>Ana sayfa slider boş</b>Server'ını binlerce oyuncuya göster.</a>`}
-    ${hhOn()?hhBand():''}
-    <div class="promo">
+      :`<a href="#reklam-ver" class="ban-empty h-slider slider-empty" data-act="pick-ad" data-type="slider"><span class="sponsor">1200 × 400</span><b>Ana sayfa slider boş</b>Server'ını binlerce oyuncuya göster.</a>`}
+    ${hhOn()?`<div class="h-hh">${hhBand()}</div>`:''}
+    <div class="promo h-promo">
       <a href="#cekilis" class="p1"><span class="pi">${ICO.gift}</span><span style="min-width:0"><b>${rf?esc(rf.title):'Haftalık çekiliş'}</b><small>${rf?`Çekilişe ${left(rf.end)} kaldı · Her 100 TL alışveriş 1 bilet`:'Yakında yeni çekiliş'}</small></span><span class="go">Katıl</span></a>
       <a href="#cekilis" class="p2"><span class="pi">${ICO.wheel}</span><span style="min-width:0"><b>Günlük şans çarkı</b><small>Her gün ücretsiz çevir, 50 TL'ye kadar bakiye kazan</small></span><span class="go">Çevir</span></a>
     </div>
-    <div class="trust">
+    <div class="panel h-vit"><div class="panel-h"><h2>Vitrin İlanları</h2><a href="#metin2-tr">Serverlara göz at</a></div>
+      <div class="lrows${ui.homeVitAll?' all':''}">${vitShow.map(row).join('')||emptyBox('Vitrinde ilan yok','İlanınızı vitrine çıkarmak için ilan verirken Vitrin dopingini seçin.')}</div>${vit.length>6&&!ui.homeVitAll?`<div class="h-more${vit.length>HOME_VIT?'':' m-only'}"><button type="button" class="btn" data-act="home-vit-all">Tüm vitrin ilanları (${vit.length})</button></div>`:''}</div>
+    <div class="panel h-new"><div class="panel-h"><h2>Son Eklenen İlanlar</h2><a href="#ilan-ver">Sen de ilan ver</a></div>
+      <div class="lrows">${latest.map(row).join('')}</div></div>
+    <div class="trust h-trust">
       <div>${ICO.shield}<span><b>Paranız havuzda</b>Teslim edilmeyen siparişi destek ekibimiz inceleyip iptal ve iade eder.</span></div>
       <div>${ICO.bolt}<span><b>Hızlı teslimat</b>Won ve yang siparişlerinde ortalama teslim 9 dakika.</span></div>
       <div>${ICO.chat}<span><b>${esc(S.set.supportHours)} canlı destek</b>Her siparişte itiraz hakkı ve destek ekibi.</span></div>
     </div>
-    <div class="panel"><div class="panel-h"><h2>Vitrin İlanları</h2><a href="#metin2-tr">Serverlara göz at →</a></div>
-      <div class="lrows">${vit.map(row).join('')||emptyBox('Vitrinde ilan yok','İlanınızı vitrine çıkarmak için ilan verirken Vitrin dopingini seçin.')}</div></div>
-    <div class="panel"><div class="panel-h"><h2>Son Eklenen İlanlar</h2><a href="#ilan-ver">+ Sen de ilan ver</a></div>
-      <div class="lrows">${latest.map(row).join('')}</div></div>
   </section>
   <aside class="col rcol">
-    ${ban.map(bannerHtml).join('')}
-    <a href="#reklam-ver" class="ban-empty" data-act="pick-ad" data-type="banner"><span class="sponsor">300 × 250</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.banner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a>
-    <div class="panel"><div class="panel-h"><h3>Neden ${esc(S.set.siteName)}?</h3></div><div class="why">
+    <div class="h-ban" aria-label="Reklamlar">${ban.map(bannerHtml).join('')}${ban.length<banCap?`<a href="#reklam-ver" class="ban-empty" data-act="pick-ad" data-type="banner"><span class="sponsor">300 × 250</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.banner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a>`:''}</div>
+    <div class="panel h-why"><div class="panel-h"><h3>Neden ${esc(S.set.siteName)}?</h3></div><div class="why">
       <div><i>1</i><span><b>Havuz güvencesi</b>Para, siz onaylayana kadar satıcıya geçmez.</span></div>
       <div><i>2</i><span><b>VIP komisyon indirimi</b>Satış hacmin arttıkça komisyon %${S.set.commission}'den %${S.set.commission-VIP[VIP.length-1].disc}'e iner.</span></div>
       <div><i>3</i><span><b>Her alışverişe puan</b>Harcamanın %2'sine kadar puan, bakiyeye çevrilir.</span></div>
       <div><i>4</i><span><b>Çekiliş ve şans çarkı</b>Item ve bakiye ödülleri, her gün ücretsiz çevirme.</span></div>
       <div><i>5</i><span><b>Davet et kazan</b>Getirdiğin her arkadaş için ${TL(S.set.refBonus)}.</span></div></div></div>
-    ${alt?altBannerHtml(alt):S.packs.altbanner?`<a href="#reklam-ver" class="ban-empty altban-empty" data-act="pick-ad" data-type="altbanner"><span class="sponsor">300 × 600</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.altbanner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a>`:''}
+    ${alt?`<div class="h-alt">${altBannerHtml(alt)}</div>`:S.packs.altbanner?`<div class="h-alt"><a href="#reklam-ver" class="ban-empty altban-empty" data-act="pick-ad" data-type="altbanner"><span class="sponsor">300 × 600</span><b>Reklam alanı</b>Haftalık ${TL(S.packs.altbanner.p[1])}<span class="btn btn-sm btn-primary">Reklam Ver</span></a></div>`:''}
   </aside></div>`;
 }
 function sItem(s,prem){
@@ -3572,7 +3831,7 @@ function qClose(){ const b=$('#qsug'); if(b) b.hidden=true; const i=$('#q'); if(
 function renderHeader(){
   const u=me(); const nn=u?S.notifs.filter(n=>n.u===u.id&&!n.read).length:0; const nm=u?unreadDM(u.id):0;
   $('#hdr').innerHTML=`<div class="wrap hdr-in">
-    <a href="#home" class="brand">${ICO.han}<span>${esc(S.set.siteName)}<small>${esc(S.set.slogan)}</small></span></a>
+    <a href="#home" class="brand" aria-label="${esc(S.set.siteName)} ana sayfa">${ICO.han}<span>${brandName()}<small>${esc(S.set.slogan)}</small></span></a>
     <form class="search" data-form="search" role="search"><input id="q" placeholder="Server, item, won, EP, karakter veya ilan no ara…" value="${esc(ui.q)}" aria-label="Ara" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qsug"><button>Ara</button><div id="qsug" class="qsug" role="listbox" hidden></div></form>
     <div class="hdr-act">
       <button class="icob thm" data-act="theme" aria-label="${curTheme()==='dark'?'Gündüz moduna geç':'Gece moduna geç'}" title="${curTheme()==='dark'?'Gündüz modu':'Gece modu'}">${curTheme()==='dark'?THEME_ICO.sun:THEME_ICO.moon}</button>
@@ -3781,7 +4040,7 @@ function vAccount(){
   const my=S.listings.filter(l=>l.seller===u.id);
   const v=vip(u), nx=vipNext(u);
   const T=accTabs(u,needB,needS);
-  const otbl=(arr,role)=>arr.length?`<div class="tbl-w"><table class="tbl"><thead><tr><th>Sipariş</th><th>Ürün</th><th>${role==='b'?'Satıcı':'Alıcı'}</th><th>Durum</th><th class="num">Tutar</th><th></th></tr></thead><tbody>${arr.map(o=>`<tr><td class="mono">#${o.id}</td><td>${esc(o.title)}</td><td>${esc(user(role==='b'?o.seller:o.buyer).name)}</td><td><span class="pill p-${o.status}">${ST[o.status]}</span></td><td class="num">${TL(role==='b'?o.total:(o.net??o.total*(1-o.rate/100)))}</td><td><a class="btn btn-sm ${(role==='s'&&o.status==='odendi')||(role==='b'&&o.status==='teslim')?'btn-primary':''}" href="#siparis-${o.id}">${(role==='s'&&o.status==='odendi')?'Teslim et':(role==='b'&&o.status==='teslim')?'Onayla':'Detay'}</a></td></tr>`).join('')}</tbody></table></div>`:emptyBox('Henüz sipariş yok',role==='b'?'Aldığınız ürünler burada listelenir.':'Satışlarınız burada listelenir.');
+  const otbl=(arr,role)=>arr.length?ordList(arr,role):emptyBox('Henüz sipariş yok',role==='b'?'Aldığınız ürünler burada listelenir.':'Satışlarınız burada listelenir.');
   const vipCard=`<div class="panel panel-b stack"><div class="hstack" style="justify-content:space-between"><div><div class="eyebrow">Seviyeniz</div><div style="font-family:var(--f-display);font-size:28px;font-weight:800;text-transform:uppercase;color:${v.c}">${v.n}</div></div><div style="text-align:right"><div class="eyebrow">Puanınız</div><div class="mono" style="font-size:22px;font-weight:700">${NUM(u.pts)}</div><span class="muted" style="font-size:12px">= ${TL(u.pts/S.set.ptRate)}</span></div></div>
     <div class="prog"><i style="width:${nx?Math.min(100,(u.vol-v.min)/(nx.min-v.min)*100):100}%"></i></div>
     <div class="muted" style="font-size:12.5px">${nx?`${nx.n} seviyeye ${TL(nx.min-u.vol)} işlem hacmi kaldı.`:'En üst seviyedesiniz.'} İşlem hacminiz: <b class="mono">${TL(u.vol)}</b></div></div>`;
@@ -3810,24 +4069,10 @@ function vAccount(){
     <div class="kpis"><div class="kpi"><small>Davet ettiğin</small><b>${u.refs||0}</b></div><div class="kpi"><small>Kazancın</small><b>${TL((u.refs||0)*S.set.refBonus)}</b></div></div></div>`; }
   if(ui.tab==='hareket'){const tx=S.tx.filter(t=>t.u===u.id); body=`<div class="panel">${tx.length?`<div class="tbl-w"><table class="tbl"><thead><tr><th>Tarih</th><th>İşlem</th><th class="num">Tutar</th></tr></thead><tbody>${tx.map(t=>`<tr><td class="mono" style="white-space:nowrap">${dtstr(t.t)}</td><td>${esc(t.l)}</td><td class="num ${t.a<0?'neg':'pos'}">${t.a>0?'+':''}${TL(t.a)}</td></tr>`).join('')}</tbody></table></div>`:emptyBox('Hareket yok','')}</div>`;}
   if(ui.tab==='cek'){ const IB=u.ibans||[];
-    body=`<div class="kpis"><div class="kpi hl"><small>Çekilebilir bakiye</small><b>${TL(u.bal)}</b><span class="muted" style="font-size:12px">Satışlar ve Havale/EFT yüklemeleri</span></div><div class="kpi"><small>Sadece alışveriş</small><b>${TL(u.bonus||0)}</b><span class="muted" style="font-size:12px">Kart, mobil, cüzdan yüklemeleri ve bonuslar</span></div></div>
-    ${tcNeed(u)?tcGate(u):tcNeedFull(u)?tcConfirm(u):`<div class="panel panel-b"><form class="stack" data-form="withdraw" style="max-width:560px">
-      <div class="note note-info">En az ${TL(S.set.minWithdraw)} çekebilirsiniz. İşlem ücreti: <b>${wdFeeTxt()}</b>. Talepler mesai saatlerinde 2-6 saatte IBAN'ınıza gönderilir. IBAN ${esc(fullName(u)||'sizin')} adına kayıtlı olmalıdır.</div>
-      <div class="fld"><span class="lbl">Hangi hesaba?</span><div class="ibl">${IB.map((b,i)=>`<label for="wi_${b.id}"><input type="radio" name="wiban" id="wi_${b.id}" value="${b.id}" ${i===0?'checked':''} data-change="wiban"><b>${esc(b.bank)}</b><span class="mono">${esc(maskIban(b.iban))}</span><span class="muted">${esc(b.name)}</span></label>`).join('')}<label for="wi_new"><input type="radio" name="wiban" id="wi_new" value="_new" ${IB.length?'':'checked'} data-change="wiban"><b>+ Yeni IBAN</b><span class="muted">Banka hesabı ekle</span></label></div></div>
-      <div class="stack" id="wNew" ${IB.length?'hidden':''}><div class="row2"><div class="fld"><label for="w_bank">Banka</label><select class="inp" id="w_bank">${TRBANKS.map(b=>`<option>${b}</option>`).join('')}</select></div><div class="fld"><label for="w_name">Hesap sahibi adı soyadı</label><input class="inp" id="w_name" value="${esc(fullName(u))}"></div></div>
-        <div class="fld"><label for="w_iban">IBAN</label><input class="inp mono" id="w_iban" placeholder="TR00 0000 0000 0000 0000 0000 00"></div><label class="chk" for="w_save"><input type="checkbox" id="w_save" checked> Bu IBAN'ı sonraki çekimler için kaydet</label></div>
-      <div class="fld"><label for="w_amt">Tutar (TL) · çekilebilir ${TL(u.bal)}</label><input class="inp" id="w_amt" type="number" min="${S.set.minWithdraw}" max="${u.bal}" step="0.01" required data-change="wdcalc"></div>
-      <div class="sum wdsum" id="wdsum"><div><span class="muted">Çekilecek brüt tutar</span><b class="mono" id="wd_a">${TL(0)}</b></div><div><span class="muted">İşlem ücreti</span><b class="mono" id="wd_f">${S.set.wdFee&&S.set.wdFee.on?TL(0):'Ücretsiz'}</b></div>${wdTaxPct()?`<div><span class="muted">Vergi kesintisi (%${wdTaxPct()})</span><b class="mono" id="wd_st">${TL(0)}</b></div>`:''}<div class="tot"><span>IBAN'ınıza gönderilecek net tutar</span><b class="mono" id="wd_n">${TL(0)}</b></div></div>
-      <button class="btn btn-primary">Çekim talebi oluştur</button></form></div>`}
+    body=`${tcNeed(u)?tcGate(u):tcNeedFull(u)?tcConfirm(u):wdWizard(u)}
+    ${wd.length?wdReqs(wd,s_=>`<span class="pill p-${s_==='bekliyor'?'bekliyor':s_==='onaylandı'?'onay':'iade'}">${s_==='bekliyor'?'Bekliyor':s_==='onaylandı'?'Gönderildi':'Reddedildi'}</span>`):''}
     <div class="panel"><div class="panel-h"><h3>Kayıtlı IBAN'larım</h3></div><div class="panel-b stack">${IB.map(b=>`<div class="cprow"><span><b>${esc(b.bank)}</b> · ${esc(b.name)}<br><span class="mono">${esc(fmtIban(b.iban))}</span></span><button class="btn btn-sm btn-bad" data-act="iban-del" data-id="${b.id}">Sil</button></div>`).join('')||'<span class="muted">Kayıtlı IBAN yok.</span>'}
-      <form class="row3" data-form="ibanadd" style="align-items:end"><div class="fld"><label for="ia_b">Banka</label><select class="inp" id="ia_b">${TRBANKS.map(b=>`<option>${b}</option>`).join('')}</select></div><div class="fld"><label for="ia_n">Ad soyad</label><input class="inp" id="ia_n" value="${esc(fullName(u))}" required></div><div class="fld"><label for="ia_i">IBAN</label><input class="inp mono" id="ia_i" required placeholder="TR.."></div><button class="btn btn-sm">IBAN kaydet</button></form></div></div>
-    ${wd.length?(()=>{
-      // R9: üyeye yalnız talep bilgisi gösterilir (tarih, banka / maskeli IBAN, tutar, kesinti varsa net, durum); belge bilgisi yok.
-      const net=w=>w.net!=null?w.net:w.amount, cut=wd.some(w=>r2(net(w))!==r2(w.amount));
-      return `<div class="panel">
-        <div class="panel-h"><h3>Çekim taleplerim</h3></div>
-        <div class="tbl-w"><table class="tbl" id="userWdTbl"><thead><tr><th>Tarih</th><th>Banka / IBAN</th><th class="num">Tutar</th>${cut?'<th class="num">Net gönderilen</th>':''}<th>Durum</th></tr></thead><tbody>${wd.map(w=>`<tr><td style="white-space:nowrap">${dtstr(w.t)}</td><td>${esc(w.bank||'')}<div class="mono" style="font-size:12px">${esc(maskIban(w.iban))}</div></td><td class="num"><b class="mono">${TL(w.amount)}</b></td>${cut?`<td class="num"><b class="mono">${TL(net(w))}</b>${r2(net(w))!==r2(w.amount)?`<div class="muted" style="font-size:11px">${[w.fee?'İşlem ücreti '+TL(w.fee):'',w.stopaj?'Vergi kesintisi '+TL(w.stopaj):''].filter(Boolean).join(' · ')}</div>`:''}</td>`:''}<td><span class="pill p-${w.status==='bekliyor'?'bekliyor':w.status==='onaylandı'?'onay':'iade'}">${w.status}</span></td></tr>`).join('')}</tbody></table></div></div>`;
-    })():''}`; }
+      <form class="row3" data-form="ibanadd" style="align-items:end"><div class="fld"><label for="ia_b">Banka</label><select class="inp" id="ia_b">${TRBANKS.map(b=>`<option>${b}</option>`).join('')}</select></div><div class="fld"><label for="ia_n">Ad soyad</label><input class="inp" id="ia_n" value="${esc(fullName(u))}" required></div><div class="fld"><label for="ia_i">IBAN</label><input class="inp mono" id="ia_i" required placeholder="TR.."></div><button class="btn btn-sm">IBAN kaydet</button></form></div></div>`; }
   return `<div class="wrap"><div class="page-h"><div><h1>Hesabım</h1><p>${esc(u.name)} ${vipBadge(u)} · ${esc(fullName(u))} ${tcOk(u)?'<span class="chip ok" title="TC kimlik doğrulandı">✔ Kimlik doğrulandı</span>':''} · Üyelik: ${esc(u.joined)}</p></div>${isPanel()?'<a class="btn btn-primary" href="#yonetim">Yönetim paneline git</a>':''}</div>
   ${tcNeed(u)&&ui.tab!=='cek'?`<div class="note note-warn tcnote" style="margin-bottom:14px"><span><b>Kimliğinizi doğrulamadınız.</b> Para çekebilmek için TC kimlik numaranızı ve doğum tarihinizi girin.</span><button class="btn btn-sm btn-primary" data-act="tc-open">Doğrula</button></div>`:''}<div class="acc"><div class="stack" style="gap:12px"><nav class="panel tabs">${T.map(([k,t,c])=>`<button data-act="tab" data-t="${k}" class="${ui.tab===k?'on':''}">${t}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</nav></div><div class="stack">${body}</div></div></div>`;
 }
@@ -3905,7 +4150,7 @@ function vAds(){
     <div class="stats"><div><b>Rezervasyonlu</b><span>Boş tarihi seç</span></div><div><b>Onaylı yayın</b><span>Red olursa iade</span></div><div><b>Görsel + video</b><span>Dönüşümlü gösterim</span></div></div></div>
     <div class="mock" aria-label="Reklam alanlarının sayfadaki yeri">${zones.map(z=>`<div class="z-${z} ${z===t?'on':''}">${{text:'Üst şerit',slider:'Slider',premium:'Premium',banner:'Banner',altbanner:'Alt banner',popup:'Popup'}[z]}</div>`).join('')}<div class="z-yan l ${t==='yan'?'on':''}"></div><div class="z-yan r ${t==='yan'?'on':''}"></div><div class="z-list">İlanlar</div></div></div>
   <div class="packs">${Object.entries(S.packs).map(([k,p])=>`<button class="pack ${k===t?'on':''}" data-act="pick-ad" data-type="${k}"><span class="eyebrow">Bugün ${adBooked(k,dayStart(now()))}/${p.cap||1} alan dolu</span><h3>${p.name}</h3><p>${p.desc}</p><span class="szchip">${AD_SIZE[k]?`Görsel ${AD_SIZE[k].w} × ${AD_SIZE[k].h} px`:k==='premium'?'Görsel gerekmez':'Sadece metin'}</span><span class="from">${TL(p.p[0])}<span class="muted" style="font-size:12px;font-weight:500"> / gün'den</span></span></button>`).join('')}</div>
-  <div class="panel" style="margin-top:20px"><div class="panel-h"><h3>Görsel ölçüleri</h3><span class="muted" style="font-size:12px">Yüklemeden önce görselinizi bu ölçülerde hazırlayın</span></div><div class="tbl-w"><table class="tbl"><thead><tr><th>Reklam alanı</th><th>Ölçü (piksel)</th><th>Oran</th><th>Dosya</th></tr></thead><tbody>${Object.entries(S.packs).map(([k,p])=>{const z=AD_SIZE[k]; return `<tr class="${k===t?'mine':''}"><td><b>${p.name}</b></td><td class="mono"><b>${z?z.w+' × '+z.h:'—'}</b></td><td>${z?z.r:'—'}</td><td>${z?'JPG, PNG, WebP veya MP4/WebM video · en fazla 15 MB':k==='premium'?'Görsel yok · server adı ve renkleri kullanılır':'Görsel yok · en fazla 110 karakter metin'}</td></tr>`}).join('')}</tbody></table></div><div class="panel-b"><span class="muted" style="font-size:12px">Farklı ölçüdeki görseller alana sığdırılır, kenarlarından kırpılabilir. Yazıları görselin ortasına yakın koyun. Daha net görünüm için iki katı ölçü de yükleyebilirsiniz (ör. ${SZ?SZ.w*2+' × '+SZ.h*2:'2400 × 800'}).</span></div></div>
+  <div class="panel" style="margin-top:20px"><div class="panel-h"><h3>Görsel ölçüleri</h3><span class="muted" style="font-size:12px">Yüklemeden önce görselinizi bu ölçülerde hazırlayın</span></div><div class="tbl-w"><table class="tbl adsz mcards"><thead><tr><th>Reklam alanı</th><th>Görsel ölçüsü (piksel)</th><th>Oran</th><th>Telefonda</th><th>Dosya</th></tr></thead><tbody>${Object.entries(S.packs).map(([k,p])=>{const z=AD_SIZE[k]; return `<tr class="${k===t?'mine':''}"><td><b>${p.name}</b></td><td class="mono"><b>${z?z.w+' × '+z.h:'—'}</b></td><td>${z?z.r:'—'}</td><td>${z?z.m:k==='premium'?'Listede üst sıra':'Üst şeritte kayan yazı'}</td><td>${z?'JPG, PNG, WebP veya MP4/WebM video · en fazla 15 MB':k==='premium'?'Görsel yok · server adı ve renkleri kullanılır':'Görsel yok · en fazla 110 karakter metin'}</td></tr>`}).join('')}</tbody></table></div><div class="panel-b"><span class="muted" style="font-size:12px">Görsel, alanın kutusuna oranı korunarak yerleşir; farklı oranda bir görsel esnetilmez, kenarlarından kırpılır. Yazıları ve logoyu görselin ortasına yakın koyun. Daha net görünüm için iki katı ölçü de yükleyebilirsiniz (ör. ${SZ?SZ.w*2+' × '+SZ.h*2:'2400 × 800'}).</span></div></div>
   <div class="panel"><div class="panel-h"><h2>${P.name} rezervasyonu</h2><span class="muted" style="font-size:12px">Aynı anda en fazla ${P.cap||1} reklam</span></div>
     <form class="panel-b stack" data-form="buyad">
       <div class="fld"><span class="lbl">1 · Süre</span><div class="dur">${[1,7,30].map((d,i)=>`<label for="dur${i}"><input type="radio" name="dur" id="dur${i}" value="${i}" ${i===ui.adDur?'checked':''} data-change="addur">${d} gün<b>${TL(P.p[i])}</b></label>`).join('')}</div></div>
@@ -3916,7 +4161,7 @@ function vAds(){
         <div class="fld"><label for="ns_open">Açılış tarihi</label><input class="inp" id="ns_open" type="datetime-local"></div></div>
       ${t==='premium'?'':`${t==='text'?'':`<div class="fld"><label for="ad_title">Başlık</label><input class="inp" id="ad_title" maxlength="60" placeholder="Örn: Büyük açılış bu cuma!"></div>`}
       <div class="fld"><label for="ad_text">${t==='text'?'Şeritte görünecek metin':'Reklam metni'}</label><input class="inp" id="ad_text" maxlength="110" required placeholder="1-120 Orta Emek · Açılışa özel başlangıç paketi"></div>`}
-      ${SZ?`<div class="fld"><label for="ad_media">4 · Görseller ve videolar</label><div class="note note-info"><b>Gerekli ölçü: ${SZ.w} × ${SZ.h} piksel (${SZ.r} oran)</b> · JPG, PNG, WebP ya da MP4/WebM video, dosya başına en fazla 15 MB. Birden fazla dosya seçerseniz 5 saniyede bir dönüşümlü gösterilir.</div><input class="inp" id="ad_media" type="file" accept="image/*,video/mp4,video/webm" multiple data-change="admediaprev"><div id="adMediaPrev" class="adprevs"></div></div>`:''}
+      ${SZ?`<div class="fld"><label for="ad_media">4 · Görseller ve videolar</label><div class="note note-info"><b>Gerekli ölçü: ${SZ.w} × ${SZ.h} piksel (${SZ.r} oran)</b> · ${SZ.m} · JPG, PNG, WebP ya da MP4/WebM video, dosya başına en fazla 15 MB. Birden fazla dosya seçerseniz 5 saniyede bir dönüşümlü gösterilir.</div><input class="inp" id="ad_media" type="file" accept="image/*,video/mp4,video/webm" multiple data-change="admediaprev"><div id="adMediaPrev" class="adprevs"></div></div>`:''}
       <div class="note note-warn">Ödeme bakiyenizden alınır ve reklamınız <b>yönetici onayına</b> düşer. Onaylanınca seçtiğiniz tarihte yayına girer; onaylanmazsa ücret bakiyenize iade edilir.</div>
       <div class="hstack"><button class="btn btn-primary" style="padding:12px 22px">${!u?'Giriş yap ve rezervasyon yap':free?'Yönetici olarak ekle (ücretsiz, onaylı)':'Bakiyeden öde ve onaya gönder'}</button><span id="adSum" class="muted" style="font-size:12.5px">${adSumTxt()}</span></div>
     </form></div>
@@ -4997,31 +5242,10 @@ function vAdmin(P){
       </div>
     </form>
     <div class="panel panel-b note-row"><span class="muted">En az çekim tutarı: <a href="#yonetim/ayar/genel">Site ayarları › Genel</a></span>${can('muhasebe')||can('odeme')?'<span class="muted">Paraşüt / Bizim Hesap ve PayTR bağlantısı: <a href="#yonetim/entegrasyon">Yönetim › Entegrasyonlar</a></span>':''}</div>`;
-    const F=P_.f||'bekliyor'; const wg=w=>w.status==='bekliyor'?'bekliyor':w.status==='onaylandı'?'onaylandı':'reddedildi';
-    const WL=S.wd.filter(w=>F==='tumu'||wg(w)===F).sort((a,b)=>F==='bekliyor'?a.t-b.t:b.t-a.t); const pend=S.wd.filter(w=>w.status==='bekliyor');
-    const today=S.wd.filter(w=>w.status==='onaylandı'&&dkey(w.pt||w.t)===dkey(now())); const netOf=w=>w.net!=null?w.net:w.amount;
     actions=`<button type="button" class="btn btn-primary" data-act="egp-find">Belgeyi aç</button>`;
-    B.talepler=`<div class="panel">${aSum([['Bekleyen talep',pend.length],['Gönderilecek toplam',TL(r2(pend.reduce((s,w)=>s+netOf(w),0))),1],['En eski talep',pend.length?ageTxt(now()-Math.min(...pend.map(w=>w.t))):'—'],['Bugün gönderilen',TL(r2(today.reduce((s,w)=>s+netOf(w),0)))+` (${today.length})`]])}
-      <div class="afbar"><div class="afq">${ADM_ICO.q}<input class="inp mono" id="egp_q" type="search" placeholder="Belge no (YGP…), ETTN, isim veya IBAN" value="${esc(ui.egpQ||'')}" aria-label="Belge no, ETTN, isim veya IBAN ara" autocomplete="off">${ui.egpQ?`<button type="button" class="afq-x" data-act="egp-q-clear" aria-label="Aramayı temizle">${ADM_ICO.x}</button>`:''}</div>
-        ${aChips('wdf',F,[['bekliyor','Bekleyen'],['onaylandı','Onaylanan'],['reddedildi','Reddedilen'],['tumu','Tümü']].map(([k,l])=>[k,l,S.wd.filter(w=>k==='tumu'||wg(w)===k).length]))}<div class="afbar-r"><span id="egp_cnt" class="muted" style="font-size:12.5px">${WL.length} talep</span></div></div>
-      <div class="tbl-w"><table class="tbl wdtbl mcards"><thead><tr><th>Tarih</th><th>Üye</th><th>Banka & Hesap Sahibi</th><th>IBAN</th><th>Durum & e-Gider Pusulası</th><th class="num">Gönderilecek Net</th><th>Mal / Hizmet Açıklaması</th><th>İşlem</th></tr></thead><tbody>${WL.map(w=>{
-        const U=user(w.u)||{}; const mism=fullName(U)&&w.name.toLocaleLowerCase('tr-TR')!==fullName(U).toLocaleLowerCase('tr-TR');
-        const g=w.egp||{}; const desc=egpDescFor(w); const net=netOf(w);
-        const hay=sqNorm([g.no,g.ettn,w.id,w.name,U.name,fullName(U),w.iban,w.bank,U.tc&&U.tc.mask].filter(Boolean).join(' '));
-        const hide=!ui.egpQ||hay.includes(sqNorm(ui.egpQ))?'':'hidden';
-        const cd=k=>ui.cpd&&ui.cpd[w.id+':'+k]?' done':''; const cpy=(k,v,l,big)=>`<button type="button" class="cpy${big?' big':''}${cd(k)}" data-act="copy" data-ck="${w.id}:${k}" data-v="${esc(v)}">📋 ${l}</button>`;
-        const ib=fmtIban(w.iban).split(' '), ibRaw=String(w.iban).replace(/\s/g,'');
-        return `<tr data-hay="${esc(hay)}" ${hide} class="${w.status==='bekliyor'?'pend':''}"><td style="white-space:nowrap">${dtstr(w.t)}</td><td>${uCell(U)}${w.taxpayer===true?'<div class="muted" style="font-size:11px">Vergi mükellefi (Fatura)</div>':''}</td>
-          <td class="full cp"><span class="cv"><b>${esc(w.bank||'-')}</b><span class="cv-n">${esc(w.name)}</span>${mism?'<span class="pill p-itiraz mm">İsim uyuşmuyor</span>':''}</span>${cpy('ad',w.name,'Ad')}</td>
-          <td class="full cp"><span class="cv iban"><span>${esc(ib.slice(0,4).join(' '))}</span><span>${esc(ib.slice(4).join(' '))}</span></span>${cpy('iban',ibRaw,'IBAN')}</td>
-          <td><span class="pill p-${w.status==='bekliyor'?'bekliyor':w.status==='onaylandı'?'onay':'iade'}">${w.status}</span>${w.status==='bekliyor'?'<div class="muted" style="font-size:11.5px;margin-top:4px">Pusula: onayda</div>':w.status==='reddedildi'?'<div class="muted" style="font-size:11.5px;margin-top:4px">Tutar bakiyeye iade edildi</div>':''}${w.egp?`<div style="margin-top:6px"><span class="egp-badge">📄 ${esc(w.egp.no)}</span></div><div style="margin-top:4px"><button class="btn btn-sm" data-act="egp-view" data-id="${w.id}">Pusulayı Aç / PDF</button></div>`:w.status==='onaylandı'&&!w.taxpayer?`<div style="margin-top:6px"><button class="btn btn-sm btn-primary" data-act="egp-modal" data-id="${w.id}">+ e-Gider Pusulası Kes</button></div>`:''}</td>
-          <td class="num full cp"><span class="cv net">${TL(net)}${(w.fee||w.stopaj)?`<small>Brüt ${TL(w.amount)}${w.fee?' · ücret '+TL(w.fee):''}${w.stopaj?' · stopaj '+TL(w.stopaj):''}</small>`:''}</span>${cpy('net',net.toFixed(2).replace('.',','),'Net')}</td>
-          <td class="full wddesc-td"><div class="wdesc wddesc" title="${esc(desc)}">${esc(desc)}</div>${cpy('desc',desc,'Açıklamayı Kopyala',1)}</td>
-          <td class="full">${w.status==='bekliyor'?`<div class="wact wdact"><button class="btn btn-sm btn-ok" data-act="wd-ok" data-id="${w.id}">Gönderildi & Pusula Kes</button><div class="row"><button class="btn btn-sm" data-act="egp-modal" data-id="${w.id}">Önizle / Düzenle</button><button class="btn btn-sm btn-bad" data-act="wd-no" data-id="${w.id}">Reddet</button></div></div>`:w.status==='onaylandı'?`<div class="wact wdact"><button class="btn btn-sm" data-act="egp-view" data-id="${w.id}">📄 Belgeyi Gör</button><button class="btn btn-sm" data-act="egp-modal" data-id="${w.id}">Düzenle</button></div>`:''}</td></tr>`;
-      }).join('')}</tbody></table>${WL.length?'':emptyBox(F==='bekliyor'?'Bekleyen çekim talebi yok':'Bu filtrede talep yok','')}<div id="egp_empty" class="empty" hidden>Aramanıza uygun e-Gider Pusulası veya çekim talebi bulunamadı.</div></div>
-    </div>`; }
+    B.talepler=admWdTalepler(P_); } // 0.9: liste → İncele → adım adım (96-arayuz09.js)
   if(t==='reklam'){ const AL=adList().filter(a=>!q||[(srv(a.server)||{}).name,a.title,a.text,a.owner?(user(a.owner)||{}).name:''].some(v=>String(v||'').toLocaleLowerCase('tr-TR').includes(q)));
-    B.fiyatlar=`<div class="panel"><div class="panel-h"><h3>Paket fiyatları</h3><span class="muted" style="font-size:12px">1 gün / 7 gün / 30 gün</span></div><form class="panel-b stack" data-form="packs">${Object.entries(S.packs).map(([k,p])=>`<div class="row3" style="grid-template-columns:1.4fr repeat(4,1fr);align-items:end"><b>${p.name}</b><div class="fld"><label for="pk_${k}_cap">Aynı anda en fazla</label><input class="inp" type="number" id="pk_${k}_cap" value="${p.cap||1}" min="1"></div>${p.p.map((v,i)=>`<div class="fld"><label for="pk_${k}_${i}">${[1,7,30][i]} gün</label><input class="inp" type="number" id="pk_${k}_${i}" value="${v}" min="0"></div>`).join('')}</div>`).join('')}<div class="panel-f"><button class="btn btn-primary btn-sm">Fiyatları kaydet</button></div></form></div><div class="panel panel-b note-row"><span class="muted">Popup reklam ayarları (açık/kapalı, gecikme): <a href="#yonetim/ayar/genel">Site ayarları › Genel</a></span></div>`;
+    B.fiyatlar=`<div class="panel"><div class="panel-h"><h3>Paket fiyatları</h3><span class="muted" style="font-size:12px">1 gün / 7 gün / 30 gün</span></div><form class="panel-b stack" data-form="packs">${Object.entries(S.packs).map(([k,p])=>`<div class="row3" style="grid-template-columns:1.4fr repeat(4,1fr);align-items:end"><span><b>${p.name}</b><small class="muted adsz-n">${AD_SIZE[k]?'Görsel '+AD_SIZE[k].w+' × '+AD_SIZE[k].h+' px ('+AD_SIZE[k].r+')':k==='premium'?'Görsel yok':'Yalnız metin'}</small></span><div class="fld"><label for="pk_${k}_cap">Aynı anda en fazla</label><input class="inp" type="number" id="pk_${k}_cap" value="${p.cap||1}" min="1"></div>${p.p.map((v,i)=>`<div class="fld"><label for="pk_${k}_${i}">${[1,7,30][i]} gün</label><input class="inp" type="number" id="pk_${k}_${i}" value="${v}" min="0"></div>`).join('')}</div>`).join('')}<div class="panel-f"><button class="btn btn-primary btn-sm">Fiyatları kaydet</button></div></form></div><div class="panel panel-b note-row"><span class="muted">Popup reklam ayarları (açık/kapalı, gecikme): <a href="#yonetim/ayar/genel">Site ayarları › Genel</a></span></div>`;
     actions=`<button class="btn" data-act="preview-pop">Popup'ı önizle</button><a class="btn btn-primary" href="#reklam-ver">+ Reklam ekle</a>`;
     B.tum=`<div class="panel">${aFilter({q:ui.aq,ph:'Server, başlık veya yayınlayan'})}<div class="afbar"><div class="afchips">${[['hepsi','Tümü',S.ads.length],...Object.entries(S.packs).map(([k,p])=>[k,p.name.replace(/ \(.*\)| \d+×\d+| Reklamı/g,''),S.ads.filter(a=>a.type===k).length])].map(([k,v,n])=>`<button type="button" class="afchip ${(ui.adf||'hepsi')===k?'on':''}" data-act="adf" data-t="${k}">${v} <b>${n}</b></button>`).join('')}</div><div class="afbar-r"><span class="muted" style="font-size:12.5px">${AL.length} reklam</span></div></div>${AL.length?'':emptyBox('Bu türde reklam yok','')}<div class="tbl-w" ${AL.length?'':'hidden'}><table class="tbl adtbl mcards"><thead><tr><th>Reklam</th><th>Yayınlayan</th><th>Yayın</th><th class="num" style="white-space:normal">Gösterim / tıklama</th><th></th></tr></thead><tbody>${AL.map(a=>`<tr><td><b>${S.packs[a.type].name}</b> · ${esc((srv(a.server)||{}).name||'-')}<div class="muted" style="font-size:12px">${esc(a.text||a.title||'')}</div>${['slider','banner','altbanner','popup'].includes(a.type)?`<div class="admed"><span class="muted">${(a.media||[]).length} medya</span><label class="lnk" for="am_${a.id}">Ekle</label><input type="file" id="am_${a.id}" accept="image/*,video/mp4,video/webm" multiple hidden data-change="admediaadd" data-id="${a.id}">${(a.media||[]).length?`<button class="lnk" data-act="ad-media-clear" data-id="${a.id}">Temizle</button>`:''}</div>`:''}</td><td>${a.owner?uCellS(user(a.owner))+`<div class="muted mono" style="font-size:11px">${esc(user(a.owner).tel||'')}</div>`:'<span class="muted">Site / yönetici</span>'}</td><td>${adPill(a)}<div class="muted" style="font-size:11.5px;margin-top:3px">${dstr(a.start||a.until-7*D)} – ${dstr(a.until-1)} · ${a.until>now()?left(a.until)+' kaldı':'bitti'}</div><div class="mono" style="font-size:12px">${TL(a.price||0)}</div></td><td class="num">${NUM(a.views||0)} / ${NUM(a.clicks||0)}<div class="muted" style="font-size:11px">${adCtr(a)}</div></td><td><div class="adact"><button class="btn btn-sm" data-act="ad-detail" data-id="${a.id}">Detay</button><button class="btn btn-sm" data-act="ad-toggle" data-id="${a.id}">${a.active?'Durdur':'Başlat'}</button><button class="btn btn-sm" data-act="ad-ext" data-id="${a.id}">+7 gün</button><button class="btn btn-sm btn-bad" data-act="ad-del" data-id="${a.id}">Sil</button></div></td></tr>`).join('')}</tbody></table></div></div>`;
     B.onay=adPending(); B.gorseller=slidesAdmin(); }
@@ -5109,7 +5333,7 @@ function vAdmin(P){
       <div class="row3"><label class="chk" for="st_tfa"><input type="checkbox" id="st_tfa" ${s.tfaOn?'checked':''}> Üyeler 2 adımlı doğrulamayı (SMS / e-posta kodu) açabilsin</label></div><div class="row3"><label class="chk" for="st_pop"><input type="checkbox" id="st_pop" ${s.popupOn?'checked':''}> Popup reklam açık</label><div class="fld"><label for="st_pd">Popup gecikmesi (sn)</label><input class="inp" type="number" min="0" step="0.5" id="st_pd" value="${s.popupDelay}"></div><div class="fld"><label for="st_sh">Destek saatleri (alt bilgide görünen kısa metin)</label><input class="inp" id="st_sh" value="${esc(s.supportHours)}"></div></div>
       <div class="row3"><div class="fld"><label for="st_pr">Puan karşılığı (kaç puan = 1 TL)</label><input class="inp" type="number" min="1" id="st_pr" value="${s.ptRate}"></div></div>
       <div class="fld" style="max-width:320px"><label for="st_wa">WhatsApp destek hattı</label><input class="inp" id="st_wa" value="${esc(s.whatsapp)}"></div></div>
-    ${aSave('Ayarları kaydet')}</form>
+    ${aSave('Ayarları kaydet')}</form>${socForm()}
     <div class="panel panel-b stack danger-z"><h3 class="ph3">Tehlikeli işlemler</h3><div class="hstack" style="justify-content:space-between"><span class="muted" style="font-size:12.5px">Tüm demo verileri başlangıç durumuna döner. Bu işlem geri alınamaz.</span><button type="button" class="btn btn-bad" data-act="reset">Demo verilerini sıfırla</button></div></div>`;
     B.yayin=goLivePanel(); B.etbis=etbisPanel(); }
   if(sub&&B[sub]!=null) b=B[sub]; else if(sub&&!b) b=emptyBox('Bu bölüm boş','');
@@ -9647,7 +9871,9 @@ const BLS={aktif:['Aktif','ok'],kontrol:['Kontrol edilecek','warn'],kayip:['Kald
 const domOf = u => { try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } };
 function backlinkAdmin(){ const B=S.backlinks||[], A=(S.partnerApps||[]).filter(a=>a.st==='bekliyor'); const doms=new Set(B.filter(b=>b.st==='aktif').map(b=>domOf(b.url)));
   return `<div class="kpis"><div class="kpi hl"><small>Aktif backlink</small><b>${B.filter(b=>b.st==='aktif').length}</b></div><div class="kpi"><small>Farklı alan adı</small><b>${doms.size}</b></div><div class="kpi"><small>Kontrol edilecek</small><b>${B.filter(b=>b.st==='kontrol').length}</b></div><div class="kpi"><small>Bekleyen başvuru</small><b>${A.length}</b></div><div class="kpi"><small>Partner server</small><b>${S.servers.filter(s=>s.partner).length}</b></div></div>
-  ${A.length?`<div class="panel"><div class="panel-h"><h3>Ortaklık başvuruları</h3></div><div class="panel-b stack">${A.map(a=>`<div class="cprow" style="align-items:flex-start;flex-wrap:wrap"><span style="min-width:0;flex:1"><b>${esc(a.n)}</b> · ${esc({server:'Server sahibi',yayinci:'Yayıncı',site:'Site sahibi'}[a.tp]||a.tp)}${a.s?' · <b>'+esc(a.s)+'</b>':''} <span class="muted">${dtstr(a.t)}</span><br><span class="mono" style="font-size:12px;overflow-wrap:anywhere">${esc(a.u)}${a.l?' → '+esc(a.l):''}</span><br><span class="muted" style="font-size:12px">${esc(a.c)}${a.x?' · '+esc(a.x):''}</span></span><span class="hstack">${a.l?`<a class="btn btn-sm" href="${esc(a.l)}" target="_blank" rel="noopener nofollow">Bağlantıyı kontrol et</a>`:''}<button type="button" class="btn btn-sm btn-ok" data-act="pa-ok" data-id="${a.id}">Onayla</button><button type="button" class="btn btn-sm btn-bad" data-act="pa-no" data-id="${a.id}">Reddet</button></span></div>`).join('')}</div></div>`:''}
+  ${A.length?`<div class="panel"><div class="panel-h"><h3>Ortaklık başvuruları</h3><span class="muted fs12">${A.length} bekliyor</span></div><div class="panel-b pacards">${A.map(a=>`<article class="pacard" data-pa="${esc(a.id)}"><div class="pa-h"><b>${esc(a.n)}</b><span class="chip">${esc({server:'Server sahibi',yayinci:'Yayıncı',site:'Site sahibi'}[a.tp]||a.tp)}</span>${a.s?`<span class="chip info">${esc(a.s)}</span>`:''}<span class="muted fs12 pa-t">${dtstr(a.t)}</span></div>
+    <dl class="pa-kv"><div><dt>Site / kanal</dt><dd class="mono">${esc(a.u)}</dd></div>${a.l?`<div><dt>Bağlantının olduğu sayfa</dt><dd class="mono">${esc(a.l)}</dd></div>`:''}<div><dt>İletişim</dt><dd>${esc(a.c)}</dd></div>${a.x?`<div><dt>Not</dt><dd>${esc(a.x)}</dd></div>`:''}</dl>
+    <div class="pa-act">${a.l?`<a class="btn btn-sm" href="${esc(safeUrl(a.l))}" target="_blank" rel="noopener nofollow">Bağlantıyı kontrol et</a>`:''}<button type="button" class="btn btn-sm btn-ok" data-act="pa-ok" data-id="${a.id}">Onayla</button><button type="button" class="btn btn-sm btn-bad" data-act="pa-no" data-id="${a.id}">Reddet</button></div></article>`).join('')}</div></div>`:''}
   <form class="panel" data-form="bladd"><div class="panel-h"><h3>Backlink ekle</h3></div><div class="panel-b stack"><div class="row3"><div class="fld"><label for="bl_u">Bağlantının bulunduğu sayfa</label><input class="inp mono" id="bl_u" type="url" required placeholder="https://forum.../konu"></div><div class="fld"><label for="bl_t">Hedef sayfamız</label><input class="inp mono" id="bl_t" placeholder="/server/ejderha2"></div><div class="fld"><label for="bl_a">Bağlantı metni</label><input class="inp" id="bl_a" placeholder="Ejderha2 yang"></div></div><div class="row3"><div class="fld"><label for="bl_k">Tür</label><select class="inp" id="bl_k">${Object.entries(BLT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><label class="chk" for="bl_nf"><input type="checkbox" id="bl_nf"> nofollow bağlantı</label><div><button class="btn btn-sm btn-primary">Ekle</button></div></div></div></form>
   <div class="panel"><div class="panel-h"><h3>Backlink listesi (${B.length})</h3></div>${B.length?`<div class="tbl-w"><table class="tbl bltbl mcards"><thead><tr><th>Kaynak</th><th>Hedef / metin</th><th>Tür</th><th>Durum</th><th></th></tr></thead><tbody>${[...B].sort((a,b)=>b.t-a.t).map(b=>`<tr><td><a href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener nofollow"><b>${esc(domOf(b.url))}</b></a><div class="muted mono" style="font-size:11px;overflow-wrap:anywhere">${esc(b.url)}</div><div class="muted" style="font-size:11px">eklendi ${dstr(b.t)}${b.ck?' · kontrol '+dstr(b.ck):''}</div></td><td><span class="mono" style="font-size:12px">${esc(b.target||'/')}</span><div>${esc(b.anchor||'')}${b.nf?' <span class="chip">nofollow</span>':''}</div></td><td>${BLT[b.k]||b.k}</td><td><select class="inp" data-change="blst" data-id="${b.id}" style="width:auto">${Object.entries(BLS).map(([k,[v]])=>`<option value="${k}" ${b.st===k?'selected':''}>${v}</option>`).join('')}</select></td><td><button type="button" class="btn btn-sm btn-bad" data-act="bl-del" data-id="${b.id}">Sil</button></td></tr>`).join('')}</tbody></table></div>`:emptyBox('Henüz kayıt yok','Rozet, widget, forum ve tanıtım yazısı bağlantılarınızı buraya ekleyip takip edin.')}</div>
   <div class="panel panel-b stack" style="font-size:13px"><b>Rakiplerin önüne geçmek için öneriler</b>
@@ -10086,6 +10312,198 @@ CHG.etbisimg=async(el)=>{ const f=el.files&&el.files[0]; if(!f) return; if(f.siz
 ACT['etbis-img-del']=()=>{ if(!can('ayar')) return; etbisCfg().img=''; save(); toast('Karekod kaldırıldı.'); render(); };
 ADM_FORM.etbisset='ayar'; ADM_CHG.etbispaste='ayar'; ADM_CHG.etbisimg='ayar'; ADM_ACT['etbis-img-del']='ayar';
 
+/* ================== Arayüz 0.9 (docs/ISTEKLER-0.9.md §D) ==================
+   Demo ve canlı pakette ortak parçalar (canlı paketteki prod/ dosyalarından SONRA yüklenir; onların işleyicilerini de sarar):
+     - ordList: Aldıklarım / Sattıklarım — masaüstünde tablo, ≤760 px'te kart (yatay kaydırma yok, Onayla düğmesi tam görünür)
+     - wdWizard: Para çek — 1 Tutar · 2 Banka hesabı · 3 Kontrol ve onay; tek <form data-form="withdraw"> (alan kimlikleri aynı,
+       FORM.withdraw değişmedi), adımlar arasında yeniden çizim yok. wdReqs: çekim taleplerim, durum zaman çizelgesiyle
+     - admWdTalepler: Yönetim › Para çekme › Talepler — sade liste → "İncele" → 1 Bilgileri kontrol et · 2 Parayı gönder · 3 Sonucu kaydet
+     - alt bilgi parçaları: sosyal medya simgeleri (yönetimden; boşsa gizli), ödeme logoları (çizim, görsel dosyası yok), şirket künyesi
+       (yalnız dolu alanlar)
+   Üye ekranlarında e-Gider / pusula ifadesi YOKTUR (yalnız "İşlem ücreti" ve "Vergi kesintisi"). Satır içi on*= işleyicisi yok (CSP). */
+const UI9_PROD = typeof YP_PROD !== 'undefined' && !!YP_PROD;
+const UI9_SV = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+
+/* ================= üst satır: marka yazısı (dar ekranda ".com" gizlenir, logo hiç bozulmaz) ================= */
+function brandName() { const n = String(S.set.siteName || ''); const m = n.match(/^(.+?)(\.[a-z]{2,6}(?:\.[a-z]{2})?)$/i);
+  return m ? `<span class="bn">${esc(m[1])}</span><span class="bn-tld">${esc(m[2])}</span>` : `<span class="bn">${esc(n)}</span>`; }
+
+/* ================= siparişler: tablo + mobil kart ================= */
+const ordHot = (role, o) => (role === 's' && o.status === 'odendi') || (role === 'b' && o.status === 'teslim');
+const ordBtn = (role, o) => `<a class="btn btn-sm ${ordHot(role, o) ? 'btn-primary' : ''}" href="#siparis-${esc(o.id)}">${role === 's' && o.status === 'odendi' ? 'Teslim et' : role === 'b' && o.status === 'teslim' ? 'Onayla' : 'Detay'}</a>`;
+/** L: siparişler, role: 'b' (aldıklarım) | 's' (sattıklarım). opt.extra(o): durumun altına ek satır (geri sayım), opt.amount(o) */
+function ordList(L, role, opt) { opt = opt || {};
+  const amt = opt.amount || (o => role === 'b' ? o.total : (o.net != null ? o.net : o.total * (1 - (o.rate || 0) / 100)));
+  const ex = opt.extra || (() => ''); const who = o => esc((user(role === 'b' ? o.seller : o.buyer) || {}).name || '—');
+  const pill = o => `<span class="pill p-${esc(o.status)}">${esc(ST[o.status] || o.status)}</span>`;
+  const qty = o => o.qty > 1 ? ` <span class="muted">×${NUM(o.qty)}</span>` : '';
+  const amtL = role === 'b' ? 'Tutar' : 'Size geçecek', whoL = role === 'b' ? 'Satıcı' : 'Alıcı';
+  return `<div class="olist"><div class="tbl-w olist-t"><table class="tbl otbl${opt.cls ? ' ' + opt.cls : ''}"><thead><tr><th>Sipariş</th><th>Ürün</th><th>${whoL}</th><th>Durum</th><th class="num">${amtL}</th><th><span class="vh">İşlem</span></th></tr></thead><tbody>${L.map(o => `<tr data-oid="${esc(o.id)}"${ordHot(role, o) ? ' class="hot"' : ''}><td class="mono ot-no">#${esc(o.id)}${o.t ? `<div class="muted ot-d">${dtstr(o.t)}</div>` : ''}</td><td class="ot-t">${esc(o.title)}${qty(o)}</td><td>${who(o)}</td><td>${pill(o)}${ex(o)}</td><td class="num">${TL(amt(o))}</td><td class="ot-a">${ordBtn(role, o)}</td></tr>`).join('')}</tbody></table></div>
+  <ul class="ocards">${L.map(o => `<li class="ocard${ordHot(role, o) ? ' hot' : ''}" data-ocard="${esc(o.id)}"><div class="oc-h"><span class="mono">#${esc(o.id)}</span>${pill(o)}</div><a class="oc-t" href="#siparis-${esc(o.id)}">${esc(o.title)}${qty(o)}</a><div class="oc-m"><span>${whoL}: <b>${who(o)}</b></span>${o.t ? `<span>${dtstr(o.t)}</span>` : ''}</div>${ex(o)}<div class="oc-f"><span class="oc-p"><small>${amtL}</small><b class="mono">${TL(amt(o))}</b></span>${ordBtn(role, o)}</div></li>`).join('')}</ul></div>`; }
+
+/* ================= para çek: adım adım (üye) ================= */
+const WD_STEPS = ['Tutar', 'Banka hesabı', 'Kontrol ve onay'];
+const wdNum = s => { const x = String(s == null ? '' : s).trim().replace(/\s/g, ''); return +(x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x) || 0; };
+const wdNorm = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
+function wdD(u) { if (!ui.wdD || ui.wdD.u !== (u && u.id)) ui.wdD = { u: u && u.id, step: 1, amt: '' }; return ui.wdD; }
+function wdWizard(u) { const IB = u.ibans || [], D = wdD(u), st = D.step || 1;
+  const sel = D.sel && (D.sel === '_new' || IB.some(b => b.id === D.sel)) ? D.sel : (IB[0] ? IB[0].id : '_new');
+  const fee = S.set.wdFee && S.set.wdFee.on, nm = fullName(u);
+  const nav = (back, next) => `<div class="wd-nav">${back ? '<button type="button" class="btn" data-act="wd-back">Geri</button>' : '<span></span>'}${next}</div>`;
+  return `<div class="panel wdwiz"><form class="wdf" data-form="withdraw" data-step="${st}" novalidate>
+  <ol class="wdst">${WD_STEPS.map((t, i) => `<li data-n="${i + 1}" class="${i + 1 < st ? 'done' : i + 1 === st ? 'on' : ''}"${i + 1 === st ? ' aria-current="step"' : ''}><i>${i + 1}</i><span>${t}</span></li>`).join('')}</ol>
+  <section class="wds" data-s="1"${st !== 1 ? ' hidden' : ''} aria-label="1. adım: tutar">
+    <div class="wd-bal"><span><small>Çekilebilir bakiyeniz</small><b class="mono">${TL(u.bal || 0)}</b></span><span class="muted">En az ${TL(S.set.minWithdraw)} · İşlem ücreti ${esc(wdFeeTxt())}${+u.bonus > 0 ? `<br>Yalnız alışverişte kullanılan ${TL(u.bonus)} çekilemez` : ''}</span></div>
+    <div class="fld"><label for="w_amt">Çekmek istediğiniz tutar (TL)</label><div class="wd-amt"><input class="inp mono" id="w_amt" type="number" min="${+S.set.minWithdraw || 0}" max="${+u.bal || 0}" step="0.01" inputmode="decimal" required data-change="wdcalc" value="${esc(D.amt || '')}" placeholder="0,00" autocomplete="off"><button type="button" class="btn" data-act="wd-all">Tümü</button></div></div>
+    <div class="sum wdsum" id="wdsum"><div><span class="muted">Çekilecek tutar</span><b class="mono" id="wd_a">${TL(0)}</b></div><div><span class="muted">İşlem ücreti</span><b class="mono" id="wd_f">${fee ? TL(0) : 'Ücretsiz'}</b></div>${wdTaxPct() ? `<div><span class="muted">Vergi kesintisi (%${wdTaxPct()})</span><b class="mono" id="wd_st">${TL(0)}</b></div>` : ''}<div class="tot"><span>IBAN'ınıza gönderilecek net tutar</span><b class="mono" id="wd_n">${TL(0)}</b></div></div>
+    <div class="wd-err" role="alert" hidden></div>
+    ${nav(false, '<button type="button" class="btn btn-primary" data-act="wd-next">Devam</button>')}
+  </section>
+  <section class="wds" data-s="2"${st !== 2 ? ' hidden' : ''} aria-label="2. adım: banka hesabı">
+    <div class="fld"><span class="lbl">Para hangi hesaba gönderilsin?</span><div class="ibl">${IB.map(b => `<label for="wi_${esc(b.id)}"><input type="radio" name="wiban" id="wi_${esc(b.id)}" value="${esc(b.id)}" ${sel === b.id ? 'checked' : ''} data-change="wiban"><b>${esc(b.bank)}</b><span class="mono">${esc(maskIban(b.iban))}</span><span class="muted">${esc(b.name)}</span></label>`).join('')}<label for="wi_new"><input type="radio" name="wiban" id="wi_new" value="_new" ${sel === '_new' ? 'checked' : ''} data-change="wiban"><b>Yeni IBAN</b><span class="muted">Banka hesabı ekle</span></label></div></div>
+    <div class="stack" id="wNew"${sel === '_new' ? '' : ' hidden'}><div class="row2"><div class="fld"><label for="w_bank">Banka</label><select class="inp" id="w_bank">${TRBANKS.map(b => `<option${D.nb === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></div><div class="fld"><label for="w_name">Hesap sahibi adı soyadı</label><input class="inp" id="w_name" value="${esc(D.nn != null ? D.nn : nm)}" maxlength="80" autocomplete="name"></div></div>
+      <div class="fld"><label for="w_iban">IBAN</label><input class="inp mono" id="w_iban" placeholder="TR00 0000 0000 0000 0000 0000 00" autocomplete="off" value="${esc(D.ni || '')}"></div>${IB.length < 5 ? `<label class="chk" for="w_save"><input type="checkbox" id="w_save"${D.save === false ? '' : ' checked'}> Bu IBAN'ı sonraki çekimler için kaydet</label>` : '<span class="muted fs12">En fazla 5 IBAN kaydedilebilir; bu IBAN yalnız bu talep için kullanılır.</span>'}</div>
+    <div class="note note-info">IBAN ${nm ? `<b>${esc(nm)}</b> adına` : 'kendi adınıza'} kayıtlı olmalı. Başkasının hesabına gönderim yapılmaz.</div>
+    <div class="wd-err" role="alert" hidden></div>
+    ${nav(true, '<button type="button" class="btn btn-primary" data-act="wd-next">Devam</button>')}
+  </section>
+  <section class="wds" data-s="3"${st !== 3 ? ' hidden' : ''} aria-label="3. adım: kontrol ve onay">
+    <div class="wd-rev" id="wdRev">${st === 3 ? wdReview(u) : ''}</div>
+    <div class="note note-info">Talepler mesai saatlerinde 2–6 saat içinde IBAN'ınıza gönderilir. Talep incelenirken tutar bakiyenizden düşülmüş görünür; reddedilirse aynen geri yüklenir.</div>
+    <div class="wd-err" role="alert" hidden></div>
+    ${nav(true, '<button type="submit" class="btn btn-primary">Talebi onayla</button>')}
+  </section></form></div>`; }
+/** 3. adımın özeti: formdaki (ya da saklanan) değerlerden */
+function wdReview(u) { const D = wdD(u), a = wdNum(D.amt), b = wdBreakdown(a, true);
+  let bank, iban, name; if (D.sel && D.sel !== '_new') { const x = (u.ibans || []).find(i => i.id === D.sel) || {}; bank = x.bank; iban = maskIban(x.iban); name = x.name; }
+  else { bank = D.nb; iban = fmtIban(D.ni); name = D.nn; }
+  const row = (k, v, c) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<dl class="wd-kv">${row('Çekilecek tutar', `<b class="mono">${TL(a)}</b>`)}${row('İşlem ücreti', `<span class="mono">${S.set.wdFee && S.set.wdFee.on ? '− ' + TL(b.fee) : 'Ücretsiz'}</span>`)}${b.stopajPct ? row(`Vergi kesintisi (%${b.stopajPct})`, `<span class="mono">− ${TL(b.stopaj)}</span>`) : ''}${row('IBAN\'ınıza gönderilecek', `<b class="mono">${TL(b.net)}</b>`, 'tot')}</dl>
+  <dl class="wd-kv">${row('Banka', esc(bank || '—'))}${row('IBAN', `<span class="mono">${esc(iban || '—')}</span>`)}${row('Hesap sahibi', esc(name || '—'))}</dl>`; }
+function wdSave(f) { const u = me(), D = wdD(u); const g = id => { const e = f.querySelector('#' + id); return e ? e.value : undefined; };
+  D.amt = g('w_amt'); const r = f.querySelector('input[name=wiban]:checked'); D.sel = r ? r.value : '_new';
+  if (g('w_bank') !== undefined) D.nb = g('w_bank'); if (g('w_name') !== undefined) D.nn = g('w_name'); if (g('w_iban') !== undefined) D.ni = g('w_iban');
+  const sv = f.querySelector('#w_save'); D.save = sv ? sv.checked : false; return D; }
+/** n. adımın denetimi: hata metni ya da '' (sunucu yine her şeyi denetler) */
+function wdCheck(f, n) { const u = me(), D = wdSave(f);
+  if (n === 1) { const a = wdNum(D.amt);
+    if (!(a > 0)) return 'Çekmek istediğiniz tutarı yazın.';
+    if (a < +S.set.minWithdraw) return 'En az ' + TL(S.set.minWithdraw) + ' çekebilirsiniz.';
+    if (a > +u.bal) return `Çekilebilir bakiyeniz ${TL(u.bal)}. Kart, mobil ödeme ve cüzdanla yüklenen bakiye ile bonuslar çekilemez, sadece alışverişte kullanılır.`;
+    if (wdBreakdown(a, true).net <= 0) return 'Tutar işlem ücreti ve kesintilerden büyük olmalı.'; }
+  if (n === 2) { if (D.sel && D.sel !== '_new') return (u.ibans || []).some(b => b.id === D.sel) ? '' : 'Bir banka hesabı seçin.';
+    if (!/^TR\d{24}$/.test(String(D.ni || '').replace(/\s/g, '').toUpperCase())) return 'IBAN TR ile başlamalı ve 26 karakter olmalı.';
+    if (!String(D.nn || '').trim()) return 'Hesap sahibinin adını yazın.';
+    if (fullName(u) && wdNorm(D.nn) !== wdNorm(fullName(u))) return `IBAN hesap sahibi üyelik bilgilerinizdeki ad soyadla (${fullName(u)}) aynı olmalı.`; }
+  return ''; }
+function wdErr(f, n, m) { const e = f.querySelector(`.wds[data-s="${n}"] .wd-err`); if (e) { e.textContent = m || ''; e.hidden = !m; } if (m) toast(m, true); }
+function wdGo(f, n) { const u = me(), D = wdD(u); D.step = n; f.dataset.step = n;
+  f.querySelectorAll('.wds').forEach(s => { s.hidden = +s.dataset.s !== n; });
+  f.querySelectorAll('.wdst li').forEach(li => { const k = +li.dataset.n; li.className = k < n ? 'done' : k === n ? 'on' : ''; if (k === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
+  if (n === 3) { const r = f.querySelector('#wdRev'); if (r) r.innerHTML = wdReview(u); }
+  const top = f.getBoundingClientRect().top; if (top < 70) window.scrollBy(0, top - 80);
+  const fc = f.querySelector(`.wds[data-s="${n}"] input:not([type=radio]):not([type=checkbox]):not([hidden]), .wds[data-s="${n}"] button[type=submit]`);
+  if (fc && n !== 1 && fc.offsetParent) try { fc.focus({ preventScroll: true }); } catch (e) { } }
+ACT['wd-next'] = (d, e) => { const f = e.target.closest('form[data-form=withdraw]'); if (!f) return; const n = +f.dataset.step || 1; const m = wdCheck(f, n); wdErr(f, n, m); if (!m) wdGo(f, Math.min(3, n + 1)); };
+ACT['wd-back'] = (d, e) => { const f = e.target.closest('form[data-form=withdraw]'); if (!f) return; wdSave(f); wdGo(f, Math.max(1, (+f.dataset.step || 1) - 1)); };
+ACT['wd-all'] = () => { const u = me(), i = $('#w_amt'); if (!u || !i) return; i.value = String(r2(+u.bal || 0)); if (CHG.wdcalc) CHG.wdcalc(i); };
+/* Enter 1. / 2. adımda "Devam" gibi davranır; 3. adımda talebi gönderir (asıl FORM.withdraw: demo ya da canlı) */
+{ const f0 = FORM.withdraw; if (f0) FORM.withdraw = function (f) { const n = +f.dataset.step || 3;
+    if (f.querySelector('.wds') && n < 3) { const m = wdCheck(f, n); wdErr(f, n, m); if (!m) wdGo(f, n + 1); return; }
+    const u = me(); if (u && f.querySelector('.wds')) { wdSave(f); const D = wdD(u); ui.wdD = { u: u.id, step: 1, amt: '', sel: D.sel === '_new' ? null : D.sel }; }
+    return f0.apply(this, arguments); }; }
+
+/* çekim taleplerim: durum zaman çizelgesi (Talep alındı → İnceleniyor → Gönderildi / Reddedildi) */
+function wdTimeline(w) { const s = w.status, bad = s === 'reddedildi', sent = s === 'onaylandı';
+  const L = [['Talep alındı', dtstr(w.t), 'done'], ['İnceleniyor', s === 'bekliyor' ? 'Ekibimiz bilgileri kontrol ediyor' : '', s === 'bekliyor' ? 'on' : 'done'],
+    bad ? ['Reddedildi', (w.why || 'Tutar bakiyenize iade edildi') + (w.why ? ' · tutar bakiyenize iade edildi' : ''), 'bad'] : ['Gönderildi', sent ? (w.pt ? dtstr(w.pt) + ' · ' : '') + 'banka saatlerine göre hesabınıza geçer' : 'Onaydan sonra 2–6 saat', sent ? 'done' : '']];
+  return `<ol class="wdtl">${L.map(([t, d, c]) => `<li class="${c}"><i aria-hidden="true"></i><span><b>${t}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></li>`).join('')}</ol>`; }
+/** L: çekim talepleri, pill(status): durum etiketi */
+function wdReqs(L, pill) { const net = w => w.net != null ? w.net : w.amount;
+  return `<div class="panel"><div class="panel-h"><h3>Çekim taleplerim</h3><span class="muted fs12">${L.length} talep</span></div><div class="wdreqs" id="userWdTbl">${L.map(w => `<article class="wdreq" data-wid="${esc(w.id)}"><div class="wr-h"><span><b class="mono">${TL(w.amount)}</b>${r2(net(w)) !== r2(w.amount) ? `<small class="muted">Net gönderilen <b class="mono">${TL(net(w))}</b>${[w.fee ? ' · işlem ücreti ' + TL(w.fee) : '', w.stopaj ? ' · vergi kesintisi ' + TL(w.stopaj) : ''].join('')}</small>` : ''}</span>${pill(w.status)}</div>
+    <div class="wr-m muted">${esc(w.bank || '')} · <span class="mono">${esc(maskIban(w.iban))}</span></div>${wdTimeline(w)}</article>`).join('')}</div></div>`; }
+
+/* ================= Yönetim › Para çekme › Talepler: liste → incele → adım adım ================= */
+const UI9_CP = (w, k, v, l, big) => `<button type="button" class="cpy${big ? ' big' : ''}${ui.cpd && ui.cpd[w.id + ':' + k] ? ' done' : ''}" data-act="copy" data-ck="${esc(w.id)}:${k}" data-v="${esc(v)}">${l}</button>`;
+const wdNet = w => w.net != null ? w.net : w.amount;
+const wdPill = s => `<span class="pill p-${s === 'bekliyor' ? 'bekliyor' : s === 'onaylandı' ? 'onay' : 'iade'}">${s === 'bekliyor' ? 'Bekliyor' : s === 'onaylandı' ? 'Gönderildi' : 'Reddedildi'}</span>`;
+const wdMism = (w, U) => !!(fullName(U) && wdNorm(w.name) !== wdNorm(fullName(U)));
+function admWdTalepler(P_) { const F = P_.f || 'bekliyor'; const wg = w => w.status === 'bekliyor' ? 'bekliyor' : w.status === 'onaylandı' ? 'onaylandı' : 'reddedildi';
+  const sel = P_.id ? S.wd.find(w => w.id === P_.id) : null; if (sel) return admWdDetail(sel, F);
+  const WL = S.wd.filter(w => F === 'tumu' || wg(w) === F).sort((a, b) => F === 'bekliyor' ? a.t - b.t : b.t - a.t); const pend = S.wd.filter(w => w.status === 'bekliyor');
+  const today = S.wd.filter(w => w.status === 'onaylandı' && dkey(w.pt || w.t) === dkey(now()));
+  return `<div class="panel">${aSum([['Bekleyen talep', pend.length], ['Gönderilecek toplam', TL(r2(pend.reduce((s, w) => s + wdNet(w), 0))), 1], ['En eski talep', pend.length ? ageTxt(now() - Math.min(...pend.map(w => w.t))) : '—'], ['Bugün gönderilen', TL(r2(today.reduce((s, w) => s + wdNet(w), 0))) + ` (${today.length})`]])}
+    <div class="afbar"><div class="afq">${ADM_ICO.q}<input class="inp mono" id="egp_q" type="search" placeholder="Belge no (YGP…), ETTN, isim veya IBAN" value="${esc(ui.egpQ || '')}" aria-label="Belge no, ETTN, isim veya IBAN ara" autocomplete="off">${ui.egpQ ? `<button type="button" class="afq-x" data-act="egp-q-clear" aria-label="Aramayı temizle">${ADM_ICO.x}</button>` : ''}</div>
+      ${aChips('wdf', F, [['bekliyor', 'Bekleyen'], ['onaylandı', 'Onaylanan'], ['reddedildi', 'Reddedilen'], ['tumu', 'Tümü']].map(([k, l]) => [k, l, S.wd.filter(w => k === 'tumu' || wg(w) === k).length]))}<div class="afbar-r"><span id="egp_cnt" class="muted fs12">${WL.length} talep</span></div></div>
+    <div class="note note-info wd-how">Bir talebi açmak için <b>İncele</b>'ye basın: önce bilgileri kontrol edin, sonra parayı bankadan gönderin, en son sonucu kaydedin.</div>
+    <div class="tbl-w"><table class="tbl wdtbl wdlist mcards"><thead><tr><th>Tarih</th><th>Üye</th><th>Banka / hesap sahibi</th><th class="num">Gönderilecek net</th><th>Durum</th><th><span class="vh">İşlem</span></th></tr></thead><tbody>${WL.map(w => {
+      const U = user(w.u) || {}; const g = w.egp || {};
+      const hay = sqNorm([g.no, g.ettn, w.id, w.name, U.name, fullName(U), w.iban, w.bank, U.tc && U.tc.mask].filter(Boolean).join(' '));
+      const hide = !ui.egpQ || hay.includes(sqNorm(ui.egpQ)) ? '' : 'hidden';
+      return `<tr data-hay="${esc(hay)}" ${hide} data-wid="${esc(w.id)}" class="${w.status === 'bekliyor' ? 'pend' : ''}"><td><span class="nowrap">${dtstr(w.t)}</span>${w.status === 'bekliyor' ? `<div class="muted fs12">${ageTxt(now() - w.t)} önce</div>` : ''}</td><td><b>${esc(U.name || '—')}</b><div class="muted fs12">${esc(fullName(U))}</div></td>
+        <td>${esc(w.bank || '—')}<div class="muted fs12">${esc(w.name || '')}${wdMism(w, U) ? ' <span class="pill p-itiraz mm">İsim uyuşmuyor</span>' : ''}</div></td><td class="num"><b>${TL(wdNet(w))}</b></td>
+        <td>${wdPill(w.status)}${w.egp ? `<div class="egp-badge">${esc(w.egp.no)}</div>` : ''}</td><td class="wl-a"><button type="button" class="btn btn-sm${w.status === 'bekliyor' ? ' btn-primary' : ''}" data-act="wd-open" data-id="${esc(w.id)}">${w.status === 'bekliyor' ? 'İncele' : 'Aç'}</button></td></tr>`; }).join('')}</tbody></table>${WL.length ? '' : emptyBox(F === 'bekliyor' ? 'Bekleyen çekim talebi yok' : 'Bu filtrede talep yok', '')}<div id="egp_empty" class="empty" hidden>Aramanıza uygun e-Gider Pusulası veya çekim talebi bulunamadı.</div></div></div>`; }
+function admWdDetail(w, F) { const U = user(w.u) || {}; const net = wdNet(w), mism = wdMism(w, U), desc = egpDescFor(w), ibRaw = String(w.iban || '').replace(/\s/g, '');
+  const own = w.u === S.cur && !(me() || {}).admin, pend = w.status === 'bekliyor', err = ui.wdErr && ui.wdErr.id === w.id ? ui.wdErr.m : '';
+  const kv = (k, v, c) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
+  const tc = tcOk(U) ? `<span class="chip ok">Kimlik doğrulandı</span>${U.tc && U.tc.mask ? ` <span class="mono muted fs12">${esc(U.tc.mask)}</span>` : ''}` : '<span class="chip warn">Kimlik doğrulanmadı</span>';
+  const step = (n, t, body, c) => `<li class="wda-s${c ? ' ' + c : ''}"><h4><i>${n}</i>${t}</h4>${body}</li>`;
+  const s1 = `<dl class="wd-kv wda-kv">${kv('Üye', `<b>${esc(U.name || '—')}</b>${U.tel ? ` <span class="muted fs12">${esc(U.tel)}</span>` : ''}`)}${kv('Kimlikteki ad soyad', `${esc(fullName(U) || '—')} ${tc}`)}${kv('IBAN hesap sahibi', `${esc(w.name || '—')} ${mism ? '<span class="pill p-itiraz mm">İsim uyuşmuyor</span>' : fullName(U) ? '<span class="chip ok">Ad eşleşiyor</span>' : ''}`)}${kv('Banka', esc(w.bank || '—'))}${kv('IBAN', `<span class="mono">${esc(fmtIban(w.iban))}</span>`)}${kv('Çekilen tutar', `<span class="mono">${TL(w.amount)}</span>`)}${kv('İşlem ücreti', `<span class="mono">${w.fee ? '− ' + TL(w.fee) : 'Yok'}</span>`)}${w.stopaj ? kv(`Stopaj (%${w.stopajPct || ''})`, `<span class="mono">− ${TL(w.stopaj)}</span>`) : ''}${kv('Gönderilecek net', `<b class="mono">${TL(net)}</b>`, 'tot')}</dl>
+    ${mism ? '<div class="note note-bad">Hesap sahibi adı üyenin kimliğindeki adla aynı değil. Göndermeden önce üyeyle görüşün ya da talebi reddedin.</div>' : ''}${tcOk(U) ? '' : '<div class="note note-warn">Üyenin kimliği doğrulanmamış. Kimlik doğrulanmadan para göndermeyin.</div>'}`;
+  const s2 = `<p class="muted wda-p">Banka uygulamanızda havale / EFT ekranını açın. Aşağıdaki bilgileri sırayla kopyalayıp yapıştırın.</p>
+    <div class="wda-cp">${UI9_CP(w, 'ad', w.name, 'Alıcı adı')}${UI9_CP(w, 'iban', ibRaw, 'IBAN')}${UI9_CP(w, 'net', net.toFixed(2).replace('.', ','), 'Tutar ' + TL(net))}</div>
+    <div class="wda-desc"><span class="lbl">Açıklama (mal / hizmet)</span><div class="wdesc wddesc">${esc(desc)}</div>${UI9_CP(w, 'desc', desc, 'Açıklamayı Kopyala', 1)}</div>`;
+  let s3;
+  if (pend && own) s3 = '<div class="note note-warn"><b>Bu talep size ait.</b> Kendi çekim talebinizi onaylayamaz ya da reddedemezsiniz; başka bir yetkili ya da yönetici sonuçlandırmalı.</div>';
+  else if (pend) s3 = `<div class="wda-act"><button type="button" class="btn btn-ok" data-act="wd-ok" data-id="${esc(w.id)}">Gönderildi & Pusula Kes</button><button type="button" class="btn" data-act="egp-modal" data-id="${esc(w.id)}">Önizle / Düzenle</button><button type="button" class="btn btn-bad" data-act="wd-no" data-id="${esc(w.id)}">Reddet</button></div><p class="muted wda-p">“Gönderildi”yi yalnız para bankadan gerçekten gönderildikten sonra işaretleyin. Reddederseniz tutar üyenin bakiyesine iade edilir ve gerekçe üyeye bildirilir.</p>`;
+  else if (w.status === 'onaylandı') s3 = `<div class="note note-ok"><b>Gönderildi</b>${w.pt ? ' · ' + dtstr(w.pt) : ''}.${w.egp ? ` Belge: <span class="egp-badge">${esc(w.egp.no)}</span>` : ''}</div><div class="wda-act">${w.egp ? `<button type="button" class="btn" data-act="egp-view" data-id="${esc(w.id)}">Belgeyi gör</button><button type="button" class="btn" data-act="egp-modal" data-id="${esc(w.id)}">Düzenle</button>` : !w.taxpayer ? `<button type="button" class="btn btn-primary" data-act="egp-modal" data-id="${esc(w.id)}">e-Gider Pusulası Kes</button>` : ''}</div>`;
+  else s3 = `<div class="note note-bad"><b>Reddedildi.</b> ${esc(w.why || w.note || '')} Tutar üyenin bakiyesine iade edildi.</div>`;
+  if (err) s3 = `<div class="note note-bad" role="alert">${esc(err)}</div>` + s3;
+  return `<div class="panel wdadm" data-wid="${esc(w.id)}"><div class="wda-h"><button type="button" class="btn btn-sm" data-act="wd-close">‹ Tüm talepler</button><span class="wda-id">Talep <span class="mono">#${esc(w.id)}</span> · ${dtstr(w.t)}${pend ? ` · ${ageTxt(now() - w.t)} önce` : ''}</span>${wdPill(w.status)}</div>
+    <div class="wda-sum"><div><small>Üye</small><b>${esc(U.name || '—')}</b><span class="muted">${esc(fullName(U))}</span></div><div><small>Banka</small><b>${esc(w.bank || '—')}</b><span class="mono muted">${esc(maskIban(w.iban))}</span></div><div class="acc"><small>Gönderilecek net</small><b class="mono">${TL(net)}</b></div></div>
+    <ol class="wda-steps">${step(1, 'Bilgileri kontrol et', s1, mism || !tcOk(U) ? 'warn' : '')}${step(2, 'Parayı bankadan gönderin', s2)}${step(3, 'Sonucu kaydedin', s3, pend ? 'cur' : 'done')}</ol></div>`; }
+ACT['wd-open'] = d => { ui.wdErr = null; admSet({ id: d.id }); window.scrollTo(0, 0); };
+ACT['wd-close'] = () => { ui.wdErr = null; admSet({ id: null }); };
+/* canlı: kendi talebini onaylama / reddetme (403 self_action) adımın içinde açıkça gösterilir */
+if (UI9_PROD && typeof p2A === 'function') {
+  p2A('wd-ok', async (d) => { ui.wdErr = null;
+    try { await call('POST', 'admin/withdrawals/' + encodeURIComponent(d.id) + '/approve', {}, { quiet: true }); }
+    catch (e) { closeConfirm(false); ui.wdErr = { id: d.id, m: apiErr(e) }; if (!(e && e.code === 'self_action')) toast(apiErr(e), true); render(); return; }
+    if (typeof p3Drop === 'function') p3Drop(); closeConfirm(false); render(); });
+}
+
+/* ================= alt bilgi parçaları ================= */
+const SOC = { facebook: ['Facebook', '<path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H7v3.5h2V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/>'],
+  instagram: ['Instagram', '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17.2 6.8h.01"/>'],
+  x: ['X', '<path d="M4.5 4h4L19.5 20h-4z"/><path d="M19 4l-6.2 7M11.2 13L5 20"/>'],
+  tiktok: ['TikTok', '<path d="M14 3.5v11a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 3.5c.4 2.6 2.4 4.6 5 4.8"/>'],
+  youtube: ['YouTube', '<rect x="2.8" y="5.5" width="18.4" height="13" rx="4"/><path d="M10.2 9.4v5.2l4.4-2.6z"/>'],
+  discord: ['Discord', '<path d="M8.6 7.6a13 13 0 0 1 6.8 0"/><path d="M7.3 16.6a13 13 0 0 0 9.4 0"/><path d="M9 6.8L7.8 5.2C6.2 5.5 4.8 6.1 3.8 7 2.4 10 2 13.3 2.4 16.6c1.3 1 2.8 1.7 4.3 2l1-1.6"/><path d="M15 6.8l1.2-1.6c1.6.3 3 .9 4 1.8 1.4 3 1.8 6.3 1.4 9.6-1.3 1-2.8 1.7-4.3 2l-1-1.6"/><circle cx="9.2" cy="12.4" r="1.1"/><circle cx="14.8" cy="12.4" r="1.1"/>'] };
+const socLinks = () => { const s = S.set.social || {}; return Object.keys(SOC).filter(k => typeof s[k] === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(s[k])).map(k => [k, s[k]]); };
+const socHtml = () => { const L = socLinks(); return L.length ? `<ul class="ft-soc" aria-label="Sosyal medya">${L.map(([k, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener me" aria-label="${SOC[k][0]}" title="${SOC[k][0]}">${UI9_SV(SOC[k][1])}</a></li>`).join('')}</ul>` : ''; };
+/* ödeme logoları: marka dosyası kullanılmaz; sade, tek renk yazı / şekil çizimleri */
+const PAYLOGO = '<ul class="ft-pay" aria-label="Ödeme yöntemleri">'
+  + '<li title="Visa"><svg viewBox="0 0 48 20" role="img" aria-label="Visa"><text x="24" y="15" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" font-style="italic" letter-spacing=".5" fill="#1a1f71">VISA</text></svg></li>'
+  + '<li title="Mastercard"><svg viewBox="0 0 48 20" role="img" aria-label="Mastercard"><circle cx="19.5" cy="10" r="7" fill="#eb001b"/><circle cx="28.5" cy="10" r="7" fill="#f79e1b" fill-opacity=".9"/></svg></li>'
+  + '<li title="Troy"><svg viewBox="0 0 48 20" role="img" aria-label="Troy"><text x="24" y="14.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13.5" font-weight="700" fill="#14303f">troy</text></svg></li>'
+  + '<li title="PayTR"><svg viewBox="0 0 48 20" role="img" aria-label="PayTR"><text x="24" y="14.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="800" fill="#16325c">PayTR</text></svg></li></ul>';
+/** şirket künyesi: yalnız dolu alanlar (şirket kurulana kadar boş → hiç görünmez) */
+function ftCompany() { const c = S.set.company || {}; const v = k => typeof c[k] === 'string' && c[k].trim() ? esc(c[k].trim()) : '';
+  const L = [v('unvan') && `<b>${v('unvan')}</b>`, v('adres'), (v('vd') || v('vkn')) && [v('vd') && 'Vergi dairesi: ' + v('vd'), v('vkn') && 'VKN: <span class="mono">' + v('vkn') + '</span>'].filter(Boolean).join(' · '),
+    v('mersis') && 'MERSİS: <span class="mono">' + v('mersis') + '</span>', v('tel') && 'Tel: ' + v('tel'), v('email') && 'E-posta: ' + v('email'), v('kep') && 'KEP: ' + v('kep')].filter(Boolean);
+  return L.length ? `<address class="ft-co">${L.map(x => `<span>${x}</span>`).join('')}</address>` : ''; }
+
+/* ================= yönetim: sosyal medya hesapları (Site ayarları › Genel) ================= */
+function socForm() { const s = S.set.social || {};
+  return `<form class="panel" data-form="social"><div class="panel-h"><h3>Sosyal medya hesapları</h3><span class="muted fs12">Sitenin alt kısmında simge olarak görünür; boş bırakılan gizlenir</span></div><div class="panel-b"><div class="socgrid">${Object.entries(SOC).map(([k, [l]]) => `<div class="fld"><label for="so_${k}">${l}</label><input class="inp mono" id="so_${k}" type="url" inputmode="url" maxlength="200" value="${esc(s[k] || '')}" placeholder="https://${k === 'x' ? 'x.com' : k === 'discord' ? 'discord.gg' : k + '.com'}/…"></div>`).join('')}</div></div>${aSave('Hesapları kaydet')}</form>`; }
+FORM.social = (f) => { const body = {}; Object.keys(SOC).forEach(k => { const e = $('#so_' + k); if (e) body[k] = e.value.trim(); });
+  if (!UI9_PROD) { const bad = Object.entries(body).find(([, v]) => v && !/^https:\/\/[^\s"'<>]+$/i.test(v)); if (bad) return toast(SOC[bad[0]][0] + ' adresi https:// ile başlamalı.', true);
+    S.set.social = Object.fromEntries(Object.entries(body).filter(([, v]) => v)); save(); toast('Sosyal medya hesapları kaydedildi.'); return render(); }
+  return apiBusy(f, (async () => { try { const j = await call('PUT', 'admin/settings/social', body, { key: formKey(f) }); delete f.dataset.ikey;
+      if (j.patch && j.patch.set && j.patch.set.social) S.set.social = Array.isArray(j.patch.set.social) ? {} : j.patch.set.social; needDrop('adm:site'); render(); }
+    catch (e) { delete f.dataset.ikey; } })()); };
+
+ACT['home-vit-all'] = () => { ui.homeVitAll = true; render(); };
 render();
 
 </script>

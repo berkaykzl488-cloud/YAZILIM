@@ -57,7 +57,8 @@ function lastAct(u){ let m=u.lastSeen||0; S.tx.forEach(t=>{ if(t.u===u.id&&t.t>m
 function refundPart(u,o,amt){ if(amt<=0) return; const p=o.paid||{nw:0,w:o.total}; const nw=Math.min(amt,p.nw||0); u.bonus=r2((u.bonus||0)+nw); u.bal=r2((u.bal||0)+amt-nw); p.nw=r2((p.nw||0)-nw); p.w=r2((p.w||0)-(amt-nw)); o.paid=p; }
 const maintOn = () => !!(S.set.maint&&S.set.maint.on&&(!S.set.maint.until||S.set.maint.until>now()));
 /* ================== v8: reklam rezervasyonu, 2 adımlı doğrulama, borsa çağrı ================== */
-const AD_SIZE={yan:{w:160,h:600,r:'4:15'},slider:{w:1200,h:400,r:'3:1'},banner:{w:300,h:250,r:'6:5'},altbanner:{w:300,h:600,r:'1:2'},popup:{w:600,h:600,r:'1:1'},premium:null,text:null};
+/* reklam görsel ölçüleri (0.9): her alan her ekranda aynı oranda gösterilir; görsel kutuya kırpılarak sığar, asla esnemez. m: telefonda nasıl görünür */
+const AD_SIZE={yan:{w:160,h:600,r:'4:15',m:'Telefonda gösterilmez (yalnız geniş ekran, 1600 px ve üstü)'},slider:{w:1200,h:400,r:'3:1',m:'Telefonda görsel üstte aynı oranda (yaklaşık 360 × 120), yazılar altında'},banner:{w:300,h:250,r:'6:5',m:'Telefonda 300 × 250 aynen, ilanların arasında kaydırmalı şerit'},altbanner:{w:300,h:600,r:'1:2',m:'Telefonda gösterilmez (yalnız bilgisayar ve tablet)'},popup:{w:600,h:600,r:'1:1',m:'Telefonda ekran genişliğine sığan kare'},premium:null,text:null};
 const adSt = a => a.status||'onayli';
 const dayStart = t => { const d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
 function adBooked(type,ds){ const de=ds+D; return S.ads.filter(a=>a.type===type&&adSt(a)!=='red'&&a.active!==false&&(a.start||0)<de&&a.until>ds).length; }
