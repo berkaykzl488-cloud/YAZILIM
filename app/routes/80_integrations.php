@@ -48,10 +48,11 @@ return function (Router $r) {
         }
         $out['etbis'] = Settings::get('etbis', $db);
         $mail = Settings::get('mail', $db);
+        $wa = Settings::get('wa', $db);
         $sms = Settings::get('sms', $db);
         $out['mail'] = ['on' => !empty($mail['on']), 'provider' => (string)$mail['provider'], 'canEdit' => Perm::has($u, 'sms')];
-        // telefon kanalı (iç ad sms) = WhatsApp Business Cloud API
-        $out['sms'] = ['on' => !empty($sms['on']), 'provider' => 'whatsapp', 'configured' => \YP\Sms\WhatsApp::configured($sms), 'canEdit' => Perm::has($u, 'sms')];
+        $out['wa'] = ['on' => !empty($wa['on']), 'provider' => 'whatsapp', 'configured' => \YP\Sms\WhatsApp::configured($wa), 'canEdit' => Perm::has($u, 'sms')];
+        $out['sms'] = ['on' => !empty($sms['on']), 'provider' => 'netgsm', 'configured' => \YP\Sms\NetGsm::configured($sms), 'canEdit' => Perm::has($u, 'sms')];
         $out['paytr'] = ['configured' => Paytr::configured(), 'testMode' => (bool)Paytr::testMode()];
         return $out;
     };

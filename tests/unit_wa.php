@@ -22,7 +22,7 @@ use YP\Sms\WhatsApp;
 
 function waCfg(array $x = [])
 {
-    return array_merge(Settings::defaults()['sms'], ['on' => true, 'wa_phone_id' => '106540352242922', 'wa_token' => 'EAAGtestTOKEN1234567890'], $x);
+    return array_merge(Settings::defaults()['wa'], ['on' => true, 'wa_phone_id' => '106540352242922', 'wa_token' => 'EAAGtestTOKEN1234567890'], $x);
 }
 
 section('wa-payload', function () {
@@ -124,25 +124,27 @@ section('wa-outbox', function () {
     $db = freshDb();
     $u = mkUser($db, 'Wauye', ['tel' => '0532 999 88 77']);
     $calls = [];
-    Settings::set('sms', waCfg());
+    Settings::set('wa', waCfg());
     $http = fakeHttp($calls, [[200, '{"messages":[{"id":"wamid.OTP1"}]}'], [400, '{"error":{"message":"x","code":131026}}']]);
     Sms::$factory = function ($s) use ($http) {
         return new WhatsApp($s, $http);
     };
-    ok('Notify::otp → WhatsApp kod şablonu, outbox provider=whatsapp, provider_id=wamid', Notify::otp($db, $u, 'sms', '654321')
+    ok('Notify::otp → WhatsApp kod şablonu, outbox provider=whatsapp, provider_id=wamid', Notify::otp($db, $u, 'wa', '654321')
         && $calls[0]['o']['json']['to'] === '905329998877' && $calls[0]['o']['json']['template']['components'][0]['parameters'][0]['text'] === '654321'
         && implode('|', $db->one("SELECT provider, provider_id, status FROM {outbox} WHERE ev='tfa'")) === 'whatsapp|wamid.OTP1|sent');
-    Notify::otp($db, $u, 'sms', '111222');
+    Notify::otp($db, $u, 'wa', '111222');
     ok('teslim edilemez (131026) → hemen failed, Türkçe hata kayıtta', $db->val("SELECT status FROM {outbox} WHERE ev='tfa' ORDER BY id DESC LIMIT 1") === 'failed'
         && strpos($db->val("SELECT last_error FROM {outbox} WHERE ev='tfa' ORDER BY id DESC LIMIT 1"), 'WhatsApp kullanmıyor') !== false);
     // bildirim şablonu kapalı: telefon iletisi kuyruğa hiç girmez, e-posta gider
     Settings::set('mail', array_merge(Settings::get('mail'), ['on' => true]));
+    Notify::send($db, $u['id'], 'Paranız gönderildi.', '#hesabim', 'withdraw', ['tutar' => '95,00 TL']);
+    ok('bildirim şablonu yok → WhatsApp kuyruğa girmez, e-posta girer', (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw' AND channel='wa'") === 0
+        && (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw' AND channel='mail'") === 1);
+    Settings::set('wa', waCfg(['wa_note_on' => true]));
+    Notify::send($db, $u['id'], 'Paranız gönderildi.', '#hesabim', 'withdraw', ['tutar' => '95,00 TL']);
+    ok('bildirim şablonu açık → WhatsApp kuyrukta (kanal wa)', (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw' AND channel='wa'") === 1);
     Notify::send($db, $u['id'], 'Çekim talebiniz alındı.', '#hesabim', 'withdraw_req', ['tutar' => '95,00 TL']);
-    ok('bildirim şablonu yok → WhatsApp kuyruğa girmez, e-posta girer', (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw_req' AND channel='sms'") === 0
-        && (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw_req' AND channel='mail'") === 1);
-    Settings::set('sms', waCfg(['wa_note_on' => true]));
-    Notify::send($db, $u['id'], 'Çekim talebiniz alındı.', '#hesabim', 'withdraw_req', ['tutar' => '95,00 TL']);
-    ok('bildirim şablonu açık → WhatsApp kuyrukta', (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw_req' AND channel='sms'") === 1);
+    ok('0.9: çekim talebi alındı (sipariş / sonuç değil) → yalnız site bildirimi', (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw_req'") === 0);
     ok('canSend: otp kanal açıkken; not yalnız wa_note_on; kampanya yalnız pazarlama şablonuyla', Sms::canSend(waCfg(), 'tfa') && !Sms::canSend(waCfg(), 'withdraw')
         && Sms::canSend(waCfg(['wa_note_on' => true]), 'withdraw') && !Sms::canSend(waCfg(['wa_note_on' => true]), 'winback') && Sms::canSend(waCfg(['wa_mkt_tpl' => 'k']), 'winback')
         && !Sms::canSend(waCfg(['on' => false]), 'tfa'));
@@ -156,8 +158,8 @@ section('wa-settings', function () {
     Auth::$user = $admin;
     $r = Router::loadDir();
     $put = function (array $body) use ($r, $db) {
-        list($route) = $r->match('PUT', 'admin/settings/sms');
-        return call_user_func($route['fn'], new Req('PUT', 'admin/settings/sms', [], json_encode($body)), $db);
+        list($route) = $r->match('PUT', 'admin/settings/wa');
+        return call_user_func($route['fn'], new Req('PUT', 'admin/settings/wa', [], json_encode($body)), $db);
     };
     $get = function () use ($r, $db) {
         list($route) = $r->match('GET', 'admin/settings/mail');
@@ -165,17 +167,17 @@ section('wa-settings', function () {
     };
     $TOKEN = 'EAAGm0PX4ZCpsBAKZCtestSYSTEMUSERtoken9876';
     $res = $put(['on' => true, 'wa_phone_id' => '106540352242922', 'wa_waba_id' => '102290129340398', 'wa_token' => $TOKEN, 'wa_otp_tpl' => ' Yangpazar_Kod ', 'wa_otp_lang' => 'tr', 'hourly' => 30]);
-    ok('kaydet: anahtar maskeli döner, şablon adı küçük harf', $res['data']['sms']['wa_token'] === '••••••76' && $res['data']['sms']['wa_otp_tpl'] === 'yangpazar_kod' && $res['msg'] === 'WhatsApp ayarları kaydedildi.');
+    ok('kaydet: anahtar maskeli döner, şablon adı küçük harf', $res['data']['wa']['wa_token'] === '••••••76' && $res['data']['wa']['wa_otp_tpl'] === 'yangpazar_kod' && $res['msg'] === 'WhatsApp ayarları kaydedildi.');
     $put(['wa_token' => '••••••76', 'hourly' => 40]);
     Settings::clearCache();
-    ok('maskeli değer gönderilince anahtar korunur', Settings::get('sms', $db)['wa_token'] === $TOKEN && (int)Settings::get('sms', $db)['hourly'] === 40);
+    ok('maskeli değer gönderilince anahtar korunur', Settings::get('wa', $db)['wa_token'] === $TOKEN && (int)Settings::get('wa', $db)['hourly'] === 40);
     $put(['wa_token' => '', 'wa_note_on' => true]);
     Settings::clearCache();
-    ok('boş gönderilince anahtar korunur', Settings::get('sms', $db)['wa_token'] === $TOKEN && Settings::get('sms', $db)['wa_note_on'] === true);
-    ok('veritabanında anahtar düz metin değil (şifreli)', strpos((string)$db->val("SELECT v FROM {settings} WHERE k='sms'"), 'SYSTEMUSER') === false);
+    ok('boş gönderilince anahtar korunur', Settings::get('wa', $db)['wa_token'] === $TOKEN && Settings::get('wa', $db)['wa_note_on'] === true);
+    ok('veritabanında anahtar düz metin değil (şifreli)', strpos((string)$db->val("SELECT v FROM {settings} WHERE k='wa'"), 'SYSTEMUSER') === false);
     $g = $get();
-    ok('GET: anahtar maskeli, sağlayıcı listesi yalnız WhatsApp', $g['data']['sms']['wa_token'] === '••••••76' && $g['data']['providers']['sms'] === ['whatsapp' => 'WhatsApp Business (Meta Cloud API)']
-        && strpos(json_encode($g), 'SYSTEMUSER') === false && strpos(json_encode($g), 'netgsm') === false);
+    ok('GET: anahtar maskeli, sağlayıcılar WhatsApp + NetGSM', $g['data']['wa']['wa_token'] === '••••••76' && array_keys($g['data']['providers']['phone']) === ['whatsapp', 'netgsm']
+        && strpos(json_encode($g), 'SYSTEMUSER') === false);
     $e = throws(function () use ($put) {
         $put(['wa_otp_tpl' => 'Yangpazar Kod!']);
     });
@@ -187,8 +189,8 @@ section('wa-settings', function () {
     $db2 = freshDb();
     Auth::$user = mkUser($db2, 'Yonetici2', ['role' => 'admin']);
     $e = throws(function () use ($r, $db2) {
-        list($route) = $r->match('PUT', 'admin/settings/sms');
-        call_user_func($route['fn'], new Req('PUT', 'admin/settings/sms', [], json_encode(['on' => true, 'wa_phone_id' => '106540352242922'])), $db2);
+        list($route) = $r->match('PUT', 'admin/settings/wa');
+        call_user_func($route['fn'], new Req('PUT', 'admin/settings/wa', [], json_encode(['on' => true, 'wa_phone_id' => '106540352242922'])), $db2);
     });
     ok('anahtarsız açma → 422', $e instanceof HttpError && $e->http === 422);
     Auth::$user = null;
@@ -203,11 +205,46 @@ section('wa-migrate', function () {
     $fn = require YP_APP . '/migrations/0006_whatsapp.php';
     $fn($db);
     Settings::clearCache();
-    $s = Settings::get('sms', $db);
     $raw = $db->one("SELECT v, secret FROM {settings} WHERE k='sms'");
+    $s = array_replace(Settings::defaults()['wa'], json_decode(yp_decrypt($raw['v']), true));
     $dec = json_decode(yp_decrypt($raw['v']), true);
     ok('göç 0006: NetGSM → whatsapp, kapalı, eski kullanıcı/şifre/başlık silindi', $s['provider'] === 'whatsapp' && $s['on'] === false && !isset($dec['user']) && !isset($dec['pass']) && !isset($dec['header']));
     ok('göç 0006: saatlik sınır ve olay anahtarları korundu, şifreli kaldı', (int)$s['hourly'] === 25 && $s['ev']['call'] === true && (int)$raw['secret'] === 1 && $s['wa_otp_tpl'] === 'yangpazar_kod');
     ok('göç 0006: sipariş geçmişindeki "ve SMS" ifadesi', $db->val('SELECT x FROM {order_events} WHERE order_id=1') === 'Ödeme alındı, tutar güvenli havuza aktarıldı. Satıcıya bildirim gönderildi.');
     ok('göç 0006 kayıtlı (yeni kurulumda)', (bool)$db->val("SELECT version FROM {schema_migrations} WHERE version='m:0006_whatsapp'"));
+});
+
+section('wa-migrate-09', function () {
+    // 0.9 göçü 0010: 0.6.1–0.8 "sms" = WhatsApp → "wa"; "sms" artık NetGSM (kapalı)
+    $db = freshDb();
+    $u = mkUser($db, 'Gocuye', ['tel' => '0532 111 22 33']);
+    $db->exec("UPDATE {users} SET tfa='sms' WHERE id=?", [$u['id']]);
+    Settings::set('sms', waCfg(['hourly' => 33, 'ev' => ['call' => true]]));
+    Settings::set('tpl', ['sms' => ['sold' => 'özel WhatsApp metni'], 'mail' => ['sold' => ['s' => 'S', 'b' => 'B']]]);
+    Settings::set('site', array_merge(Settings::get('site'), ['tfaTrustMin' => 0]));
+    Settings::set('egp', ['on' => true, 'seri' => 'YGP', 'company' => 'YangPazar Bilişim ve Dijital Oyun Hizmetleri Ltd. Şti.', 'vd' => 'Muğla Vergi Dairesi', 'vkn' => '9340812450', 'provider' => 'Uyumsoft e-Belge']);
+    $o1 = Outbox::queue($db, 'sms', $u['id'], '05321112233', 'tfa', '', 'kod 123456', 0);
+    $db->exec("UPDATE {outbox} SET provider='whatsapp' WHERE id=?", [$o1]);
+    $o2 = Outbox::queue($db, 'sms', $u['id'], '05321112233', 'x', '', 'eski NetGSM', 5);
+    $db->exec("UPDATE {outbox} SET provider='netgsm', status='sent' WHERE id=?", [$o2]);
+    $fn = require YP_APP . '/migrations/0010_notify_09.php';
+    $fn($db);
+    Settings::clearCache();
+    $wa = Settings::get('wa', $db);
+    ok('0010: WhatsApp ayarı settings.wa\'ya taşındı (anahtar, sınır, olaylar), şifreli', $wa['wa_token'] === waCfg()['wa_token'] && (int)$wa['hourly'] === 33 && $wa['ev']['call'] === true
+        && (int)$db->val("SELECT secret FROM {settings} WHERE k='wa'") === 1);
+    ok('0010: settings.sms artık NetGSM, kapalı', Settings::get('sms', $db)['provider'] === 'netgsm' && empty(Settings::get('sms', $db)['on']));
+    ok('0010: üye tercihi sms → wa', $db->val('SELECT tfa FROM {users} WHERE id=?', [$u['id']]) === 'wa');
+    ok('0010: WhatsApp kuyruk satırı wa, eski NetGSM satırı sms kaldı', $db->val('SELECT channel FROM {outbox} WHERE id=?', [$o1]) === 'wa' && $db->val('SELECT channel FROM {outbox} WHERE id=?', [$o2]) === 'sms');
+    $tpl = Settings::get('tpl', $db);
+    ok('0010: WhatsApp metinleri tpl.wa', $tpl['wa']['sold'] === 'özel WhatsApp metni' && !isset($tpl['sms']) && $tpl['mail']['sold']['s'] === 'S');
+    $site = Settings::get('site', $db);
+    ok('0010: tfaTrustMin=0 → her girişte kod (tfaDevice=false), 365 gün', $site['tfaDevice'] === false && (int)$site['tfaTrustDays'] === 365 && !isset($site['tfaTrustMin']));
+    $e = Settings::get('egp', $db);
+    ok('0010: örnek şirket bilgisi ve (pusula kesilmemişken) YGP serisi silindi; entegratör seçimi taşındı', $e['company'] === '' && $e['vd'] === '' && $e['vkn'] === '' && $e['seri'] === ''
+        && !isset($e['provider']) && \YP\EBelge\Connectors::cfg($db)['provider'] === 'uyumsoft');
+    $fn($db);
+    Settings::clearCache();
+    ok('0010 ikinci kez çalışsa da bozulmaz', Settings::get('wa', $db)['wa_token'] === waCfg()['wa_token'] && Settings::get('sms', $db)['provider'] === 'netgsm');
+    ok('şema: yeni kurulumda kanal enum\'ları wa içerir (SQLite CHECK)', strpos($db->sqliteTableSql('outbox'), "'mail','sms','wa'") !== false || $db->dialect === 'mysql');
 });

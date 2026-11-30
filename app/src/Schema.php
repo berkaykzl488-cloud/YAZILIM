@@ -308,7 +308,7 @@ final class Schema
             }
             return $done;
         }
-        $sql = (string)$db->val("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", [$tbl]);
+        $sql = $db->sqliteTableSql($t);
         $new = $sql;
         foreach ($enums as $col => list($spec, $c)) {
             $ddl = self::colDdl('sqlite', $col, $spec);
@@ -327,15 +327,7 @@ final class Schema
             }
         }
         if ($new !== $sql && $done) {
-            $ver = (int)$db->pdo->query('PRAGMA schema_version')->fetchColumn();
-            $db->pdo->exec('PRAGMA writable_schema=ON');
-            try {
-                $st = $db->pdo->prepare("UPDATE sqlite_master SET sql=? WHERE type='table' AND name=?");
-                $st->execute([$new, $tbl]);
-                $db->pdo->exec('PRAGMA schema_version=' . ($ver + 1));
-            } finally {
-                $db->pdo->exec('PRAGMA writable_schema=OFF');
-            }
+            $db->sqliteRewriteTableSql($t, $new);
         }
         return $done;
     }

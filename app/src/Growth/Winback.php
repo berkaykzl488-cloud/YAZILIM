@@ -100,7 +100,7 @@ final class Winback
             throw HttpError::validation(['coupon' => 'Kupon kodu 3–30 harf/rakam olmalı.']);
         }
         $mailCfg = Settings::get('mail', $db);
-        $smsCfg = Settings::get('sms', $db);
+        $smsCfg = Settings::get('wa', $db); // kampanyanın telefon kanalı WhatsApp (pazarlama şablonu); SMS kampanyası İYS gerektirir, yok
         if ($mail && empty($mailCfg['on'])) {
             throw HttpError::validation(['mail' => 'E-posta gönderimi kapalı (Yönetim › E-posta & WhatsApp).']);
         }
@@ -149,7 +149,7 @@ final class Winback
                 if ((int)$u['os']) {
                     $skip++;
                 } elseif ($u['tel'] !== '') {
-                    Outbox::queue($db, 'sms', $uid, $u['tel'], 'winback', '', $sn . ': ' . $msg, self::PRIO);
+                    Outbox::queue($db, 'wa', $uid, $u['tel'], 'winback', '', $sn . ': ' . $msg, self::PRIO);
                     $sq++;
                 }
             }

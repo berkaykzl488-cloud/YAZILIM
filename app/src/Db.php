@@ -445,6 +445,33 @@ final class Db
         return array_map('strtolower', array_column($this->pdo->query('PRAGMA table_info(`' . $t . '`)')->fetchAll(PDO::FETCH_ASSOC), 'name'));
     }
 
+    /** Yalnız SQLite: tablonun CREATE TABLE metni (Schema::widenEnums) */
+    public function sqliteTableSql($name)
+    {
+        $t = $this->prefix . $name;
+        self::checkIdent($t);
+        return (string)$this->val("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", [$t]);
+    }
+
+    /**
+     * Yalnız SQLite: tablo tanımını yerinde değiştirir (yalnız CHECK kısıtını GENİŞLETMEK için: enum'a yeni değer). Veri yeniden
+     * yazılmaz; şema sürümü artırılır, bağlantı yeni tanımı okur.
+     */
+    public function sqliteRewriteTableSql($name, $sql)
+    {
+        $t = $this->prefix . $name;
+        self::checkIdent($t);
+        $ver = (int)$this->pdo->query('PRAGMA schema_version')->fetchColumn();
+        $this->pdo->exec('PRAGMA writable_schema=ON');
+        try {
+            $st = $this->pdo->prepare("UPDATE sqlite_master SET sql=? WHERE type='table' AND name=?");
+            $st->execute([(string)$sql, $t]);
+            $this->pdo->exec('PRAGMA schema_version=' . ($ver + 1));
+        } finally {
+            $this->pdo->exec('PRAGMA writable_schema=OFF');
+        }
+    }
+
     public function indexes($name)
     {
         $t = $this->prefix . $name;

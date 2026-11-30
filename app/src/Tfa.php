@@ -4,15 +4,19 @@ namespace YP;
 if (!defined('YP_APP')) { http_response_code(404); exit; }
 
 use YP\Http\HttpError;
-use YP\Sms\Sms;
 
 /**
  * 2 adımlı doğrulama (isteğe bağlı; her kullanıcı kendisi açar — sahibin kararı, PLAN §9).
  * 6 haneli kod, 3 dakika geçerli, en fazla 5 hatalı deneme. Kod veritabanında HMAC(pepper) olarak tutulur.
  * Gönderim sınırı: kanal başına 60 saniyede 1, kullanıcı başına saatte 5.
- * Kod doğru girilince tarayıcıya imzalı YPT çerezi yazılır; süre (site.tfaTrustMin, varsayılan 180 dk) dolana
- * kadar aynı tarayıcıdan girişte yeniden kod gönderilmez (WhatsApp / e-posta tasarrufu).
- * Kanallar: 'mail' (e-posta) ve 'sms' (iç ad; kod WhatsApp kimlik doğrulama şablonuyla gider).
+ * Kanallar (0.9): 'mail' (e-posta), 'wa' (WhatsApp kimlik doğrulama şablonu), 'sms' (NetGSM).
+ *
+ * 0.9 cihaz kuralı (docs/ISTEKLER-0.9.md §B): kod yalnız YENİ / tanınmayan cihazda istenir. Kod bir kez doğru girilince tarayıcıya
+ * YPT çerezi yazılır ve trusted_devices tablosuna bir kayıt düşer; cihaz site.tfaTrustDays gün (her girişte uzar) güvenilir kalır,
+ * çıkış yapılsa da silinmez. Geçersiz olur: şifre değişince, "tüm cihazlardan çık"ta (session_ver), üye cihazı listeden kaldırınca,
+ * yönetim sıfırlayınca. Çerez = kullanıcı.cihaz_anahtarı.bitiş.imza; imza HMAC(pepper) ile kullanıcıya, cihaz anahtarına,
+ * session_ver'e ve şifre özetine bağlıdır; sunucuda yalnız cihaz anahtarının özeti saklanır (kayıt silinince çerez işe yaramaz).
+ * site.tfaDevice=false: 2 adımlı doğrulamayı açan üyeye her girişte kod sorulur.
  */
 final class Tfa
 {
@@ -20,6 +24,7 @@ final class Tfa
     const MAX_TRIES = 5;
     const RESEND_SEC = 60;
     const HOURLY = 5;
+    const CHANNELS = ['mail', 'wa', 'sms'];
 
     public static function hashCode($cid, $code)
     {
@@ -28,19 +33,33 @@ final class Tfa
 
     public static function dest(array $u, $ch)
     {
-        return $ch === 'sms' ? Text::maskTel($u['tel']) : Text::maskMail($u['email']);
+        return $ch === 'mail' ? Text::maskMail($u['email']) : Text::maskTel($u['tel']);
     }
 
-    /** Kanal kullanılabilir mi? (adres var + WhatsApp açık ve kod şablonu ayarlı) */
+    /** Kanal kullanılabilir mi? (e-posta: adres var; WhatsApp / SMS: numara var + kanal açık ve kod gönderebilir) */
     public static function channelOk(Db $db, array $u, $ch)
     {
         if ($ch === 'mail') {
             return (string)$u['email'] !== '';
         }
-        if ($ch === 'sms') {
-            return (string)$u['tel'] !== '' && Sms::canSend(Settings::get('sms', $db), 'tfa');
+        if ($ch === 'wa' || $ch === 'sms') {
+            return (string)$u['tel'] !== '' && Channels::ready($db, $ch, 'tfa');
         }
         return false;
+    }
+
+    /** "Diğer kanaldan gönder" için sıradaki kullanılabilir kanal (yoksa null) */
+    private static function nextCh(Db $db, array $u, $ch)
+    {
+        $i = array_search($ch, self::CHANNELS, true);
+        $n = count(self::CHANNELS);
+        for ($k = 1; $k < $n; $k++) {
+            $c = self::CHANNELS[((int)$i + $k) % $n];
+            if (self::channelOk($db, $u, $c)) {
+                return $c;
+            }
+        }
+        return null;
     }
 
     private static function limit($uid, $ch)
@@ -53,12 +72,12 @@ final class Tfa
 
     private static function info(array $row, array $u, ?Db $db = null)
     {
-        $other = $row['channel'] === 'sms' ? 'mail' : 'sms';
         $wait = max(0, self::RESEND_SEC - (int)floor((yp_now_ms() - (int)$row['sent_at']) / 1000));
+        $next = $row['purpose'] !== 'enable' ? self::nextCh($db ?: Db::main(), $u, $row['channel']) : null;
         return ['id' => (int)$row['id'], 'ch' => $row['channel'], 'dest' => self::dest($u, $row['channel']),
                 'wait' => $wait, 'exp' => (int)$row['expires_at'], 'purpose' => $row['purpose'],
-                // diğer kanala geçiş düğmesi: yalnız o kanal da kullanılabiliyorsa (WhatsApp kapalıyken gösterilmez)
-                'alt' => $row['purpose'] !== 'enable' && (string)$u['tel'] !== '' && (string)$u['email'] !== '' && self::channelOk($db ?: Db::main(), $u, $other)];
+                // diğer kanala geçiş düğmesi: yalnız başka bir kanal da kullanılabiliyorsa
+                'alt' => $next !== null, 'altCh' => $next];
     }
 
     private static function newCode()
@@ -69,15 +88,23 @@ final class Tfa
     /** Yeni doğrulama başlatır ve kodu gönderir. */
     public static function start(Db $db, array $u, $purpose, $ch)
     {
-        if (!in_array($purpose, ['login', 'enable', 'disable', 'withdraw'], true) || !in_array($ch, ['mail', 'sms'], true)) {
+        if (!in_array($purpose, ['login', 'enable', 'disable', 'withdraw'], true) || !in_array($ch, self::CHANNELS, true)) {
             throw new \InvalidArgumentException('tfa');
         }
         if (!self::channelOk($db, $u, $ch)) {
-            if ($purpose === 'login' && $ch === 'sms' && self::channelOk($db, $u, 'mail')) {
-                $ch = 'mail'; // WhatsApp kapalıysa girişte e-postaya düş
-            } else {
-                throw new HttpError(422, $ch === 'sms' ? 'WhatsApp ile doğrulama şu an kullanılamıyor.' : 'Önce profilinize e-posta ekleyin.', 'tfa_channel');
+            // girişte / kapatırken üyenin kanalı kullanılamıyorsa: yönetimin seçtiği varsayılan, sonra diğer kanal; en son e-posta
+            $alt = [];
+            if ($purpose !== 'enable') {
+                foreach (array_merge(Channels::codeOrder($db, $u, 'tfa'), ['mail']) as $c) {
+                    if (self::channelOk($db, $u, $c)) {
+                        $alt[] = $c;
+                    }
+                }
             }
+            if (!$alt) {
+                throw new HttpError(422, $ch === 'mail' ? 'Önce profilinize e-posta ekleyin.' : Channels::label($ch) . ' ile doğrulama şu an kullanılamıyor.', 'tfa_channel');
+            }
+            $ch = $alt[0];
         }
         self::limit($u['id'], $ch);
         $now = yp_now_ms();
@@ -114,9 +141,9 @@ final class Tfa
             if ($row['purpose'] === 'enable') {
                 throw new HttpError(400, 'Açılan yöntem için kanal değiştirilemez.', 'tfa_switch');
             }
-            $ch = $ch === 'sms' ? 'mail' : 'sms';
-            if (!self::channelOk($db, $u, $ch)) {
-                throw new HttpError(422, $ch === 'sms' ? 'WhatsApp ile doğrulama şu an kullanılamıyor.' : 'Hesabınızda e-posta adresi yok.', 'tfa_channel');
+            $ch = self::nextCh($db, $u, $ch);
+            if ($ch === null) {
+                throw new HttpError(422, 'Başka bir doğrulama kanalı şu an kullanılamıyor.', 'tfa_channel');
             }
         }
         self::limit($u['id'], $ch);
@@ -158,55 +185,176 @@ final class Tfa
         return $row;
     }
 
-    /* ---------- güvenilir cihaz: kod bir kez girilince bu tarayıcıda X dakika tekrar sorulmaz ---------- */
+    /* ---------- güvenilir cihaz (0.9): kod bir kez girilen tarayıcı kalıcı olarak tanınır ---------- */
 
     const TRUST_COOKIE = 'YPT';
-    const TRUST_DEFAULT = 180;
-    const TRUST_MAX = 43200; // 30 gün
+    const TRUST_DAYS = 365;
+    const TRUST_MAX_DAYS = 730;
+    /** Son kullanım en çok bu sıklıkla yazılır */
+    const TOUCH_MS = 3600000;
+    /** Üye başına en çok cihaz (fazlası: en uzun süredir kullanılmayan düşer) */
+    const MAX_DEVICES = 20;
 
-    /** Yönetimden ayarlanan süre (dakika). 0 = her girişte kod iste. */
-    public static function trustMinutes(?Db $db = null)
+    /** Yönetim: "Kodu yalnız yeni cihazda iste" açık mı? */
+    public static function deviceMode(?Db $db = null)
     {
         $s = Settings::get('site', $db);
-        $m = isset($s['tfaTrustMin']) && is_numeric($s['tfaTrustMin']) ? (int)$s['tfaTrustMin'] : self::TRUST_DEFAULT;
-        return max(0, min(self::TRUST_MAX, $m));
+        return !isset($s['tfaDevice']) || !empty($s['tfaDevice']);
     }
 
-    /** İmza; şifre, 2FA kanalı ya da "tüm oturumları kapat" (session_ver) değişirse eski çerez geçersiz olur. */
-    private static function trustSig(array $u, $exp)
+    /** Cihazın hatırlanma süresi (gün; her girişte yeniden başlar) */
+    public static function trustDays(?Db $db = null)
     {
-        return hash_hmac('sha256', 'trust|' . (int)$u['id'] . '|' . (int)$exp . '|' . (string)$u['tfa'] . '|'
+        $s = Settings::get('site', $db);
+        $d = isset($s['tfaTrustDays']) && is_numeric($s['tfaTrustDays']) ? (int)$s['tfaTrustDays'] : self::TRUST_DAYS;
+        return max(1, min(self::TRUST_MAX_DAYS, $d));
+    }
+
+    private static function trustSig(array $u, $tok, $exp)
+    {
+        return hash_hmac('sha256', 'trust2|' . (int)$u['id'] . '|' . (string)$tok . '|' . (int)$exp . '|'
             . (int)$u['session_ver'] . '|' . (string)$u['pass_hash'], Store::pepper());
     }
 
-    /** Başarılı kod girişinden sonra çağrılır. */
-    public static function trust(Db $db, array $u)
+    public static function tokHash($tok)
     {
-        $min = self::trustMinutes($db);
-        if ($min <= 0 || headers_sent()) {
+        return hash_hmac('sha256', 'device|' . strtolower((string)$tok), Store::pepper());
+    }
+
+    /** Tarayıcı / işletim sistemi özeti (listede yalnız bilgi olarak gösterilir) */
+    public static function uaSummary($ua)
+    {
+        $ua = (string)$ua;
+        $b = 'Tarayıcı';
+        foreach (['Edg/' => 'Edge', 'OPR/' => 'Opera', 'SamsungBrowser' => 'Samsung Internet', 'YaBrowser' => 'Yandex', 'Firefox/' => 'Firefox',
+            'CriOS' => 'Chrome', 'Chrome/' => 'Chrome', 'Safari/' => 'Safari'] as $k => $n) {
+            if (stripos($ua, $k) !== false) {
+                $b = $n;
+                break;
+            }
+        }
+        $os = '';
+        foreach (['iPhone' => 'iPhone', 'iPad' => 'iPad', 'Android' => 'Android', 'Windows' => 'Windows', 'Mac OS X' => 'macOS', 'Macintosh' => 'macOS',
+            'CrOS' => 'ChromeOS', 'Linux' => 'Linux'] as $k => $n) {
+            if (stripos($ua, $k) !== false) {
+                $os = $n;
+                break;
+            }
+        }
+        return yp_str($b . ($os !== '' ? ' · ' . $os : ''), 120);
+    }
+
+    /** IP'nin son kısmı gizli (listede yaklaşık konum bilgisi için) */
+    public static function maskIp($ip)
+    {
+        $ip = (string)$ip;
+        if (preg_match('/^(\d+\.\d+\.\d+)\.\d+$/', $ip, $m)) {
+            return $m[1] . '.•••';
+        }
+        if (strpos($ip, ':') !== false) {
+            return implode(':', array_slice(explode(':', $ip), 0, 3)) . ':•••';
+        }
+        return $ip;
+    }
+
+    private static function parse()
+    {
+        $c = isset($_COOKIE[self::TRUST_COOKIE]) && is_string($_COOKIE[self::TRUST_COOKIE]) ? $_COOKIE[self::TRUST_COOKIE] : '';
+        return preg_match('/^(\d{1,12})\.([a-f0-9]{32})\.(\d{9,12})\.([a-f0-9]{64})$/', $c, $m) ? $m : null;
+    }
+
+    private static function cookie(array $u, $tok, $exp)
+    {
+        $val = (int)$u['id'] . '.' . $tok . '.' . (int)$exp . '.' . self::trustSig($u, $tok, $exp);
+        $_COOKIE[self::TRUST_COOKIE] = $val;
+        if (headers_sent()) {
             return;
         }
-        $exp = time() + 60 * $min;
-        $_COOKIE[self::TRUST_COOKIE] = (int)$u['id'] . '.' . $exp . '.' . self::trustSig($u, $exp);
-        setcookie(self::TRUST_COOKIE, $_COOKIE[self::TRUST_COOKIE], [
-            'expires' => $exp, 'path' => '/', 'domain' => '', 'secure' => yp_is_https(), 'httponly' => true, 'samesite' => 'Lax',
+        setcookie(self::TRUST_COOKIE, $val, [
+            'expires' => (int)$exp, 'path' => '/', 'domain' => '', 'secure' => yp_is_https(), 'httponly' => true, 'samesite' => 'Lax',
         ]);
     }
 
-    /** Bu tarayıcı, bu kullanıcı için süresi dolmamış bir doğrulama taşıyor mu? */
+    /** Başarılı kod girişinden sonra çağrılır: bu tarayıcı güvenilir cihaz olur (aynı tarayıcının eski kaydı yenilenir). */
+    public static function trust(Db $db, array $u)
+    {
+        if (!self::deviceMode($db)) {
+            return;
+        }
+        $now = yp_now_ms();
+        $exp = time() + 86400 * self::trustDays($db);
+        $m = self::parse();
+        $tok = $m && (int)$m[1] === (int)$u['id'] ? $m[2] : bin2hex(random_bytes(16));
+        $h = self::tokHash($tok);
+        $ua = self::uaSummary(isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '');
+        $ip = yp_str(yp_client_ip(), 45);
+        if (!$db->exec('UPDATE {trusted_devices} SET last_used=?, expires_at=?, ua=?, ip=? WHERE tok_hash=? AND user_id=?',
+            [$now, $exp * 1000, $ua, $ip, $h, (int)$u['id']])) {
+            $tok = bin2hex(random_bytes(16)); // kaldırılmış / başkasının cihaz anahtarı yeniden kullanılmaz
+            $db->insert('trusted_devices', ['user_id' => (int)$u['id'], 'tok_hash' => self::tokHash($tok), 'ua' => $ua, 'ip' => $ip,
+                'created_at' => $now, 'last_used' => $now, 'expires_at' => $exp * 1000]);
+            $ids = array_column($db->all('SELECT id FROM {trusted_devices} WHERE user_id=? ORDER BY last_used DESC, id DESC', [(int)$u['id']]), 'id');
+            if (count($ids) > self::MAX_DEVICES) {
+                $db->exec('DELETE FROM {trusted_devices} WHERE user_id=? AND id IN (' . implode(',', array_map('intval', array_slice($ids, self::MAX_DEVICES))) . ')', [(int)$u['id']]);
+            }
+            Audit::log($db, $u['id'], 'device_trust', 'user', $u['id'], ['ua' => $ua]);
+        }
+        self::cookie($u, $tok, $exp);
+    }
+
+    /**
+     * Bu tarayıcı bu kullanıcı için güvenilir cihaz mı? (imza geçerli + sunucuda kayıt var + süresi dolmamış)
+     * Evetse son kullanım yazılır ve süre yeniden başlar (çerez uzatılır).
+     */
     public static function trusted(Db $db, array $u)
     {
-        $c = isset($_COOKIE[self::TRUST_COOKIE]) && is_string($_COOKIE[self::TRUST_COOKIE]) ? $_COOKIE[self::TRUST_COOKIE] : '';
-        if (!preg_match('/^(\d{1,12})\.(\d{9,12})\.([a-f0-9]{64})$/', $c, $m)) {
+        if (!self::deviceMode($db)) {
             return false;
         }
-        if ((int)$m[1] !== (int)$u['id'] || (int)$m[2] < time() || self::trustMinutes($db) <= 0) {
+        $m = self::parse();
+        if (!$m || (int)$m[1] !== (int)$u['id'] || (int)$m[3] < time()) {
             return false;
         }
-        // Yönetici süreyi kısaltırsa eski uzun çerezler de kısalır
-        if ((int)$m[2] > time() + 60 * self::trustMinutes($db) + 60) {
+        if (!hash_equals(self::trustSig($u, $m[2], (int)$m[3]), $m[4])) {
             return false;
         }
-        return hash_equals(self::trustSig($u, (int)$m[2]), $m[3]);
+        $row = $db->one('SELECT * FROM {trusted_devices} WHERE tok_hash=? AND user_id=?', [self::tokHash($m[2]), (int)$u['id']]);
+        $now = yp_now_ms();
+        if (!$row || (int)$row['expires_at'] < $now) {
+            return false;
+        }
+        if ($now - (int)$row['last_used'] >= self::TOUCH_MS) {
+            $exp = time() + 86400 * self::trustDays($db);
+            $db->exec('UPDATE {trusted_devices} SET last_used=?, expires_at=?, ip=? WHERE id=?', [$now, $exp * 1000, yp_str(yp_client_ip(), 45), (int)$row['id']]);
+            self::cookie($u, $m[2], $exp);
+        }
+        return true;
+    }
+
+    /** Bu tarayıcının cihaz kaydı ("Bu cihaz" işareti) */
+    public static function currentId(Db $db, array $u)
+    {
+        $m = self::parse();
+        if (!$m || (int)$m[1] !== (int)$u['id']) {
+            return null;
+        }
+        $id = $db->val('SELECT id FROM {trusted_devices} WHERE tok_hash=? AND user_id=?', [self::tokHash($m[2]), (int)$u['id']]);
+        return $id ? (int)$id : null;
+    }
+
+    /** Üyenin güvenilir cihazları (son kullanılan önce) */
+    public static function devices(Db $db, array $u)
+    {
+        $cur = self::currentId($db, $u);
+        return array_map(function ($r) use ($cur) {
+            return ['id' => 'dv' . (int)$r['id'], 'ua' => $r['ua'] !== '' ? $r['ua'] : 'Tarayıcı', 'ip' => self::maskIp($r['ip']),
+                'created' => (int)$r['created_at'], 'used' => (int)$r['last_used'], 'exp' => (int)$r['expires_at'], 'current' => (int)$r['id'] === $cur];
+        }, $db->all('SELECT * FROM {trusted_devices} WHERE user_id=? AND expires_at>? ORDER BY last_used DESC, id DESC', [(int)$u['id'], yp_now_ms()]));
+    }
+
+    /** Tüm güvenilir cihazları siler (şifre değişti, tüm cihazlardan çık, yönetim sıfırlaması). Dönüş: silinen sayı */
+    public static function forgetAll(Db $db, $uid)
+    {
+        return (int)$db->exec('DELETE FROM {trusted_devices} WHERE user_id=?', [(int)$uid]);
     }
 }

@@ -4,14 +4,13 @@ namespace YP;
 if (!defined('YP_APP')) { http_response_code(404); exit; }
 
 use YP\Http\HttpError;
-use YP\Sms\Sms;
 
 /**
  * "Şifremi unuttum" (P6).
  * - İstek (auth/forgot {login}): yanıt HER ZAMAN aynıdır; hesabın var olup olmadığı söylenmez. Yanıt süresi en az MIN_MS'ye
  *   tamamlanır ve gönderim (mümkünse) yanıt kullanıcıya gittikten SONRA yapılır; böylece var olan / olmayan hesap süreden de ayırt edilemez.
- * - Kanal: hesabın e-postası varsa ve e-posta gönderimi açıksa e-posta (6 haneli kod + tek kullanımlık bağlantı);
- *   yoksa hesapta telefon varsa ve WhatsApp ayarlıysa WhatsApp (yalnız kod; Meta'daki kimlik doğrulama şablonu).
+ * - Kanal (0.9, Channels::codeOrder): yönetimin seçtiği varsayılan (ilk kurulumda e-posta: 6 haneli kod + tek kullanımlık bağlantı),
+ *   o kanal kullanılamıyorsa sırayla e-posta, WhatsApp (yalnız kod; Meta kimlik doğrulama şablonu), SMS (yalnız kod).
  * - Token (64 hex) ve kod yalnız HMAC özeti olarak saklanır; 30 dk geçerli, tek kullanımlık; kodda en çok 5 deneme.
  *   Yeni istek öncekileri geçersiz kılar.
  * - Sıfırlama (auth/reset {token|login+code, password}): şifre değişir, session_ver artar (tüm oturumlar düşer; güvenilir cihaz
@@ -31,7 +30,7 @@ final class PassReset
 
     public static function generic()
     {
-        return 'Bu bilgilerle kayıtlı bir hesap varsa şifre sıfırlama kodu e-posta adresine ya da WhatsApp’a gönderildi. Kod 30 dakika geçerlidir.';
+        return 'Bu bilgilerle kayıtlı bir hesap varsa şifre sıfırlama kodu e-posta adresine (ya da telefonuna) gönderildi. Kod 30 dakika geçerlidir.';
     }
 
     public static function hashToken($token)
@@ -56,17 +55,11 @@ final class PassReset
         return $db->one('SELECT * FROM {users} WHERE name_norm=?', [Text::fold($login)]);
     }
 
-    /** Hangi kanaldan gönderilebilir? 'mail' | 'sms' | null */
+    /** Hangi kanaldan gönderilebilir? 'mail' | 'wa' | 'sms' | null */
     public static function channel(Db $db, array $u)
     {
-        $mail = Settings::get('mail', $db);
-        if (!empty($mail['on']) && (string)$u['email'] !== '') {
-            return 'mail';
-        }
-        if ((string)$u['tel'] !== '' && Sms::canSend(Settings::get('sms', $db), 'reset') && Sms::e164($u['tel']) !== '') {
-            return 'sms';
-        }
-        return null;
+        $o = Channels::codeOrder($db, $u, 'reset');
+        return $o ? $o[0] : null;
     }
 
     public static function link(Db $db, $token)
@@ -107,11 +100,11 @@ final class PassReset
             }
             $oid = Outbox::queue($db, 'mail', $u['id'], $u['email'], 'reset', $s, $b, Outbox::PRIO_OTP);
         } else {
-            $body = Templates::sms('reset', $v);
+            $body = Templates::phone($ch, 'reset', $v);
             if (strpos($body, $code) === false) {
                 $body .= ' ' . $code;
             }
-            $oid = Outbox::queue($db, 'sms', $u['id'], $u['tel'], 'reset', '', $body, Outbox::PRIO_OTP);
+            $oid = Outbox::queue($db, $ch, $u['id'], $u['tel'], 'reset', '', $body, Outbox::PRIO_OTP);
         }
         self::later($db, $oid);
         Audit::log($db, $u['id'], 'pass_reset_req', 'user', $u['id'], ['sent' => true, 'ch' => $ch], $ip);

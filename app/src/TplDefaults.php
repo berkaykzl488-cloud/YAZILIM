@@ -503,5 +503,16 @@ Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın; şifreniz değiş
   'message' => '{site}: {gonderen} size mesaj gönderdi.',
 );
 
+    /**
+     * 0.9 SMS (NetGSM) için kısaltılmış varsayılanlar: tek SMS (155 karakter, Türkçe karakterli) içinde kalsın diye.
+     * Burada olmayan olayda WhatsApp metni kullanılır. Yönetim › Mesaj şablonları › SMS'ten değiştirilebilir.
+     */
+    const SMS_ONLY = [
+        'order_new' => '{site}: #{no} siparişiniz alındı ({tutar}). Ödemeniz güvende; satıcı hazır olunca haber vereceğiz.',
+        'sold' => '{site}: "{ilan}" satıldı (#{no}). Siparişi açıp teslim edin.',
+        'ready' => '{site}: #{no} siparişiniz teslime hazır. Lütfen oyunda bekleyin.',
+        'delivered' => '{site}: #{no} teslim edildi. Kontrol edip onaylayın; {saat} saat içinde otomatik onaylanır.',
+    ];
+
     const VARS = ['{site}' => 'Site adı', '{ad}' => 'Üye adı', '{no}' => 'Sipariş no', '{ilan}' => 'İlan adı', '{tutar}' => 'Tutar', '{teslimat}' => 'Teslimat bilgisi (karakter · kanal · yer)', '{saat}' => 'Otomatik onay süresi', '{ep}' => 'EP miktarı', '{kod}' => 'Kod', '{link}' => 'Şifre sıfırlama bağlantısı', '{durum}' => 'Durum / neden', '{gonderen}' => 'Gönderen üye', '{mesaj}' => 'Bildirim metni'];
 }

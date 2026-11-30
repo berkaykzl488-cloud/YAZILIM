@@ -62,8 +62,8 @@ return function (Router $r) {
             }
             $set['email'] = $email;
         }
-        if (isset($set['tel']) && $set['tel'] === '' && $u['tfa'] === 'sms') {
-            throw HttpError::validation(['tel' => 'WhatsApp ile 2 adımlı doğrulama açıkken telefon silinemez.']);
+        if (isset($set['tel']) && $set['tel'] === '' && in_array($u['tfa'], ['wa', 'sms'], true)) {
+            throw HttpError::validation(['tel' => \YP\Channels::label($u['tfa']) . ' ile 2 adımlı doğrulama açıkken telefon silinemez.']);
         }
         if ($newPass !== null) {
             $set['pass_hash'] = Auth::hash($newPass);
@@ -87,7 +87,7 @@ return function (Router $r) {
     $r->post('me/tfa', function (Req $q, Db $db) {
         $u = Auth::$user;
         $v = new V($q->body());
-        $to = $v->oneOf('tfa', ['', 'mail', 'sms'], null);
+        $to = $v->oneOf('tfa', ['', 'mail', 'wa', 'sms'], null);
         if ($to === null) {
             $v->err('tfa', 'Bir doğrulama yöntemi seçin.');
         }
@@ -95,7 +95,7 @@ return function (Router $r) {
         if ($to === (string)$u['tfa']) {
             throw new HttpError(400, 'Değişiklik yok.', 'no_change');
         }
-        if ($to === 'sms' && (string)$u['tel'] === '') {
+        if (($to === 'wa' || $to === 'sms') && (string)$u['tel'] === '') {
             throw HttpError::validation(['tfa' => 'Önce profilinize telefon ekleyin.']);
         }
         if ($to === 'mail' && (string)$u['email'] === '') {
@@ -103,6 +103,31 @@ return function (Router $r) {
         }
         $t = $to !== '' ? Tfa::start($db, $u, 'enable', $to) : Tfa::start($db, $u, 'disable', $u['tfa']);
         return ['tfa' => $t, 'msg' => 'Doğrulama kodu gönderildi.'];
+    });
+
+    /* 0.9: güvenilir cihazlar (kod yalnız yeni cihazda istenir) — liste, kaldır, tüm cihazlardan çık */
+    $r->get('me/devices', function (Req $q, Db $db) {
+        $u = Auth::$user;
+        return ['data' => ['devices' => Tfa::devices($db, $u), 'deviceMode' => Tfa::deviceMode($db), 'days' => Tfa::trustDays($db), 'tfa' => (string)$u['tfa']]];
+    });
+
+    $r->delete('me/devices/{id}', function (Req $q, Db $db) {
+        $u = Auth::$user;
+        $id = Ids::parse($q->param('id'), 'dv');
+        if (!$db->exec('DELETE FROM {trusted_devices} WHERE id=? AND user_id=?', [$id, (int)$u['id']])) {
+            throw HttpError::notFound('Cihaz bulunamadı.');
+        }
+        Audit::log($db, $u['id'], 'device_remove', 'user', $u['id'], ['device' => $id]);
+        return ['msg' => 'Cihaz kaldırıldı. O cihazdan girişte yeniden doğrulama kodu istenecek.', 'data' => ['devices' => Tfa::devices($db, $u)]];
+    });
+
+    // Tüm cihazlardan çık: diğer oturumlar düşer, güvenilir cihazlar silinir; bu oturum açık kalır (bu cihaz da yeniden kod ister)
+    $r->post('me/logout-all', function (Req $q, Db $db) {
+        $u = Auth::$user;
+        $ver = Auth::bumpSessionVer($db, $u['id']);
+        Auth::keepCurrent($ver);
+        Audit::log($db, $u['id'], 'logout_all', 'user', $u['id']);
+        return ['msg' => 'Diğer tüm cihazlardaki oturumlar kapatıldı ve tanınan cihazlar silindi.', 'data' => ['devices' => []]];
     });
 
     $r->post('me/ibans', function (Req $q, Db $db) use ($fresh) {

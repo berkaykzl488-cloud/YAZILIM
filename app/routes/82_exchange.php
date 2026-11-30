@@ -364,7 +364,7 @@ return function (Router $r) {
     $r->post('admin/ex/orders/{id}/call', function (Req $q, Db $db) use ($op) {
         return $op($q, $db, function (Db $db, $me, $o, $in) {
             Exchange::call($db, $me, $o, isset($in['msg']) ? $in['msg'] : '');
-            return \YP\Sms\Sms::canSend(Settings::get('sms', $db), 'call') ? 'Alıcıya bildirim ve WhatsApp mesajı gönderildi.' : 'Alıcıya bildirim gönderildi.';
+            return \YP\Channels::forEvent($db, 'call') ? 'Alıcıya bildirim ve mesaj gönderildi.' : 'Alıcıya bildirim gönderildi.'; // 0.9: kanal politikası
         });
     }, $S('borsa'));
     $r->post('admin/ex/orders/{id}/info', function (Req $q, Db $db) use ($op) {
@@ -421,7 +421,7 @@ return function (Router $r) {
 
     $settingsOut = function (Db $db) use ($fieldsOut) {
         $mail = Settings::get('mail', $db);
-        $sms = Settings::get('sms', $db);
+        $sms = Settings::get('wa', $db); // 0.9: WhatsApp ayarı 'wa' anahtarında (bu ekrandaki "sms" sütunu = WhatsApp)
         $ev = function ($c, $k, $def) {
             return isset($c['ev'][$k]) ? (bool)$c['ev'][$k] : $def;
         };
@@ -715,7 +715,7 @@ return function (Router $r) {
             if (!isset($in[$ch]) || !is_array($in[$ch])) {
                 continue;
             }
-            $c = Settings::get($ch, $db);
+            $c = Settings::get($ch === 'sms' ? 'wa' : $ch, $db); // 0.9: ekrandaki "sms" sütunu WhatsApp'tır
             $ev = isset($c['ev']) && is_array($c['ev']) ? $c['ev'] : [];
             foreach ($keys as $k) {
                 if (array_key_exists($k, $in[$ch])) {
@@ -723,7 +723,7 @@ return function (Router $r) {
                 }
             }
             $c['ev'] = $ev;
-            Settings::set($ch, $c, Auth::$user['id'], $db);
+            Settings::set($ch === 'sms' ? 'wa' : $ch, $c, Auth::$user['id'], $db);
         }
         Audit::log($db, Auth::$user['id'], 'ex_notify', 'settings', 'ev', array_intersect_key($in, ['mail' => 1, 'sms' => 1]));
         return ['msg' => 'Bildirim ayarları kaydedildi.', 'data' => $settingsOut($db)];
