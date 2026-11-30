@@ -274,26 +274,36 @@ echo "=== 10. Mesaj şablonları [sms] ==="
 api "$J_IL" PUT admin/templates/welcome '{"mail":{"s":"x"}}' -H "X-CSRF-Token: $CS_IL"; C1=$CODE; api "$J_DS" GET admin/templates ""; C2=$CODE
 chk "[ilan] / [destek] şablonları göremez / değiştiremez (403)" '[ "$C1" = 403 ] && [ "$C2" = 403 ]'
 api "$J_SM" GET admin/templates ""
-chk "katalog: hoş geldin, doğrulama (WhatsApp metni sabit), şifre sıfırlama, değişkenler" '[ "$CODE" = 200 ] && [ "$(j "[.data.templates[] | select(.k==\"welcome\")][0].mail.on")" = true ] && [ "$(j "[.data.templates[] | select(.k==\"tfa\")][0].wa.fixed")" = true ] && [ "$(j "[.data.templates[] | select(.k==\"reset\")][0].mail.needCode")" = true ] && [ "$(j ".data.vars[\"{kod}\"]")" = Kod ] && [ "$(j ".data.templates | length")" -ge 30 ]'
+chk "katalog: hoş geldin yalnız site (kanal metni yok), doğrulama (WhatsApp metni sabit, SMS kodlu), şifre sıfırlama, değişkenler" '[ "$CODE" = 200 ] && [ "$(j "[.data.templates[] | select(.k==\"welcome\")][0].group")" = site ] && [ "$(j "[.data.templates[] | select(.k==\"welcome\")][0].mail")" = null ] && [ "$(j "[.data.templates[] | select(.k==\"tfa\")][0].sms.needCode")" = true ] && [ "$(j "[.data.templates[] | select(.k==\"order_new\")][0].group")" = order ] && [ "$(j "[.data.templates[] | select(.k==\"tfa\")][0].wa.fixed")" = true ] && [ "$(j "[.data.templates[] | select(.k==\"reset\")][0].mail.needCode")" = true ] && [ "$(j ".data.vars[\"{kod}\"]")" = Kod ] && [ "$(j ".data.templates | length")" -ge 30 ]'
 api "$J_SM" PUT admin/templates/tfa '{"mail":{"b":"Kodsuz metin"}}' -H "X-CSRF-Token: $CS_SM"; C1=$CODE
 api "$J_SM" PUT admin/templates/tfa '{"wa":{"x":"Benim metnim {kod}"}}' -H "X-CSRF-Token: $CS_SM"; C2=$CODE
 api "$J_SM" PUT admin/templates/yok '{"mail":{"s":"x"}}' -H "X-CSRF-Token: $CS_SM"; C3=$CODE
 chk "doğrulama e-postasında {kod} zorunlu (422); WhatsApp kod metni Meta şablonu, değiştirilemez (422); bilinmeyen 404" '[ "$C1" = 422 ] && [ "$C2" = 422 ] && [ "$C3" = 404 ]'
-api "$J_SM" PUT admin/templates/welcome '{"mail":{"s":"P6 özel hoş geldin {ad}","b":"Merhaba {ad}, bu P6 şablon testidir. {site}"}}' -H "X-CSRF-Token: $CS_SM"
-chk "hoş geldin e-postası kaydedildi" '[ "$CODE" = 200 ] && [ "$(j .data.template.mail.custom)" = true ] && [ "$(j .data.template.mail.s)" = "P6 özel hoş geldin {ad}" ]'
+api "$J_SM" PUT admin/templates/welcome '{"mail":{"s":"P6 özel hoş geldin {ad}","b":"Merhaba {ad}"}}' -H "X-CSRF-Token: $CS_SM"
+chk "0.9: hoş geldin yalnız site bildirimi → e-posta metni kaydedilemez (422 site_only)" '[ "$CODE" = 422 ] && [ "$(j .code)" = site_only ]'
+api "$J_SM" PUT admin/templates/completed '{"mail":{"s":"P6 özel tamamlandı #{no}","b":"Merhaba {ad}, bu P6 şablon testidir. {site}"}}' -H "X-CSRF-Token: $CS_SM"
+chk "sipariş e-postası kaydedildi" '[ "$CODE" = 200 ] && [ "$(j .data.template.mail.custom)" = true ] && [ "$(j .data.template.mail.s)" = "P6 özel tamamlandı #{no}" ]'
 api "$J_SM" PUT admin/templates/order_new '{"wa":{"x":"{site}: P6 siparişiniz #{no} alındı","on":true}}' -H "X-CSRF-Token: $CS_SM"
 chk "WhatsApp bildirim metni (bizim taraf) kaydedildi ve açıldı" '[ "$CODE" = 200 ] && [ "$(j .data.template.wa.x)" = "{site}: P6 siparişiniz #{no} alındı" ] && [ "$(j .data.template.wa.on)" = true ]'
+api "$J_SM" PUT admin/templates/order_new '{"sms":{"x":"{site}: #{no} siparisiniz alindi.","on":true}}' -H "X-CSRF-Token: $CS_SM"
+chk "SMS metni kaydedildi (1 SMS)" '[ "$CODE" = 200 ] && [ "$(j .data.template.sms.x)" = "{site}: #{no} siparisiniz alindi." ] && [ "$(j .data.template.sms.custom)" = true ] && [ "$(j .data.template.sms.parts)" = 1 ]'
+api "$J_SM" PUT admin/templates/tfa '{"sms":{"x":"Kodsuz SMS"}}' -H "X-CSRF-Token: $CS_SM"
+chk "doğrulama SMS'inde {kod} zorunlu → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.sms_x)" != null ]'
 api "$J_ADM" PUT admin/settings/mail '{"on":true,"provider":"","fallback":true,"from":"noreply@yangpazar.test","hourly":500}' -H "X-CSRF-Token: $CS_ADM"
 chk "e-posta açık (sahte gönderim: mail() → sendmail betiği)" '[ "$CODE" = 200 ]'
 reg "$J_D" Uye_D d@ornek.com "0555 111 33 04"; UD="$(j .data.me.id)"
 sleep 1
-chk "yeni üyeye giden e-posta kayıtlı şablonla: konu ve metin" '[ "$(sq "SELECT subject FROM yp_outbox WHERE to_addr='\''d@ornek.com'\'' AND ev='\''welcome'\''")" = "P6 özel hoş geldin Test" ] && [ "$(sq "SELECT body FROM yp_outbox WHERE to_addr='\''d@ornek.com'\'' AND ev='\''welcome'\''")" = "Merhaba Test, bu P6 şablon testidir. Yang P6" ]'
+chk "0.9: yeni üyeye hoş geldin e-postası gitmez" '[ "$(sq "SELECT COUNT(*) FROM yp_outbox WHERE to_addr='\''d@ornek.com'\''")" = 0 ]'
+api "$J_X" GET "_test/notify?u=$UD&ev=completed" ""
+chk "sipariş olayı e-postası kayıtlı şablonla: konu ve metin" '[ "$(sq "SELECT subject FROM yp_outbox WHERE to_addr='\''d@ornek.com'\'' AND ev='\''completed'\''")" = "P6 özel tamamlandı #1001" ] && [ "$(sq "SELECT body FROM yp_outbox WHERE to_addr='\''d@ornek.com'\'' AND ev='\''completed'\''")" = "Merhaba Test, bu P6 şablon testidir. Yang P6" ]'
 cron_run
-chk "sahte taşıyıcıyla gönderildi (sendmail kaydında alıcı)" '[ "$(sq "SELECT status FROM yp_outbox WHERE to_addr='\''d@ornek.com'\'' AND ev='\''welcome'\''")" = sent ] && grep -q "d@ornek.com" "$RUN/sendmail.log"'
-api "$J_SM" DELETE admin/templates/welcome "" -H "X-CSRF-Token: $CS_SM"
-chk "varsayılana döndü" '[ "$CODE" = 200 ] && [ "$(j .data.template.mail.custom)" = false ] && [ "$(j .data.template.mail.s)" = "{site} ailesine hoş geldin {ad}!" ]'
-api "$J_SM" PUT admin/templates/message '{"mail":{"on":false}}' -H "X-CSRF-Token: $CS_SM"
+chk "sahte taşıyıcıyla gönderildi (sendmail kaydında alıcı)" '[ "$(sq "SELECT status FROM yp_outbox WHERE to_addr='\''d@ornek.com'\'' AND ev='\''completed'\''")" = sent ] && grep -q "d@ornek.com" "$RUN/sendmail.log"'
+api "$J_SM" DELETE admin/templates/completed "" -H "X-CSRF-Token: $CS_SM"
+chk "varsayılana döndü" '[ "$CODE" = 200 ] && [ "$(j .data.template.mail.custom)" = false ] && [ "$(j .data.template.mail.s)" = "Siparişiniz tamamlandı · #{no}" ]'
+api "$J_SM" PUT admin/templates/sold '{"mail":{"on":false}}' -H "X-CSRF-Token: $CS_SM"
 chk "olay e-postası kapatılabilir (mail.ev)" '[ "$(j .data.template.mail.on)" = false ]'
+api "$J_X" GET "_test/notify?u=$UD&ev=sold" ""
+chk "kapatılan olayda e-posta kuyruğa girmez" '[ "$(j ".data.channels | length")" = 0 ]'
 api "$J_SM" PUT admin/templates/tfa '{"mail":{"on":false}}' -H "X-CSRF-Token: $CS_SM"
 chk "doğrulama kodu kapatılamaz (her zaman gider)" '[ "$(j .data.template.mail.on)" = true ]'
 
@@ -333,7 +343,7 @@ chk "iki cihazdaki oturum da düştü (401)" '[ "$C1" = 401 ] && [ "$C2" = 401 ]
 CS_A=$(csrf_of "$J_A"); api "$J_A" POST auth/login '{"login":"Uye_A","password":"Uye-Sifre-123"}' -H "X-CSRF-Token: $CS_A"; C1=$CODE
 api "$J_A" POST auth/login '{"login":"Uye_A","password":"Yeni-Sifre-456"}' -H "X-CSRF-Token: $CS_A"; C2=$CODE; CS_A="$(j .data.csrf)"
 chk "eski şifre 401, yeni şifre ile giriş" '[ "$C1" = 401 ] && [ "$C2" = 200 ]'
-chk "üyeye 'şifreniz sıfırlandı' bildirimi ve e-postası" '[ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UA#u} AND x LIKE '\''%sıfırlandı%'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_outbox WHERE to_addr='\''a@ornek.com'\'' AND ev='\''pass'\''")" = 1 ]'
+chk "üyeye 'şifreniz sıfırlandı' site bildirimi (0.9: e-posta yok)" '[ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UA#u} AND x LIKE '\''%sıfırlandı%'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_outbox WHERE to_addr='\''a@ornek.com'\'' AND ev='\''pass'\''")" = 0 ]'
 api "$J_X" POST auth/forgot '{"login":"b@ornek.com"}' -H "X-CSRF-Token: $CSX"
 outbox_last b@ornek.com; TOKB="$(j '[.data.rows[] | select(.ev=="reset")][0].body' | grep -o 'sifre-[a-f0-9]\{64\}' | head -1 | sed 's/sifre-//')"
 api "$J_X" POST auth/reset "{\"token\":\"$TOKB\",\"password\":\"B-Yeni-Sifre-1\"}" -H "X-CSRF-Token: $CSX"; C1=$CODE

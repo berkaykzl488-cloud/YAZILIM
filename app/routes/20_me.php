@@ -109,7 +109,7 @@ return function (Router $r) {
     $r->get('me/devices', function (Req $q, Db $db) {
         $u = Auth::$user;
         return ['data' => ['devices' => Tfa::devices($db, $u), 'deviceMode' => Tfa::deviceMode($db), 'days' => Tfa::trustDays($db), 'tfa' => (string)$u['tfa']]];
-    });
+    }, ['auth' => 'user']);
 
     $r->delete('me/devices/{id}', function (Req $q, Db $db) {
         $u = Auth::$user;

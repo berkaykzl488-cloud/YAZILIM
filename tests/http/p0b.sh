@@ -228,7 +228,7 @@ chk "kod girilmeden oturum yok → 401" '[ "$CODE" = 401 ]'
 api "$J_A" POST auth/tfa/resend "{\"id\":$TID}" -H "X-CSRF-Token: $CS_A"
 chk "60 sn dolmadan yeniden gönder → 429" '[ "$CODE" = 429 ] && [ "$(j .code)" = rate_limit ] && echo "$HDRS" | grep -qi "^retry-after:"'
 api "$J_A" POST auth/tfa/switch "{\"id\":$TID}" -H "X-CSRF-Token: $CS_A"
-chk "WhatsApp kapalıyken kanal değiştir → 422 Türkçe" '[ "$CODE" = 422 ] && [ "$(j .code)" = tfa_channel ] && [ "$(j .error)" = "WhatsApp ile doğrulama şu an kullanılamıyor." ]'
+chk "WhatsApp / SMS kapalıyken kanal değiştir → 422 Türkçe" '[ "$CODE" = 422 ] && [ "$(j .code)" = tfa_channel ] && [ "$(j .error)" = "Başka bir doğrulama kanalı şu an kullanılamıyor." ]'
 api "$J_B" POST auth/tfa/verify "{\"id\":$TID,\"code\":\"123456\"}" -H "X-CSRF-Token: $CS_B"
 chk "başka oturum A'nın girişini doğrulayamaz" '[ "$CODE" = 400 ] && [ "$(j .code)" = tfa_gone ]'
 CODE6=$(otp_for deniz@ornek.com)
@@ -237,23 +237,64 @@ chk "kod doğru → giriş tamam" '[ "$CODE" = 200 ] && [ "$(j .data.me.name)" =
 CS_A="$(j .data.csrf)"
 api "$J_A" GET poll ""
 chk "2FA sonrası poll → 200" '[ "$CODE" = 200 ]'
-# Güvenilir cihaz: kod bir kez girildi → aynı tarayıcıdan 180 dk içinde tekrar sorulmaz
-chk "kod sonrası tarayıcıya YPT çerezi yazıldı" 'grep -q "YPT" "$J_A"'
+# 0.9 güvenilir cihaz: kod bir kez girilen tarayıcı kalıcı tanınır (çıkış yapsa da); yeni cihaz kod ister; şifre değişince / kaldırınca sıfırlanır
+chk "kod sonrası tarayıcıya YPT çerezi yazıldı (uzun ömürlü), sunucuda cihaz kaydı" 'grep -q "YPT" "$J_A" && [ "$(awk '"'"'$6=="YPT"{print $5}'"'"' "$J_A")" -gt $(( $(date +%s) + 300*86400 )) ] && [ "$(sq "SELECT COUNT(*) FROM yp_trusted_devices")" = 1 ]'
+chk "sunucuda cihaz anahtarının yalnız özeti saklanır" '[ -z "$(sq "SELECT id FROM yp_trusted_devices WHERE tok_hash='"'"'$(awk '"'"'$6=="YPT"{print $7}'"'"' "$J_A" | cut -d. -f2)'"'"'")" ]'
 api "$J_A" POST auth/logout "" -H "X-CSRF-Token: $CS_A"; CS_A="$(j .data.csrf)"
 rl_reset
 N_TFA0=$(sq "SELECT COUNT(*) FROM yp_auth_challenges")
 api "$J_A" POST auth/login '{"login":"Deniz_TR","password":"Yeni-Sifre-123"}' -H "X-CSRF-Token: $CS_A"
-chk "aynı tarayıcı 180 dk içinde → kodsuz giriş, yeni kod gönderilmedi" '[ "$CODE" = 200 ] && [ "$(j .data.me.name)" = Deniz_TR ] && [ "$(j .tfa)" = null ] && [ "$(sq "SELECT COUNT(*) FROM yp_auth_challenges")" = "$N_TFA0" ]'
+chk "aynı cihaz, çıkıştan sonra → kodsuz giriş, yeni kod gönderilmedi" '[ "$CODE" = 200 ] && [ "$(j .data.me.name)" = Deniz_TR ] && [ "$(j .tfa)" = null ] && [ "$(sq "SELECT COUNT(*) FROM yp_auth_challenges")" = "$N_TFA0" ]'
 CS_A="$(j .data.csrf)"
+api "$J_A" GET me/devices ""
+DEV1="$(j '.data.devices[0].id')"
+chk "Hesabım: tanınan cihaz listesi (bu cihaz işaretli, IP maskeli)" '[ "$CODE" = 200 ] && [ "$(j ".data.devices | length")" = 1 ] && [ "$(j ".data.devices[0].current")" = true ] && [ "$(j .data.deviceMode)" = true ]'
 J_T="$RUN/t.jar"; CS_T=$(csrf_of "$J_T")
 api "$J_T" POST auth/login '{"login":"Deniz_TR","password":"Yeni-Sifre-123"}' -H "X-CSRF-Token: $CS_T"
-chk "başka tarayıcı → yine kod istenir" '[ "$CODE" = 200 ] && [ "$(j .tfa.purpose)" = login ] && [ "$(j .data.me)" = null ]'
-J_T="$RUN/t2.jar"; : > "$J_T"
-printf '127.0.0.1\tFALSE\t/\tFALSE\t0\tYPT\t%s\n' "$(awk '$6=="YPT"{print $7}' "$J_A" | sed 's/0$/X/;t;s/.$/0/')" >> "$J_T"
-CS_T=$(csrf_of "$J_T")
+chk "yeni / farklı cihaz → kod istenir" '[ "$CODE" = 200 ] && [ "$(j .tfa.purpose)" = login ] && [ "$(j .data.me)" = null ]'
+TIDT="$(j .tfa.id)"; CODE6=$(otp_for deniz@ornek.com)
+api "$J_T" POST auth/tfa/verify "{\"id\":$TIDT,\"code\":\"$CODE6\"}" -H "X-CSRF-Token: $CS_T"
+CS_T="$(j .data.csrf)"
+chk "yeni cihazda kod girildi → ikinci cihaz kaydı" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_trusted_devices")" = 2 ]'
+api "$J_T" POST auth/logout "" -H "X-CSRF-Token: $CS_T"; CS_T="$(j .data.csrf)"
 rl_reset
 api "$J_T" POST auth/login '{"login":"Deniz_TR","password":"Yeni-Sifre-123"}' -H "X-CSRF-Token: $CS_T"
+chk "ikinci cihaz da artık kodsuz" '[ "$CODE" = 200 ] && [ "$(j .tfa)" = null ]'
+CS_T="$(j .data.csrf)"
+api "$J_A" DELETE "me/devices/$DEV1" "" -H "X-CSRF-Token: $CS_A"
+chk "cihaz kaldırıldı" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_trusted_devices")" = 1 ]'
+api "$J_A" POST auth/logout "" -H "X-CSRF-Token: $CS_A"; CS_A="$(j .data.csrf)"
+rl_reset
+api "$J_A" POST auth/login '{"login":"Deniz_TR","password":"Yeni-Sifre-123"}' -H "X-CSRF-Token: $CS_A"
+chk "kaldırılan cihaz (çerez hâlâ duruyor) → yeniden kod istenir" '[ "$CODE" = 200 ] && [ "$(j .tfa.purpose)" = login ]'
+TID="$(j .tfa.id)"; CODE6=$(otp_for deniz@ornek.com)
+api "$J_A" POST auth/tfa/verify "{\"id\":$TID,\"code\":\"$CODE6\"}" -H "X-CSRF-Token: $CS_A"
+CS_A="$(j .data.csrf)"
+api "$J_B" DELETE "me/devices/dv$(sq "SELECT id FROM yp_trusted_devices ORDER BY id DESC LIMIT 1")" "" -H "X-CSRF-Token: $CS_B"
+chk "başkasının cihazı silinemez (404 / oturum yok)" '[ "$CODE" = 404 ] || [ "$CODE" = 401 ]'
+J_T2="$RUN/t2.jar"; : > "$J_T2"
+printf '127.0.0.1\tFALSE\t/\tFALSE\t0\tYPT\t%s\n' "$(awk '$6=="YPT"{print $7}' "$J_A" | sed 's/0$/X/;t;s/.$/0/')" >> "$J_T2"
+CS_T2=$(csrf_of "$J_T2")
+rl_reset
+api "$J_T2" POST auth/login '{"login":"Deniz_TR","password":"Yeni-Sifre-123"}' -H "X-CSRF-Token: $CS_T2"
 chk "imzası bozulmuş çerez → kod istenir" '[ "$CODE" = 200 ] && [ "$(j .tfa.purpose)" = login ]'
+# şifre değişince tüm tanınan cihazlar silinir (diğer cihaz yeniden kod ister)
+api "$J_A" PUT me/profile '{"password":"Yeni-Sifre-456","current_password":"Yeni-Sifre-123"}' -H "X-CSRF-Token: $CS_A"
+chk "şifre değişti → tanınan cihazlar silindi" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_trusted_devices")" = 0 ]'
+J_T3="$RUN/t3.jar"; cp "$J_T" "$J_T3"; CS_T3=$(csrf_of "$J_T3")
+rl_reset
+api "$J_T3" POST auth/login '{"login":"Deniz_TR","password":"Yeni-Sifre-456"}' -H "X-CSRF-Token: $CS_T3"
+chk "şifre değişince eski tanınan cihaz → kod istenir" '[ "$CODE" = 200 ] && [ "$(j .tfa.purpose)" = login ]'
+TIDT="$(j .tfa.id)"; CODE6=$(otp_for deniz@ornek.com)
+api "$J_T3" POST auth/tfa/verify "{\"id\":$TIDT,\"code\":\"$CODE6\"}" -H "X-CSRF-Token: $CS_T3"
+CS_T3="$(j .data.csrf)"
+api "$J_A" POST me/logout-all "" -H "X-CSRF-Token: $CS_A"
+chk "tüm cihazlardan çık → cihazlar silindi, bu oturum açık" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_trusted_devices")" = 0 ]'
+api "$J_A" GET me/devices ""
+chk "tüm cihazlardan çık sonrası bu oturum sürüyor" '[ "$CODE" = 200 ]'
+api "$J_T3" GET me/devices ""
+chk "tüm cihazlardan çık → diğer cihazın oturumu düştü" '[ "$CODE" = 401 ]'
+api "$J_A" PUT me/profile '{"password":"Yeni-Sifre-123","current_password":"Yeni-Sifre-456"}' -H "X-CSRF-Token: $CS_A"
 rl_reset
 rl_reset
 api "$J_A" POST me/tfa '{"tfa":""}' -H "X-CSRF-Token: $CS_A"
@@ -262,8 +303,10 @@ api "$J_A" POST auth/tfa/verify "{\"id\":$TID,\"code\":\"$CODE6\"}" -H "X-CSRF-T
 chk "2FA kapatma (kodla)" '[ "$CODE" = 200 ] && [ "$(j .patch.me.tfa)" = "" ]'
 api "$J_A" POST me/tfa '{"tfa":""}' -H "X-CSRF-Token: $CS_A"
 chk "değişiklik yok → 400" '[ "$CODE" = 400 ] && [ "$(j .error)" = "Değişiklik yok." ]'
-api "$J_A" POST me/tfa '{"tfa":"sms"}' -H "X-CSRF-Token: $CS_A"
+api "$J_A" POST me/tfa '{"tfa":"wa"}' -H "X-CSRF-Token: $CS_A"
 chk "WhatsApp kapalıyken WhatsApp 2FA → 422 Türkçe" '[ "$CODE" = 422 ] && [ "$(j .error)" = "WhatsApp ile doğrulama şu an kullanılamıyor." ]'
+api "$J_A" POST me/tfa '{"tfa":"sms"}' -H "X-CSRF-Token: $CS_A"
+chk "SMS kapalıyken SMS 2FA → 422 Türkçe" '[ "$CODE" = 422 ] && [ "$(j .error)" = "SMS ile doğrulama şu an kullanılamıyor." ]'
 
 echo "=== 5. Hız sınırları ==="
 rl_reset
@@ -297,12 +340,14 @@ CS_ADM="$(j .data.csrf)"
 api "$J_ADM" GET boot ""
 chk "yönetici boot: yetki etiketleri" '[ "$(j .data.permLabels.calisan)" = "Çalışanlar ve yetkiler" ]'
 api "$J_ADM" GET admin/settings/mail ""
-chk "giriş kodu tekrar sorma süresi varsayılan 180 dk" '[ "$CODE" = 200 ] && [ "$(j .data.tfaTrustMin)" = 180 ]'
-api "$J_ADM" PUT admin/settings/tfa '{"trustMin":-5}' -H "X-CSRF-Token: $CS_ADM"
-chk "tekrar sorma süresi: negatif → 422" '[ "$CODE" = 422 ]'
+chk "giriş doğrulaması varsayılan: yalnız yeni cihazda, 365 gün" '[ "$CODE" = 200 ] && [ "$(j .data.tfa.device)" = true ] && [ "$(j .data.tfa.days)" = 365 ]'
+api "$J_ADM" PUT admin/settings/tfa '{"days":-5}' -H "X-CSRF-Token: $CS_ADM"
+chk "hatırlama süresi: negatif → 422" '[ "$CODE" = 422 ]'
+api "$J_ADM" PUT admin/settings/tfa '{"device":false}' -H "X-CSRF-Token: $CS_ADM"
+chk "yeni cihaz kuralı kapatıldı (her girişte kod)" '[ "$CODE" = 200 ] && [ "$(j .data.tfa.device)" = false ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''setting_tfa_trust'\''")" = 1 ]'
 api "$J_ADM" PUT admin/settings/tfa '{"trustMin":0}' -H "X-CSRF-Token: $CS_ADM"
-chk "tekrar sorma süresi 0 kaydedildi" '[ "$CODE" = 200 ] && [ "$(j .data.tfaTrustMin)" = 0 ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''setting_tfa_trust'\''")" = 1 ]'
-api "$J_ADM" PUT admin/settings/tfa '{"trustMin":180}' -H "X-CSRF-Token: $CS_ADM"
+chk "eski istemci {trustMin:0} → her girişte kod" '[ "$CODE" = 200 ] && [ "$(j .data.tfa.device)" = false ]'
+api "$J_ADM" PUT admin/settings/tfa '{"device":true,"days":365}' -H "X-CSRF-Token: $CS_ADM"
 api "$J_ADM" POST admin/staff '{"name":"Calisan1","email":"c1@yangpazar.com","ad":"Cem","soyad":"Ak","password":"kisa","perms":["uye"]}' -H "X-CSRF-Token: $CS_ADM"
 chk "çalışan şifresi < 10 → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.password)" != null ]'
 api "$J_ADM" POST admin/staff '{"name":"Calisan1","email":"c1@yangpazar.com","ad":"Cem","soyad":"Ak","password":"Calisan-1-Sifre","perms":["uye","calisan"]}' -H "X-CSRF-Token: $CS_ADM"
@@ -334,7 +379,7 @@ MATRIX=(
   "PUT admin/settings/sms {\"hourly\":50}"
   "POST admin/mail/test {\"to\":\"t@ornek.com\"}"
   "POST admin/sms/test {\"to\":\"05551112233\"}"
-  "POST admin/sms/check -"
+  "POST admin/wa/check -"
   "GET admin/outbox -"
 )
 # beklenen: anonim, üye(A), S2 (yalnız ara), S1 (uye+calisan)
@@ -421,22 +466,24 @@ chk "maskeli değer gönderilince anahtar korunur" '[ "$(j .data.mail.brevo_key)
 chk "veritabanında Brevo anahtarı düz metin değil" '! db_grep GIZLIANAHTAR'
 api "$J_ADM" PUT admin/settings/mail '{"on":true,"from":"gecersiz"}' -H "X-CSRF-Token: $CS_ADM"
 chk "geçersiz gönderen → 422" '[ "$CODE" = 422 ]'
-api "$J_ADM" PUT admin/settings/sms '{"on":true,"wa_phone_id":"106540352242922"}' -H "X-CSRF-Token: $CS_ADM"
+api "$J_ADM" PUT admin/settings/wa '{"on":true,"wa_phone_id":"106540352242922"}' -H "X-CSRF-Token: $CS_ADM"
 chk "WhatsApp açmak için erişim anahtarı gerekli → 422 (Türkçe)" '[ "$CODE" = 422 ] && echo "$BODY" | grep -q "erişim anahtarı"'
+api "$J_ADM" PUT admin/settings/sms '{"on":true,"user":"8501112233"}' -H "X-CSRF-Token: $CS_ADM"
+chk "SMS açmak için NetGSM şifresi ve başlığı gerekli → 422 (Türkçe)" '[ "$CODE" = 422 ] && echo "$BODY" | grep -q "NetGSM"'
 api "$J_ADM" GET admin/settings/mail ""
-chk "WhatsApp ayarı: sağlayıcı yalnız WhatsApp, NetGSM yok, kapalı" '[ "$(j .data.sms.provider)" = whatsapp ] && [ "$(j ".data.providers.sms | keys | join(\",\")")" = whatsapp ] && [ "$(j .data.sms.on)" = false ] && ! echo "$BODY" | grep -qi netgsm'
+chk "0.9: üç kanal — WhatsApp ve SMS (NetGSM) ayrı, ikisi de kapalı" '[ "$(j .data.wa.provider)" = whatsapp ] && [ "$(j .data.sms.provider)" = netgsm ] && [ "$(j ".data.providers.phone | keys | join(\",\")")" = "netgsm,whatsapp" ] && [ "$(j .data.wa.on)" = false ] && [ "$(j .data.sms.on)" = false ]'
 api "$J_ADM" PUT admin/settings/mail '{"on":false,"provider":"","fallback":false}' -H "X-CSRF-Token: $CS_ADM"
 api "$J_ADM" POST admin/mail/test '{"to":"yok@ornek.com"}' -H "X-CSRF-Token: $CS_ADM"
 chk "sağlayıcı yok + yedek kapalı → gönderilemedi, sendmail kullanılmadı" '[ "$CODE" = 200 ] && [ "$(j .data.sent)" = false ] && ! grep -qs "yok@ornek.com" "$RUN/sendmail.log"'
 api "$J_ADM" PUT admin/settings/mail '{"provider":"","fallback":true}' -H "X-CSRF-Token: $CS_ADM"
 api "$J_ADM" POST admin/mail/test '{"to":"test@ornek.com"}' -H "X-CSRF-Token: $CS_ADM"
 chk "deneme e-postası (sağlayıcı yok → mail() yedeği)" '[ "$CODE" = 200 ] && [ "$(j .data.sent)" = true ] && [ "$(j .data.provider)" = phpmail ] && grep -q "test@ornek.com" "$RUN/sendmail.log"'
-# Hoş geldin e-postası cron'u beklemeden (yanıt sonrası) gönderilir
+# 0.9: üyelikte hoş geldin e-postası YOK (yalnız site bildirimi)
 api "$J_ADM" PUT admin/settings/mail '{"on":true,"provider":"","fallback":true,"from":"noreply@yangpazar.com"}' -H "X-CSRF-Token: $CS_ADM"
 J_W="$RUN/w.jar"; CS_W=$(csrf_of "$J_W")
 api "$J_W" POST auth/register '{"name":"Hosgeldin_1","email":"hosgeldin@ornek.com","tel":"0555 999 88 77","ad":"Hoş","soyad":"Geldin","password":"Hosgeldin-Sifre-1"}' -H "X-CSRF-Token: $CS_W"
 sleep 1
-chk "hoş geldin e-postası cron beklenmeden gönderildi" '[ "$CODE" = 200 ] && grep -q "hosgeldin@ornek.com" "$RUN/sendmail.log" && [ "$(sq "SELECT status FROM yp_outbox WHERE to_addr='\''hosgeldin@ornek.com'\'' ORDER BY id DESC LIMIT 1")" = sent ]'
+chk "0.9: üyelikte hoş geldin e-postası gönderilmedi; site bildirimi var" '[ "$CODE" = 200 ] && ! grep -qs "hosgeldin@ornek.com" "$RUN/sendmail.log" && [ "$(sq "SELECT COUNT(*) FROM yp_outbox WHERE to_addr='\''hosgeldin@ornek.com'\''")" = 0 ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications n JOIN yp_users u ON u.id=n.user_id WHERE u.name='\''Hosgeldin_1'\'' AND n.ev='\''welcome'\''")" = 1 ]'
 api "$J_ADM" GET "admin/outbox?ch=mail" ""
 chk "gönderim kayıtları: doğrulama kodları maskeli" '[ "$CODE" = 200 ] && [ "$(j ".data.log | length")" -ge 4 ] && ! echo "$BODY" | jq -r ".data.log[] | select(.ev==\"tfa\") | .x" | grep -qE "[0-9]{6}"'
 api "$J_X" GET "cron?key=yanlis" ""

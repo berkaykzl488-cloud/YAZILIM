@@ -26,7 +26,7 @@ final class PermMap
         'uye' => 'Üyeler & bakiye görüntüleme, WhatsApp',
         'mesaj' => 'Engellenen mesajlar',
         'destek' => 'Canlı destek',
-        'sms' => 'E-posta & WhatsApp',
+        'sms' => 'E-posta, WhatsApp & SMS',
         'calisan' => 'Çalışanlar ve yetkiler',
         'ayar' => 'Site ayarları',
         'seo' => 'SEO & pazarlama (SEO, reklam takibi, backlink, rehber)',

@@ -62,4 +62,6 @@ prod/98g-google.js
 prod/97p7-admin.js
 prod/98p7-actions.js
 prod/98s-csp.js
+64-egp-set.js
+prod/98n-notify.js
 99z-start.js

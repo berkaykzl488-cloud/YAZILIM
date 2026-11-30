@@ -358,10 +358,6 @@ return function (Router $r) {
             if ($sr !== '' && !preg_match('/^[A-Za-z]{3}$/', $sr)) {
                 throw HttpError::validation(['egp_seri' => 'Belge seri kodu tam 3 harf olmalı (ör. ABC).']);
             }
-            $issued = (int)$db->val('SELECT COUNT(*) FROM {withdrawals} WHERE egp_no IS NOT NULL');
-            if ($issued && strtoupper($sr) !== Withdraw::seri($E)) {
-                throw HttpError::validation(['egp_seri' => 'Pusula kesildikten sonra seri kodu değiştirilemez (numaralar boşluksuz sürmeli).']);
-            }
             $E['seri'] = strtoupper($sr);
         }
         // düzenleyen (şirket) bilgisi: tek kaynak settings.company (Site ayarları › Şirket bilgileri ile aynı kayıt)
