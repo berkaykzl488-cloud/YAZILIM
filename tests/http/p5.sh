@@ -353,15 +353,15 @@ sell_buy 250
 chk "VIP: Gümüş satıcının siparişinde komisyon %7,5 (8 − 0,5) dondu" '[ "$RATE" = 7.5 ] && [ "$(sq "SELECT rate_bp FROM yp_orders WHERE status='\''tamam'\'' ORDER BY id DESC LIMIT 1")" = 750 ]'
 chk "VIP: tamamlanınca komisyon 18,75 TL, satıcıya 231,25 TL" '[ "$CODE" = 200 ] && [ "$(sq "SELECT fee FROM yp_orders ORDER BY id DESC LIMIT 1")" = 1875 ] && [ "$(wal $UC)" = "$(( ${C1%/*} + 23125 ))/${C1#*/}" ]'
 chk "çekiliş: 250 TL harcama → +2 bilet (her 100 TL), 50 TL birikti" '[ "$(sq "SELECT n||'\''/'\''||acc FROM yp_raffle_tickets WHERE raffle_id=${R1#r} AND user_id=${UB#u}")" = "5/5000" ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UB#u} AND x LIKE '\''Çekiliş bileti kazandın%'\''")" = 1 ]'
-chk "davet: A'ya 25 TL, B'ye 10 TL kredi (ilk alışveriş ≥ 100 TL)" '[ "$(wal $UA)" = "${A1%/*}/$(( ${A1#*/} + 2500 ))" ] && [ "$(sq "SELECT ref_paid FROM yp_users WHERE id=${UB#u}")" = 1 ] && [ "$(sq "SELECT refs FROM yp_users WHERE id=${UA#u}")" = 1 ]'
-chk "davet kötüye kullanım: aynı IP işaretlendi, ödeme engellenmedi, [vip] çalışanına bildirim" '[ "$(sq "SELECT COUNT(*) FROM yp_ref_flags WHERE referred_id=${UB#u} AND reason='\''same_ip'\'' AND paid=1")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications n JOIN yp_users u ON u.id=n.user_id WHERE u.name='\''VipCalisan'\'' AND n.x LIKE '\''Davet ödülünde şüpheli%'\''")" = 1 ]'
+chk "davet (0.9.1): A ile B aynı IP → ödül ÖDENMEDİ, A'nın kredisi değişmedi, B engellendi (ref_paid=2)" '[ "$(wal $UA)" = "$A1" ] && [ "$(sq "SELECT ref_paid FROM yp_users WHERE id=${UB#u}")" = 2 ] && [ "$(sq "SELECT refs FROM yp_users WHERE id=${UA#u}")" = 0 ] && [ "$(sq "SELECT COUNT(*) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='\''EXP:referral'\''")" = 0 ]'
+chk "davet kötüye kullanım: aynı IP işaretlendi (paid=0), [vip] çalışanına \"engellendi\" bildirimi" '[ "$(sq "SELECT COUNT(*) FROM yp_ref_flags WHERE referred_id=${UB#u} AND reason='\''same_ip'\'' AND paid=0")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications n JOIN yp_users u ON u.id=n.user_id WHERE u.name='\''VipCalisan'\'' AND n.x LIKE '\''Davet ödülü engellendi%'\''")" = 1 ]'
 A2=$(wal $UA)
 sell_buy 150
-chk "ikinci alışveriş: davet ödülü tekrar ödenmez" '[ "$CODE" = 200 ] && [ "$(wal $UA)" = "$A2" ] && [ "$(sq "SELECT refs FROM yp_users WHERE id=${UA#u}")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='\''EXP:referral'\''")" = 2 ]'
+chk "ikinci alışveriş: engellenen davet tekrar denenmez, ödenmez" '[ "$CODE" = 200 ] && [ "$(wal $UA)" = "$A2" ] && [ "$(sq "SELECT refs FROM yp_users WHERE id=${UA#u}")" = 0 ] && [ "$(sq "SELECT ref_paid FROM yp_users WHERE id=${UB#u}")" = 2 ] && [ "$(sq "SELECT COUNT(*) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='\''EXP:referral'\''")" = 0 ]'
 chk "çekiliş: 150 + birikmiş 50 → +2 bilet" '[ "$(sq "SELECT n||'\''/'\''||acc FROM yp_raffle_tickets WHERE raffle_id=${R1#r} AND user_id=${UB#u}")" = "7/0" ]'
 api "$J_B" GET me/referrals ""
 api "$J_A" GET me/referrals ""
-chk "Hesabım › Davet: A'nın davet ettikleri (B, ödül alındı)" '[ "$CODE" = 200 ] && [ "$(j .data.refs[0].name)" = Alici_B ] && [ "$(j .data.refs[0].paid)" = true ]'
+chk "Hesabım › Davet: A'nın davet ettikleri (B, ödül verilmedi)" '[ "$CODE" = 200 ] && [ "$(j .data.refs[0].name)" = Alici_B ] && [ "$(j .data.refs[0].paid)" = false ] && [ "$(j .data.refs[0].blocked)" = true ]'
 api "$J_VP" GET admin/referrals ""
 chk "yönetim davet listesi: işaret görünür" '[ "$CODE" = 200 ] && [ "$(j .data.unseen)" = 1 ] && [ "$(j "[.data.refs[] | select(.u==\"$UB\")][0].flags[0].reason")" = same_ip ]'
 FID=$(j "[.data.refs[] | select(.u==\"$UB\")][0].flags[0].id")

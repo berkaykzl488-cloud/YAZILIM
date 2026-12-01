@@ -377,6 +377,10 @@ final class Orders
         if (!$R) {
             return false;
         }
+        // 0.9.1: aynı IP / IBAN / telefon → ödül ÖDENMEZ (ref_paid=2: engellendi), işaretlenir ve [vip] yetkilisine bildirilir
+        if (\YP\Growth\Referral::block($db, $b, $R)) {
+            return false;
+        }
         if ($db->exec('UPDATE {users} SET ref_paid=1 WHERE id=? AND ref_paid=0', [(int)$b['id']]) !== 1) {
             return false;
         }

@@ -17,7 +17,7 @@ use YP\Text;
  *   ilk tamamlanan alışveriş ≥ refMin → davet edene refBonus, davetliye refFriend (kredi, yalnız alışveriş);
  *   davet edenin ödüllü daveti refMax ile sınırlı; davetli başına BİR KEZ (users.ref_paid koşullu güncelleme).
  * Kötüye kullanım: ödeme anında davet eden ile davetli aynı IP'den giriş/kayıt yaptıysa ya da aynı IBAN / telefonu
- * kullanıyorsa ref_flags'e işaret düşülür ve [vip] yetkilisine bildirim gider. ENGELLEMEZ (sessiz engel yok).
+ * kullanıyorsa ödül ÖDENMEZ (0.9.1, block()); ref_flags'e işaret düşülür ve [vip] yetkilisine bildirim gider.
  */
 final class Referral
 {
@@ -83,7 +83,36 @@ final class Referral
         return $out;
     }
 
-    /** Ödül ödendikten hemen sonra (aynı işlem): işaretleri kaydet */
+    /**
+     * 0.9.1 (Orders::refCheck, ödemeden ÖNCE): davet eden ile davetli aynı IP'den giriş/kayıt yaptıysa ya da aynı IBAN /
+     * telefonu kullanıyorsa ödül ödenmez. Davetli bir kez değerlendirilir (ref_paid=2 → engellendi, tekrar denenmez);
+     * ref_flags'e paid=0 ile işaret düşer, [vip] yetkilisine bildirim gider. true → engellendi.
+     */
+    public static function block(Db $db, array $referred, array $referrer)
+    {
+        if (!$db->tableExists('ref_flags')) {
+            return false;
+        }
+        $sig = self::signals($db, $referred, $referrer);
+        if (!$sig) {
+            return false;
+        }
+        if ($db->exec('UPDATE {users} SET ref_paid=2 WHERE id=? AND ref_paid=0', [(int)$referred['id']]) !== 1) {
+            return true;
+        }
+        foreach ($sig as $s) {
+            $db->insertIgnore('ref_flags', ['referrer_id' => (int)$referrer['id'], 'referred_id' => (int)$referred['id'], 'reason' => $s[0], 'ip' => yp_str($s[1], 45),
+                'paid' => 0, 'seen' => 0, 't' => yp_now_ms()]);
+        }
+        $why = implode(', ', array_map([__CLASS__, 'reasonTxt'], array_column($sig, 0)));
+        Audit::log($db, null, 'ref_blocked', 'user', Ids::u($referred['id']), ['referrer' => Ids::u($referrer['id']), 'reasons' => array_column($sig, 0)]);
+        foreach (Ads::staffWith($db, 'vip') as $st) {
+            Notify::send($db, $st['id'], 'Davet ödülü engellendi: ' . $referrer['name'] . ' → ' . $referred['name'] . ' (' . $why . '). Ödül ödenmedi.', '#yonetim/vip/davet');
+        }
+        return true;
+    }
+
+    /** Ödül ödendikten hemen sonra (aynı işlem): işaretleri kaydet (0.9.1'den beri ödeme öncesi block() engeller; burası yedek) */
     public static function afterPaid(Db $db, array $referred)
     {
         if (!$referred['ref_by']) {
@@ -122,7 +151,7 @@ final class Referral
             $flags[(int)$f['referred_id']][] = ['id' => (int)$f['id'], 'reason' => $f['reason'], 'txt' => self::reasonTxt($f['reason']), 'ip' => $f['ip'], 'seen' => (bool)(int)$f['seen'], 't' => (int)$f['t']];
         }
         $L = array_map(function ($r) use ($flags) {
-            return ['u' => Ids::u($r['id']), 'name' => $r['name'], 'by' => Ids::u($r['ref_by']), 'byName' => $r['rname'], 'paid' => (bool)(int)$r['ref_paid'],
+            return ['u' => Ids::u($r['id']), 'name' => $r['name'], 'by' => Ids::u($r['ref_by']), 'byName' => $r['rname'], 'paid' => (int)$r['ref_paid'] === 1, 'blocked' => (int)$r['ref_paid'] === 2,
                 't' => (int)$r['created_at'], 'flags' => isset($flags[(int)$r['id']]) ? $flags[(int)$r['id']] : []];
         }, $rows);
         return ['refs' => $L, 'unseen' => (int)$db->val('SELECT COUNT(*) FROM {ref_flags} WHERE seen=0'), 'paid' => (int)$db->val('SELECT COUNT(*) FROM {users} WHERE ref_paid=1'),
@@ -133,7 +162,7 @@ final class Referral
     public static function mine(Db $db, $uid)
     {
         return array_map(function ($r) {
-            return ['id' => Ids::u($r['id']), 'name' => $r['name'], 'joined' => Text::monthYear($r['joined_at']), 'paid' => (bool)(int)$r['ref_paid']];
+            return ['id' => Ids::u($r['id']), 'name' => $r['name'], 'joined' => Text::monthYear($r['joined_at']), 'paid' => (int)$r['ref_paid'] === 1, 'blocked' => (int)$r['ref_paid'] === 2];
         }, $db->all('SELECT id, name, joined_at, ref_paid FROM {users} WHERE ref_by=? ORDER BY id DESC LIMIT 200', [(int)$uid]));
     }
 }
