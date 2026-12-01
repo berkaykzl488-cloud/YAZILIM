@@ -108,7 +108,9 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     const a1 = await pcall(M, 'POST', 'admin/ex/markets', { server: SV }), a2 = await pcall(M, 'POST', 'admin/ex/markets', { server: ST });
     const XS = await M.evaluate(() => S.exchange.map(x => x.id)); const [X1, X2] = [sq(`SELECT 'x'||id FROM yp_ex_markets WHERE server_id=${SV.slice(2)}`), sq(`SELECT 'x'||id FROM yp_ex_markets WHERE server_id=${ST.slice(2)}`)];
     const up = await pcall(M, 'PUT', 'admin/ex/markets', { place: 'CH2 · Mavi bayrak · Gardiyan yanı', markets: [{ id: X1, on: true, server: SV, unit: '100M', buy: 12.5, max: 10 }, { id: X2, on: true, server: ST, unit: '1 Won', buy: 1299.9, max: 1180 }] });
-    ok('iki pazar açık: PVP 12,50 / en fazla 10; TR 1.299,90 / en fazla 1.180', !a1.err && !a2.err && !up.err && sq(`SELECT COUNT(*) FROM yp_ex_markets WHERE is_on=1`) === '2', JSON.stringify([a1.err, a2.err, up.err, up.fields, XS]));
+    // 0.9: kur elle girilmez; "son bilinen R" ile başlangıç fiyatı (PVP R 11,36 → AL 12,50; TR R 1.181,73 → AL 1.299,90)
+    sq(`UPDATE yp_ex_markets SET ref=1136 WHERE id=${X1.slice(1)}`); sq(`UPDATE yp_ex_markets SET ref=118173 WHERE id=${X2.slice(1)}`);
+    ok('iki pazar açık: PVP 12,50 / en fazla 11,36; TR 1.299,90 / en fazla 1.181,73', !a1.err && !a2.err && !up.err && sq(`SELECT COUNT(*) FROM yp_ex_markets WHERE is_on=1`) === '2', JSON.stringify([a1.err, a2.err, up.err, up.fields, XS]));
     const st = await pcall(M, 'POST', 'admin/staff', { name: 'Operator', email: 'op@yangpazar.com', ad: 'Oper', soyad: 'Atör', password: 'Calisan-Sifre-9', perms: ['borsa'] });
     ok('[borsa] operatör oluşturuldu', !st.err, JSON.stringify(st));
 
@@ -157,9 +159,9 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     const card = (p, x) => p.evaluate(x => { const c = document.querySelector(`#bxGrid .bx-card[data-id="${x}"]`); if (!c) return null; const r = s => (c.querySelector(s) || {}).textContent || '';
       return { sat: r('.bx-row.sat .bx-p'), satS: r('.bx-row.sat .bx-s'), al: r('.bx-row.al .bx-p'), alS: r('.bx-row.al .bx-s'), satL: c.querySelector('.bx-row.sat').getAttribute('aria-label'), alL: c.querySelector('.bx-row.al').getAttribute('aria-label'), alDis: c.querySelector('.bx-row.al').disabled }; }, x);
     let c1 = await card(V, X1), c2 = await card(V, X2);
-    ok('PVP kart: SAT en fazla ₺10,00, AL ₺12,50; satıcı yokken fiyat görünür + "Şu an satıcı yok", AL açık', c1 && c1.sat === TLs(10) && c1.al === TLs(12.5) && /Şu an satıcı yok/.test(c1.alS) && !c1.alDis && /Henüz emir yok/.test(c1.satS), JSON.stringify(c1));
-    ok('TR kart: SAT ₺1.180,00 / AL ₺1.299,90 (uzun fiyat küçük yazı)', c2 && c2.sat === TLs(1180) && c2.al === TLs(1299.9) && await V.evaluate(x => !!document.querySelector(`#bxGrid .bx-card[data-id="${x}"] .bx-p.long`), X2), JSON.stringify(c2));
-    ok('erişilebilir etiket: "siteye sat: birim başına en fazla … bakiyene", "al: birim fiyat …"', /siteye sat: birim başına en fazla/.test(c1.satL) && /al: birim fiyat ₺12,50/.test(c1.alL), c1.satL + ' | ' + c1.alL);
+    ok('PVP kart: SAT en fazla ₺11,36, AL ₺12,50; satıcı yokken fiyat görünür + "Şu an satıcı yok", AL açık', c1 && c1.sat === TLs(11.36) && c1.al === TLs(12.5) && /Şu an satıcı yok/.test(c1.alS) && !c1.alDis && /İlk fiyatı sen belirle/.test(c1.satS), JSON.stringify(c1));
+    ok('TR kart: SAT ₺1.181,73 / AL ₺1.299,90 (uzun fiyat küçük yazı)', c2 && c2.sat === TLs(1181.73) && c2.al === TLs(1299.9) && await V.evaluate(x => !!document.querySelector(`#bxGrid .bx-card[data-id="${x}"] .bx-p.long`), X2), JSON.stringify(c2));
+    ok('erişilebilir etiket: "siteye sat: birim başına en fazla … bakiyene", "al: birim fiyat …"', /siteye sat, birim başına en fazla/.test(c1.satL) && /satın al, birim fiyat ₺12,50/.test(c1.alL), c1.satL + ' | ' + c1.alL);
     ok('"stokta" / "hemen" ifadesi yok', !/stokta|hemen/i.test(await txt(V, '#app .bxv')));
     await chk(V, 'borsa-ziyaretci'); await shot(V, '04-borsa-izgara-ziyaretci', true);
     await V.click('#app .bx-chip[data-s=tr]'); await V.waitForTimeout(300);
@@ -187,7 +189,7 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     ok('girişli: 5. öğe Hesabım (bağlantı)', b.items[4].k === 'hesabim' && b.items[4].l === 'Hesabım' && b.items[4].tag === 'A', JSON.stringify(b.items[4]));
     const P = V; // B oturumu
     await P.fill('#ex_qty', '5'); await P.dispatchEvent('#ex_qty', 'input'); await P.fill('#exb_b1', 'BoraKarakter');
-    ok('AL tek adım: 5 × 12,50 = 62,50; bakiye 250 → kalan 187,50; sıra notu (satıcı yok)', (await txt(P, '#ex_tot')).replace(/\s/g, '') === TLs(62.5).replace(/\s/g, '') && /kalan ₺187,50/.test(await txt(P, '#bx_bal')) && await P.isVisible('#ex_waitbox') && /Şu an satıcı yok/.test(await txt(P, '#ex_waitmsg')), await txt(P, '#modal'));
+    ok('AL tek adım: 5 × 12,50 = 62,50; bakiye 250 → kalan 187,50; eşleşme notu (satıcı yok)', (await txt(P, '#ex_tot')).replace(/\s/g, '') === TLs(62.5).replace(/\s/g, '') && /kalan ₺187,50/.test(await txt(P, '#bx_bal')) && /Şu an uygun satış emri yok/.test(await txt(P, '#ex_matchmsg')), await txt(P, '#modal'));
     await shot(P, '05-al-penceresi');
     await P.fill('#ex_qty', '100'); await P.dispatchEvent('#ex_qty', 'input'); await P.waitForTimeout(100);
     ok('yetersiz bakiye: düğme "Bakiye yükle · ₺1.000,00 eksik" (deposit), satın al gizli', await P.isVisible('#modal .bx-dep') && !await P.isVisible('#modal button.exgo') && /Bakiye yükle · ₺1\.000,00 eksik/.test(await txt(P, '#modal .bx-dep')) && await P.evaluate(() => document.querySelector('#modal .bx-dep').dataset.act === 'deposit'));
@@ -195,7 +197,7 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     await P.click('#modal [data-act=bx-qs][data-v="5"]'); await P.waitForTimeout(100);
     ok('hızlı adet 5: satın al düğmesi geri geldi', await P.isVisible('#modal button.exgo') && (await P.inputValue('#ex_qty')) === '5', (await P.inputValue('#ex_qty')) + ' ' + await txt(P, '#bx_bal') + ' ' + JSON.stringify(errs));
     await P.click('#modal button.exgo');
-    ok('AL: sipariş sıraya alındı → pencere kapandı → Hesabım', await toast(P, 'sıraya alındı') && await modalGone(P) && await until(P, () => route() === 'hesabim'));
+    ok('AL: sipariş alındı → pencere kapandı → Hesabım', await toast(P, 'alındı') && await modalGone(P) && await until(P, () => route() === 'hesabim'));
     ok('DB: sipariş 5 × 12,50 = 62,50; önce 50 kredi (Idempotency anahtarlı tek kayıt)', sq("SELECT qty||'/'||total||'/'||paid_credit FROM yp_ex_orders") === '5/6250/5000' && sq('SELECT COUNT(*) FROM yp_ex_orders') === '1');
     const O1 = 'B' + (1000 + +sq('SELECT id FROM yp_ex_orders'));
 
@@ -209,9 +211,9 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
       await C.focus('#ex_price'); await C.waitForTimeout(400); await chk(C, 'sat-odak');
       ok('390 px SAT: "Birim fiyatın" odaktayken yatay taşma yok, alan pencerede görünür', await C.evaluate(() => { const e = document.querySelector('#ex_price'), r = e.getBoundingClientRect(), b = document.querySelector('#modal .md.sheet').getBoundingClientRect();
         return document.documentElement.scrollWidth <= innerWidth && r.right <= innerWidth && r.left >= 0 && r.bottom <= b.bottom && r.top >= b.top; })); }
-    await C.fill('#ex_qty', '20'); await C.fill('#ex_price', '11'); await C.dispatchEvent('#ex_price', 'input');
+    await C.fill('#ex_qty', '20'); await C.fill('#ex_price', '12'); await C.dispatchEvent('#ex_price', 'input');
     await C.click('#modal [data-foot="1"] [data-act=bx-step]'); await C.waitForTimeout(200);
-    ok('tavan üstü fiyat (11 > 10): adım 1\'de kalır', (await txt(C, '#bx_stp')) === '1/2' && !await C.isVisible('#exf_f1'));
+    ok('tavan üstü fiyat (12 > 11,36): adım 1\'de kalır', (await txt(C, '#bx_stp')) === '1/2' && !await C.isVisible('#exf_f1'));
     await C.fill('#ex_price', '9'); await C.dispatchEvent('#ex_price', 'input');
     ok('satılırsa bakiyene: 20 × 9 = 180', (await txt(C, '#ex_tot')).replace(/\s/g, '') === TLs(180).replace(/\s/g, '') && /20 × ₺9,00/.test(await txt(C, '#bx_sum')));
     await shot(C, '07-sat-adim1');
@@ -223,13 +225,13 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     ok('SAT: emir yayında → pencere kapandı; DB aktif emir 20 × 9', await toast(C, 'Emriniz yayında') && await modalGone(C) && sq("SELECT qty||'/'||price||'/'||status FROM yp_ex_offers") === '20/900/aktif');
     ok('şifre tarayıcı belleğinde yok', await C.evaluate(pw => !JSON.stringify(S).includes(pw), PW));
     await until(C, () => !!document.querySelector('#bxMine .bx-f'));
-    ok('Bekleyen işlemlerim: satış emri kartı "Satışta · sırada", iptal düğmesi', /Satışta · sırada/.test(await txt(C, '#bxMine')) && await C.locator('#bxMine [data-act=of-cancel]').count() === 1);
+    ok('Bekleyen işlemlerim: satış emri kartı "Kısmen eşleşti" (B\'nin bekleyen 5 adedi hemen eşleşti), iptal düğmesi', /Kısmen eşleşti/.test(await txt(C, '#bxMine')) && await C.locator('#bxMine [data-act=of-cancel]').count() === 1);
     c1 = await card(C, X1);
-    ok('kart: SAT altında "Sıra başı ₺9,00"; AL altında net stok "Satışta 15" (20 − B\'nin 5 eşlenmemiş adedi)', /Sıra başı ₺9,00/.test(c1.satS) && /Satışta 15/.test(c1.alS), JSON.stringify(c1));
+    ok('kart: SAT altında "Sıra başı ₺9,00"; AL altında "Satışta 15" (20 − B\'nin alımıyla eşleşen 5)', /Sıra başı ₺9,00/.test(c1.satS) && /Satışta 15/.test(c1.alS), JSON.stringify(c1));
     await chk(C, 'borsa-satici'); await shot(C, '09-borsa-bekleyen-emir', true);
     /* ikinci emir: iptal onayı */
     await MOB.click(C, `#bxGrid .bx-card[data-id="${X1}"] [data-act=bx-sat]`); await C.waitForSelector('#modal form[data-form=exoffer]');
-    await C.fill('#ex_qty', '3'); await C.fill('#ex_price', '9.8'); await C.click('#modal [data-foot="1"] [data-act=bx-step]');
+    await C.fill('#ex_qty', '3'); await C.fill('#ex_price', '9'); await C.click('#modal [data-foot="1"] [data-act=bx-step]');
     await C.fill('#exf_f1', 'cem_hesap'); await C.fill('#exf_f2', PW); await C.fill('#exf_f3', 'CemKarakter'); await C.selectOption('#exf_f6', 'Hemen'); await C.check('#ex_ok'); await C.click('#modal button.exgo');
     ok('ikinci emir yayında', await toast(C, 'Emriniz yayında') && await modalGone(C) && await until(C, () => document.querySelectorAll('#bxMine .bx-f').length === 2), await C.evaluate(() => document.querySelector('#toasts').textContent + ' | ' + (document.querySelector('#modal').textContent || '').slice(0, 300) + ' | ' + S.exOffers.map(o => o.id + ':' + o.qty + o.status).join(',') + ' V:' + [...document.querySelectorAll('#modal form input, #modal form select')].map(x => x.id + '=' + (x.type === 'checkbox' ? x.checked : x.value) + (x.checkValidity() ? '' : '!')).join(',') + ' A:' + (document.activeElement || {}).className + ' B:' + ((document.querySelector('#modal button.exgo') || {}).outerHTML || '')));
     const OF2 = await C.evaluate(() => [...document.querySelectorAll('#bxMine .bx-f')].map(x => x.dataset.id).find(id => S.exOffers.find(o => o.id === id && o.qty === 3)));
@@ -240,7 +242,7 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
 
     /* ---------- 9. operatör çağrısı: Borsa noktası, bekleyen sipariş kartı ---------- */
     await nav(P, 'borsa', 900);
-    ok('B: Bekleyen işlemlerim — alım kartı "Sırada", 4 adım çizgisi, teslim 0/5', await until(P, () => !!document.querySelector('#bxMine .bx-o')) && /Sırada/.test(await txt(P, '#bxMine .bx-o')) && await P.locator('#bxMine .bx-o .bx-steps li').count() === 4 && /Teslim 0\/5/.test(await txt(P, '#bxMine .bx-o')));
+    ok('B: Bekleyen işlemlerim — C emri gelince alım kendiliğinden eşleşti: "Eşleşti — teslim ediliyor", adım çizgisi yok, teslim 0/5', await until(P, () => !!document.querySelector('#bxMine .bx-o')) && /Eşleşti — teslim ediliyor/.test(await txt(P, '#bxMine .bx-o')) && await P.locator('#bxMine .bx-o .bx-steps li').count() === 0 && /Teslim 0\/5/.test(await txt(P, '#bxMine .bx-o')));
     const O = await mk('operator', { width: 1280, height: 900 }); await O.goto(B + '/'); await O.waitForSelector('#hdr [data-act=login]'); await login(O, 'Operator', 'Calisan-Sifre-9'); await modalGone(O);
     const cl = await pcall(O, 'POST', `admin/ex/orders/${O1}/claim`, {}); const ca = await pcall(O, 'POST', `admin/ex/orders/${O1}/call`, { msg: 'Mavi bayrağa gelin.' });
     ok('operatör üstlendi ve çağırdı', !cl.err && !ca.err, JSON.stringify([cl.err, ca.err]));

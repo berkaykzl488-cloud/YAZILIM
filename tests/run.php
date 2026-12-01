@@ -1014,6 +1014,7 @@ require __DIR__ . '/unit_p1.php';
 require __DIR__ . '/unit_p2.php';
 require __DIR__ . '/unit_p3.php';
 require __DIR__ . '/unit_wa.php';
+require __DIR__ . '/unit_borsa.php';
 
 echo "\nSONUÇ (birim): $PASS geçti, $FAIL kaldı\n";
 exit($FAIL ? 1 : 0);

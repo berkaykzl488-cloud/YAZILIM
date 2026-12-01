@@ -4,20 +4,23 @@
  *
  * Üye:
  *   GET  exchange                         pazarlar, satış sırası (satıcılar maskeli), stok, net stok (net: satışta − eşlenmemiş açık sipariş); girişliyse kendi siparişleri ve emirleri
- *   GET  exchange/quote?m=&qty=           sunucu exQuote: sabit fiyatla tutar, stok, eksik adet
- *   POST exchange/orders                  {market, qty, f}  alım siparişi (Idempotency-Key ZORUNLU) — tutar ESCROW:EX'e
- *   POST exchange/offers                  {market, qty, price, f, ok}  satış emri (gizli alanlar şifreli)
+ *   GET  exchange/quote?m=&qty=           AL fiyatı (R × (1 + makas)), tutar, hemen eşleşebilecek adet (0.9 eşleşme planı)
+ *   POST exchange/orders                  {market, qty, f, price?}  alım siparişi (Idempotency-Key ZORUNLU) — tutar ESCROW:EX'e, hemen eşleşir
+ *   POST exchange/offers                  {market, qty, price ≤ R, f, ok}  satış emri (gizli alanlar şifreli); bekleyen alımlarla eşleşir
  *   POST exchange/offers/{id}/cancel      sahibi ya da [borsa]
+ *   POST exchange/orders/{id}/cancel-rest eşleşmeyen kalanı iptal et, tutarı iade (alıcı)
  *   PUT  exchange/orders/{id}/fields      {f}  bilgi istenen siparişte bilgileri güncelle
  *   POST exchange/orders/{id}/ready       "Geldim, hazırım"
  *   GET  me/exchange                      Hesabım › Borsa işlemlerim
- * Operatör [borsa]:
- *   GET  admin/ex/orders?f=&srv=&q=       sipariş listesi · GET admin/ex/orders/{id}[?reveal=1] ayrıntı (reveal: gizli bilgiler, audit'li)
+ * Operatör [borsa] (kendi alım/satışında işlem yapamaz — P8b):
+ *   GET  admin/ex/orders?f=&srv=&q=       sipariş listesi (f: teslim | bekleyen | tamam | iptal | acik) · GET admin/ex/orders/{id}[?reveal=1]
  *   GET  admin/ex/offers?hist=            satış emirleri
- *   POST admin/ex/orders/{id}/claim | pair {offer,qty} | unpair {offer} | unpair-all | match | deliver {qty} | done | cancel | call {msg} | info {msg}
+ *   POST admin/ex/orders/{id}/parts/{p}/deliver   parça teslim edildi → satıcıya ödeme   ·   …/parts/{p}/fail  teslim alınamadı → yeniden eşle
+ *   POST admin/ex/orders/{id}/claim | match (yeniden eşle) | deliver {qty} | done | cancel | cancel-rest | call {msg} | info {msg}
  *   POST admin/ex/power {on}  ·  PUT admin/ex/switch {k}  ·  PUT admin/ex/offmsg {msg}
  * Ayarlar [borsa_ayar]:
- *   GET  admin/ex/settings · PUT|POST admin/ex/markets · DELETE admin/ex/markets/{id}
+ *   GET  admin/ex/settings · PUT admin/ex/markets {place, model:{spread,minProfit,refN,maxSplit}, markets:[{id,on,server,unit}]}
+ *   POST admin/ex/markets · DELETE admin/ex/markets/{id}   (0.9: fiyat elle girilmez)
  *   PUT|POST admin/ex/fields/{set} (set: buy|sell) · DELETE admin/ex/fields/{set}/{key} · POST admin/ex/fields/{set}/{key}/up
  *   PUT  admin/ex/notify {mail:{borsa,call,…}, sms:{…}}  borsa / EP e-posta ve WhatsApp (iç ad sms) bildirimleri
  */
@@ -57,7 +60,7 @@ return function (Router $r) {
             return $data;
         }
         $data['set'] = array_merge(isset($data['set']) ? $data['set'] : [], Exchange::publicCfg($db), ['hh' => Ep::hh($db)]);
-        $data['exchange'] = array_map([Exchange::class, 'presentMarket'], Exchange::markets($db, true));
+        $data['exchange'] = Exchange::presentMarkets($db, Exchange::markets($db, true));
         $data += $fieldsOut($db);
         $data['epProducts'] = Ep::publicProducts($db);
         return $data;
@@ -75,7 +78,8 @@ return function (Router $r) {
     // Yönetim › Bugün: açık borsa siparişi, stoğu azalan EP paketi
     Hooks::on('admin_queues', function (array $q, Db $db, $u) {
         if (Perm::has($u, 'borsa')) {
-            $q['borsa'] = (int)$db->val("SELECT COUNT(*) FROM {ex_orders} WHERE status IN ('bekliyor','islemde','bilgi','kismen')");
+            $q['borsa'] = Exchange::deliverCount($db);   // eşleşmiş, teslim bekleyen alım
+            $q['exwait'] = Exchange::waitCount($db);     // "Kârsız / eşleşemeyen alım" uyarısı
         }
         if (Perm::has($u, 'ep')) {
             $q['eplow'] = (int)$db->val("SELECT COUNT(*) FROM {ep_products} p WHERE p.is_on=1 AND p.deleted_at IS NULL AND (SELECT COUNT(*) FROM {ep_codes} c WHERE c.product_id=p.id AND c.status='stok')<3");
@@ -112,7 +116,7 @@ return function (Router $r) {
             $x = Exchange::xid($m['id']);
             $net[$x] = max(0, $stock[$x] - (isset($dem[(int)$m['id']]) ? $dem[(int)$m['id']] : 0));
         }
-        $out = ['markets' => array_map([Exchange::class, 'presentMarket'], $mk), 'stock' => (object)$stock, 'net' => (object)$net, 'set' => Exchange::publicCfg($db),
+        $out = ['markets' => Exchange::presentMarkets($db, $mk), 'stock' => (object)$stock, 'net' => (object)$net, 'set' => Exchange::publicCfg($db),
             'book' => Exchange::presentOffers($db, $book, 'public', $u ? $u['id'] : null), 'users' => Exchange::maskedSellers($db, $book, $u ? $u['id'] : null)];
         if ($u) {
             $out['mine'] = $mine($db, $u['id']);
@@ -131,12 +135,21 @@ return function (Router $r) {
         foreach ($db->all("SELECT * FROM {ex_offers} WHERE market_id=? AND status='aktif' AND left_qty>0", [(int)$m['id']]) as $x) {
             $offers[(int)$x['id']] = Exchange::engOffer($x);
         }
-        $qt = Engine::quote($offers, $qty, Engine::marginBp($m['margin_bp'], Exchange::globalMarginBp($db)));
+        $cfg = Exchange::model($db);
+        $pr = Exchange::prices($db, $m, $cfg);
         $stock = Engine::stock($offers);
-        $price = $m['buy'] === null ? null : (int)$m['buy'];
-        return ['data' => ['m' => Exchange::xid($m['id']), 'qty' => $qty, 'price' => $price === null ? null : Text::tl($price),
-            'total' => $price === null ? null : Text::tl($price * $qty), 'stock' => $stock, 'miss' => max(0, $qty - $stock), 'ok' => $qt['ok'],
-            'avg' => Text::tl($qt['avg'])]];
+        $now = 0;
+        $parts = 0;
+        if ($pr['al'] !== null) {
+            $me = Auth::$user ? (int)Auth::$user['id'] : 0;
+            foreach (Engine::plan(Engine::eligible($offers, $pr['al'], $cfg['minBp'], $me), $qty, $cfg['maxSplit']) as $f) {
+                $now += (int)$f['qty'];
+                $parts++;
+            }
+        }
+        return ['data' => ['m' => Exchange::xid($m['id']), 'qty' => $qty, 'price' => $pr['al'] === null ? null : Text::tl($pr['al']),
+            'ref' => $pr['ref'] === null ? null : Text::tl($pr['ref']), 'total' => $pr['al'] === null ? null : Text::tl($pr['al'] * $qty), 'stock' => $stock,
+            'now' => $now, 'parts' => $parts, 'wait' => max(0, $qty - $now), 'miss' => max(0, $qty - $stock), 'ok' => $now >= $qty]];
     }, ['auth' => 'none', 'csrf' => false]);
 
     $r->post('exchange/orders', function (Req $q, Db $db) {
@@ -148,7 +161,13 @@ return function (Router $r) {
             $me = $db->one('SELECT * FROM {users} WHERE id=?', [(int)$u['id']]);
             $o = Exchange::placeOrder($db, $me, $in);
             $p = Exchange::presentOrders($db, [$o], 'owner', true)[0];
-            return ['msg' => '#' . $p['id'] . ' sıraya alındı.', 'data' => ['order' => $p], 'patch' => ['upsert' => ['exOrders' => [$p]], 'me' => Api::me($db)]];
+            $m = 0;
+            foreach ($p['fills'] as $f) {
+                $m += (int)$f['qty'];
+            }
+            $msg = $m >= $p['qty'] ? '#' . $p['id'] . ' eşleşti, teslim ediliyor.' : ($m > 0 ? '#' . $p['id'] . ': ' . Rules::num($m) . ' adet eşleşti, kalan ' . Rules::num($p['qty'] - $m)
+                . ' adet bekliyor.' : '#' . $p['id'] . ' alındı; uygun satış emri gelince otomatik eşleşecek.');
+            return ['msg' => $msg, 'data' => ['order' => $p, 'matched' => $m], 'patch' => ['upsert' => ['exOrders' => [$p]], 'me' => Api::me($db)]];
         });
     }, ['auth' => 'user']);
 
@@ -159,9 +178,10 @@ return function (Router $r) {
         RateLimit::enforce('exoffer:' . (int)$u['id'], 30, 3600, true, 'Bir saatte en fazla 30 satış emri verebilirsiniz.');
         return IdemTx::run($db, $u['id'], $key, 'POST exchange/offers', function (Db $db) use ($u, $in) {
             $me = $db->one('SELECT * FROM {users} WHERE id=?', [(int)$u['id']]);
-            list($of, $rank) = Exchange::placeOffer($db, $me, $in);
+            list($of, $rank, $got) = Exchange::placeOffer($db, $me, $in);
             $p = Exchange::presentOffers($db, [$of], 'owner', $u['id'])[0];
-            return ['msg' => 'Emriniz yayında' . ($rank ? ', fiyat sıralamasında ' . $rank . '. sıradasınız' : '') . '.', 'data' => ['offer' => $p, 'rank' => $rank],
+            return ['msg' => 'Emriniz yayında' . ($rank ? ', fiyat sıralamasında ' . $rank . '. sıradasınız' : '') . '.' . ($got > 0 ? ' ' . Rules::num($got) . ' adet hemen bir alımla eşleşti.' : ''),
+                'data' => ['offer' => $p, 'rank' => $rank, 'matched' => $got],
                 'patch' => ['upsert' => ['exOffers' => [$p]]]];
         });
     }, ['auth' => 'user']);
@@ -190,6 +210,22 @@ return function (Router $r) {
         return $own($q, $db, function (Db $db, $me, $o, $in) {
             Exchange::fixFields($db, $me, $o, isset($in['f']) ? $in['f'] : $in);
             return 'Bilgiler güncellendi, sipariş tekrar sırada.';
+        });
+    }, ['auth' => 'user']);
+    // eşleşmeyen kalanı iptal (alıcı): kalan adedin tutarı iade edilir; eşleşen kısım teslim edilmeye devam eder
+    $r->post('exchange/orders/{id}/cancel-rest', function (Req $q, Db $db) {
+        $u = Auth::$user;
+        $key = IdemTx::key($q, false);
+        return IdemTx::run($db, $u['id'], $key, 'POST ' . $q->path, function (Db $db) use ($q, $u) {
+            $o = Exchange::lockOrderM($db, $q->param('id'));
+            if ((int)$o['user_id'] !== (int)$u['id']) {
+                throw HttpError::forbidden('Bu sipariş size ait değil.');
+            }
+            $me = $db->one('SELECT * FROM {users} WHERE id=?', [(int)$u['id']]);
+            $r = Exchange::cancelRest($db, $me, $o);
+            $p = Exchange::presentOrders($db, [$db->one('SELECT * FROM {ex_orders} WHERE id=?', [(int)$o['id']])], 'owner', true)[0];
+            return ['msg' => 'Kalan ' . Rules::num($r['n']) . ' adet iptal edildi, ' . Rules::tl($r['back']) . ' bakiyenize iade edildi.', 'data' => ['order' => $p, 'back' => Text::tl($r['back'])],
+                'patch' => ['upsert' => ['exOrders' => [$p]], 'me' => Api::me($db)]];
         });
     }, ['auth' => 'user']);
     $r->post('exchange/orders/{id}/ready', function (Req $q, Db $db) use ($own) {
@@ -232,7 +268,10 @@ return function (Router $r) {
         $p = [];
         $f = $q->q('f', 'hepsi');
         $grp = ['bekliyor' => "o.status IN ('bekliyor','islemde','bilgi')", 'kismen' => "o.status='kismen'", 'tamam' => "o.status='tamam'", 'iptal' => "o.status='iptal'",
-            'acik' => "o.status IN ('bekliyor','islemde','bilgi','kismen')"];
+            'acik' => "o.status IN ('bekliyor','islemde','bilgi','kismen')",
+            // 0.9 operatör adım 1: teslim bekleyen (eşleşmiş parçası teslim edilmemiş) / eşleşme bekleyen (kalanı var)
+            'teslim' => "o.status IN ('bekliyor','islemde','bilgi','kismen') AND EXISTS (SELECT 1 FROM {ex_fills} f WHERE f.order_id=o.id AND f.paid_qty<f.qty)",
+            'bekleyen' => "o.status IN ('bekliyor','islemde','bilgi','kismen') AND o.qty > (SELECT COALESCE(SUM(f.qty),0) FROM {ex_fills} f WHERE f.order_id=o.id)"];
         if (isset($grp[$f])) {
             $w[] = $grp[$f];
         }
@@ -260,6 +299,8 @@ return function (Router $r) {
         foreach ($db->all('SELECT status, COUNT(*) AS n FROM {ex_orders} GROUP BY status') as $c) {
             $counts[$c['status']] = (int)$c['n'];
         }
+        $counts['_teslim'] = Exchange::deliverCount($db);
+        $counts['_bekleyen'] = Exchange::waitCount($db);
         return ['data' => ['orders' => Exchange::presentOrders($db, $rows, 'staff', false), 'counts' => $counts,
             'users' => Exchange::staffUsers($db, array_merge(array_column($rows, 'user_id'), array_column($rows, 'staff_id'))),
             'escrow' => Text::tl(\YP\Money\Ledger::balance($db, 'ESCROW:EX'))]];
@@ -289,7 +330,7 @@ return function (Router $r) {
         $key = IdemTx::key($q, false);
         $in = Api::body($q);
         return IdemTx::run($db, $u['id'], $key, $q->method . ' ' . $q->path, function (Db $db) use ($q, $u, $in, $fn, $detail) {
-            $o = Exchange::lockOrder($db, $q->param('id'));
+            $o = Exchange::lockOrderM($db, $q->param('id')); // kilit sırası: pazar → sipariş (eşleşmeyle aynı)
             $me = $db->one('SELECT * FROM {users} WHERE id=?', [(int)$u['id']]);
             // P8b: operatör, alıcısı ya da (eşlenen/eşlenecek) satıcısı olduğu borsa siparişinde işlem yapamaz
             $parties = array_merge([$o['user_id']], array_column(Exchange::fillsOf($db, $o['id']), 'seller_id'));
@@ -311,31 +352,31 @@ return function (Router $r) {
             return 'İşlemi üstlendiniz.';
         });
     }, $S('borsa'));
-    $r->post('admin/ex/orders/{id}/pair', function (Req $q, Db $db) use ($op) {
-        return $op($q, $db, function (Db $db, $me, $o, $in) {
-            $n = Exchange::pair($db, $me, $o, isset($in['offer']) ? $in['offer'] : '', isset($in['qty']) ? $in['qty'] : 0);
-            return Rules::num($n) . ' adet #' . Exchange::ofid(Exchange::parseOffer($in['offer'])) . ' emriyle eşlendi.';
+    // 0.9 operatör adım 3: parça (eşleşme) teslim edildi → satıcıya ödeme; teslim alınamadı → emir kapanır, kalan yeniden eşleşir
+    $r->post('admin/ex/orders/{id}/parts/{p}/deliver', function (Req $q, Db $db) use ($op) {
+        return $op($q, $db, function (Db $db, $me, $o) use ($q) {
+            $res = Exchange::deliverPart($db, $me, $o, $q->param('p'));
+            return $res['done'] ? 'Teslim edildi; sipariş tamamlandı, satıcıya ' . Rules::tl($res['paid']) . ' ödendi.'
+                : 'Teslim edildi; satıcıya ' . Rules::tl($res['paid']) . ' ödendi.';
         });
     }, $S('borsa'));
-    $r->post('admin/ex/orders/{id}/unpair', function (Req $q, Db $db) use ($op) {
-        return $op($q, $db, function (Db $db, $me, $o, $in) {
-            $n = Exchange::unpair($db, $me, $o, isset($in['offer']) ? $in['offer'] : '');
-            if (!$n) {
-                throw HttpError::conflict('Silinecek eşleme yok.');
-            }
-            return 'Eşleme silindi, ' . Rules::num($n) . ' adet satış emrine geri döndü.';
-        });
-    }, $S('borsa'));
-    $r->post('admin/ex/orders/{id}/unpair-all', function (Req $q, Db $db) use ($op) {
-        return $op($q, $db, function (Db $db, $me, $o) {
-            $n = Exchange::unpair($db, $me, $o, null);
-            return $n ? Rules::num($n) . ' adet eşleme silindi, satış emirlerine geri döndü.' : 'Silinecek eşleme yok.';
+    $r->post('admin/ex/orders/{id}/parts/{p}/fail', function (Req $q, Db $db) use ($op) {
+        return $op($q, $db, function (Db $db, $me, $o) use ($q) {
+            $n = Exchange::failPart($db, $me, $o, $q->param('p'));
+            return Rules::num($n) . ' adet teslim alınamadı olarak işaretlendi; satıcının emri kapatıldı, kalan yeniden eşleştirildi.';
         });
     }, $S('borsa'));
     $r->post('admin/ex/orders/{id}/match', function (Req $q, Db $db) use ($op) {
         return $op($q, $db, function (Db $db, $me, $o) {
-            $n = Exchange::match($db, $me, $o['market_id']);
-            return $n ? Rules::num($n) . ' adet en ucuz satış emirleriyle eşleşti.' : 'Şu an eşleşecek satış emri yok.';
+            $n = Exchange::rematch($db, $me, $o);
+            return $n ? Rules::num($n) . ' adet uygun satış emirleriyle eşleşti.' : 'Şu an kârlı eşleşecek satış emri yok.';
+        });
+    }, $S('borsa'));
+    $r->post('admin/ex/orders/{id}/cancel-rest', function (Req $q, Db $db) use ($op) {
+        return $op($q, $db, function (Db $db, $me, $o) {
+            $r = Exchange::cancelRest($db, $me, $o);
+            Audit::log($db, $me['id'], 'ex_cancel_rest', 'ex_order', Exchange::oid($o['id']), ['qty' => $r['n'], 'refund' => $r['back']]);
+            return 'Eşleşmeyen ' . Rules::num($r['n']) . ' adet iptal edildi, ' . Rules::tl($r['back']) . ' alıcıya iade edildi.';
         });
     }, $S('borsa'));
     $r->post('admin/ex/orders/{id}/deliver', function (Req $q, Db $db) use ($op) {
@@ -429,8 +470,31 @@ return function (Router $r) {
         foreach ($db->all("SELECT market_id, COALESCE(SUM(left_qty),0) AS n, MIN(price) AS p FROM {ex_offers} WHERE status='aktif' AND left_qty>0 GROUP BY market_id") as $x) {
             $stock[Exchange::xid($x['market_id'])] = ['n' => (int)$x['n'], 'min' => Text::tl($x['p'])];
         }
-        return array_merge(['markets' => array_map([Exchange::class, 'presentMarket'], Exchange::markets($db)), 'place' => (string)Exchange::cfg($db)['exPlace'],
-            'stock' => (object)$stock,
+        // canlı durum: pazar başına açık satış emri, eşleşme bekleyen alım ve nedenleri (kârsız / stok yok / bölme sınırı), teslim bekleyen
+        $cfg = Exchange::model($db);
+        $mstat = [];
+        foreach (Exchange::markets($db) as $m) {
+            $st = ['offers' => (int)$db->val("SELECT COUNT(*) FROM {ex_offers} WHERE market_id=? AND status='aktif' AND left_qty>0", [(int)$m['id']]),
+                'wait' => 0, 'waitQty' => 0, 'kar' => 0, 'stok' => 0, 'bolme' => 0, 'teslim' => 0];
+            foreach ($db->all('SELECT o.*, (SELECT COALESCE(SUM(f.qty),0) FROM {ex_fills} f WHERE f.order_id=o.id) AS mq, (SELECT COUNT(DISTINCT f.offer_id) FROM {ex_fills} f WHERE f.order_id=o.id) AS np,'
+                . ' (SELECT COUNT(*) FROM {ex_fills} f WHERE f.order_id=o.id AND f.paid_qty<f.qty) AS nd FROM {ex_orders} o WHERE o.market_id=? AND o.status IN ' . Exchange::OPEN_SQL, [(int)$m['id']]) as $o) {
+                if ((int)$o['nd'] > 0) {
+                    $st['teslim']++;
+                }
+                if ((int)$o['mq'] < (int)$o['qty']) {
+                    $st['wait']++;
+                    $st['waitQty'] += (int)$o['qty'] - (int)$o['mq'];
+                    $k = Exchange::waitReason($db, $o, (int)$o['mq'], (int)$o['np'], $cfg)['k'];
+                    if (isset($st[$k])) {
+                        $st[$k]++;
+                    }
+                }
+            }
+            $mstat[Exchange::xid($m['id'])] = $st;
+        }
+        return array_merge(['markets' => Exchange::presentMarkets($db, Exchange::markets($db)), 'place' => (string)Exchange::cfg($db)['exPlace'],
+            'model' => ['spread' => $cfg['spreadBp'] / 100, 'minProfit' => $cfg['minBp'] / 100, 'refN' => $cfg['refN'], 'maxSplit' => $cfg['maxSplit']],
+            'mstat' => (object)$mstat, 'stock' => (object)$stock,
             'notify' => ['mail' => ['borsa' => $ev($mail, 'borsa', false), 'call' => $ev($mail, 'call', false), 'ep_code' => $ev($mail, 'ep_code', false), 'borsa_off' => $ev($mail, 'borsa_off', false)],
                 'sms' => ['borsa' => $ev($sms, 'borsa', false), 'call' => $ev($sms, 'call', false), 'ep_code' => $ev($sms, 'ep_code', false), 'borsa_off' => $ev($sms, 'borsa_off', false)],
                 'mailOn' => !empty($mail['on']), 'smsOn' => \YP\Sms\Sms::canSend($sms, 'call')]], $fieldsOut($db));
@@ -445,7 +509,10 @@ return function (Router $r) {
             'set' => Exchange::publicCfg($db)]];
     };
 
-    // exrates: {place, markets:[{id, on, server, unit, buy, max, margin}]}
+    /*
+     * Borsa ayarları (0.9): {place, model:{spread, minProfit, refN, maxSplit}, markets:[{id, on, server, unit}]}. Fiyat elle girilmez
+     * (eski buy / max / margin alanları yok sayılır). Kayıttan sonra tüm açık pazarlarda eşleşme yeniden denenir (ör. asgari kâr düştüyse).
+     */
     $r->put('admin/ex/markets', function (Req $q, Db $db) use ($setsResp) {
         $in = Api::body($q);
         return $db->tx(function (Db $db) use ($in, $setsResp) {
@@ -453,6 +520,39 @@ return function (Router $r) {
             $place = isset($in['place']) && is_scalar($in['place']) ? trim((string)$in['place']) : null;
             if ($place !== null && ($place === '' || mb_strlen($place, 'UTF-8') > 160)) {
                 $err['ex_pl'] = 'Teslimat yerini yazın (en fazla 160 karakter).';
+            }
+            $patch = [];
+            if (isset($in['model']) && is_array($in['model'])) {
+                $md = $in['model'];
+                $num = function ($k, $min, $max, $msg, $int = false) use ($md, &$err, &$patch) {
+                    if (!array_key_exists($k, $md)) {
+                        return null;
+                    }
+                    $v = is_scalar($md[$k]) ? str_replace(',', '.', trim((string)$md[$k])) : '';
+                    if (!is_numeric($v) || (float)$v < $min || (float)$v > $max || ($int && (int)$v != (float)$v)) {
+                        $err['exm_' . $k] = $msg;
+                        return null;
+                    }
+                    return $int ? (int)$v : round((float)$v, 2);
+                };
+                $sp = $num('spread', 0.5, 50, 'Makas %0,5 ile %50 arasında olmalı.');
+                $mp = $num('minProfit', 0, 30, 'Asgari kâr %0 ile %30 arasında olmalı.');
+                $rn = $num('refN', 1, 20, 'Referans için 1 ile 20 arasında emir sayısı girin.', true);
+                $ms = $num('maxSplit', 1, 5, 'Bölme hakkı 1 ile 5 arasında olmalı.', true);
+                $cur = Exchange::cfg($db);
+                $spE = $sp !== null ? $sp : (float)$cur['exSpread'];
+                $mpE = $mp !== null ? $mp : (float)$cur['exMinProfit'];
+                // satıcı en fazla R'den satar: R fiyatlı emir bile kârlı olmalı → asgari kâr < makas / (1 + makas)
+                if (!isset($err['exm_spread']) && !isset($err['exm_minProfit']) && Rules::bp($mpE) * (10000 + Rules::bp($spE)) >= Rules::bp($spE) * 10000) {
+                    $lim = floor($spE / (1 + $spE / 100) * 100) / 100;
+                    $err['exm_minProfit'] = 'Asgari kâr makastan küçük olmalı: makas %' . str_replace('.', ',', (string)$spE) . ' iken en fazla %'
+                        . str_replace('.', ',', (string)$lim) . ' olabilir (yoksa tavandaki satış emirleri hiç eşleşmez).';
+                }
+                foreach (['exSpread' => $sp, 'exMinProfit' => $mp, 'exRefN' => $rn, 'exMaxSplit' => $ms] as $k => $v) {
+                    if ($v !== null) {
+                        $patch[$k] = $v;
+                    }
+                }
             }
             $L = isset($in['markets']) && is_array($in['markets']) ? $in['markets'] : [];
             $seen = [];
@@ -484,29 +584,8 @@ return function (Router $r) {
                     $u = trim((string)$x['unit']);
                     $set['unit'] = yp_str($u !== '' ? $u : $m['unit'], 40);
                 }
-                if (array_key_exists('buy', $x)) {
-                    $b = $x['buy'] === null || $x['buy'] === '' ? null : Text::kurus($x['buy']);
-                    if ($x['buy'] !== null && $x['buy'] !== '' && ($b === null || $b < 0)) {
-                        $err['xr_bp_' . Exchange::xid($id)] = 'Fiyat geçersiz.';
-                    }
-                    $set['buy'] = $b > 0 ? $b : null;
-                }
-                if (array_key_exists('max', $x)) {
-                    $mx = Text::kurus($x['max']);
-                    if ($mx === null || $mx < 0 || $mx > 100000000) {
-                        $err['xr_mx_' . Exchange::xid($id)] = 'Tavan fiyat geçersiz.';
-                    }
-                    $set['max'] = max(0, (int)$mx);
-                }
-                if (array_key_exists('margin', $x)) {
-                    $set['margin_bp'] = $x['margin'] === null || $x['margin'] === '' ? null : max(0, min(10000, Rules::bp($x['margin'])));
-                }
                 if (array_key_exists('on', $x)) {
-                    $set['is_on'] = yp_bool($x['on']) ? 1 : 0;
-                }
-                $buy = array_key_exists('buy', $set) ? $set['buy'] : $m['buy'];
-                if (!empty($set['is_on']) && !$buy) {
-                    $set['is_on'] = 0; // fiyatı olmayan satır açılamaz (demo xrApply)
+                    $set['is_on'] = yp_bool($x['on']) ? 1 : 0; // fiyatı henüz oluşmamış server da açılabilir: ilk satış emirleri fiyatı belirler
                 }
                 $up[$id] = $set;
             }
@@ -532,12 +611,18 @@ return function (Router $r) {
                 $db->update('ex_markets', $set, 'id=?', [$id]);
             }
             if ($place !== null) {
-                Exchange::setCfg($db, ['exPlace' => yp_str($place, 160)], Auth::$user['id']);
+                $patch['exPlace'] = yp_str($place, 160);
             }
-            Audit::log($db, Auth::$user['id'], 'ex_rates', 'ex_market', '', ['n' => count($up), 'place' => $place]);
-            return $setsResp($db, 'Borsa fiyatları kaydedildi.');
+            if ($patch) {
+                Exchange::setCfg($db, $patch, Auth::$user['id']);
+                Settings::clearCache();
+            }
+            Audit::log($db, Auth::$user['id'], 'ex_rates', 'ex_market', '', ['n' => count($up), 'place' => $place, 'model' => array_diff_key($patch, ['exPlace' => 1])]);
+            $n = Exchange::autoMatchAll($db, Auth::$user['id']);
+            return $setsResp($db, 'Borsa ayarları kaydedildi.' . ($n ? ' Bekleyen alımlardan ' . Rules::num($n) . ' adet eşleşti.' : ''));
         });
     }, $S('borsa_ayar'));
+
 
     $r->post('admin/ex/markets', function (Req $q, Db $db) use ($setsResp) {
         $in = Api::body($q);
@@ -562,10 +647,10 @@ return function (Router $r) {
                 }
             }
             $now = yp_now_ms();
-            $id = $db->insert('ex_markets', ['server_id' => (int)$sv['id'], 'unit' => $sv['sec'] === 'tr' ? '1 Won' : '100M', 'max' => 1000, 'buy' => null, 'margin_bp' => null,
+            $id = $db->insert('ex_markets', ['server_id' => (int)$sv['id'], 'unit' => $sv['sec'] === 'tr' ? '1 Won' : '100M', 'max' => 0, 'buy' => null, 'margin_bp' => null,
                 'is_on' => 0, 'sort' => (int)$db->val('SELECT COALESCE(MAX(sort),0)+1 FROM {ex_markets}'), 'created_at' => $now, 'updated_at' => $now]);
             Audit::log($db, Auth::$user['id'], 'ex_market_add', 'ex_market', Exchange::xid($id), ['server' => Ids::sv($sv['id'])]);
-            return $setsResp($db, $sv['name'] . ' borsaya eklendi. Fiyatını girip açın ve kaydedin.');
+            return $setsResp($db, $sv['name'] . ' borsaya eklendi. Açık işaretleyip kaydedin; fiyat ilk satış emirlerinden oluşur.');
         });
     }, $S('borsa_ayar'));
 

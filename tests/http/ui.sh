@@ -99,10 +99,12 @@ chk "açık satışlarda orders.net boş (eski formül 0 verirdi)" '[ "$(sq "SEL
 
 echo "=== 4. Borsa (gerçek API): pazar, emir, siparişler, çağrı, bilgi, iptal ==="
 api "$J_ADM" POST admin/ex/markets '{"server":"sv1"}' -H "X-CSRF-Token: $CS_ADM"; X1="$(j ".data.markets[0].id")"
-api "$J_ADM" PUT admin/ex/markets "{\"place\":\"CH2\",\"markets\":[{\"id\":\"$X1\",\"on\":true,\"server\":\"sv1\",\"unit\":\"100M\",\"buy\":12.5,\"max\":10}]}" -H "X-CSRF-Token: $CS_ADM"
-chk "pazar açık 12,50" '[ "$CODE" = 200 ] && [ "$(sq "SELECT buy FROM yp_ex_markets WHERE id=${X1#x}")" = 1250 ]'
-api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":30,\"price\":9,\"ok\":true,\"f\":{\"f1\":\"hesap\",\"f2\":\"sifre-gizli\",\"f3\":\"Karakter\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"
-chk "C satış emri 30 adet" '[ "$CODE" = 200 ]'
+api "$J_ADM" PUT admin/ex/markets "{\"place\":\"CH2\",\"markets\":[{\"id\":\"$X1\",\"on\":true,\"server\":\"sv1\",\"unit\":\"100M\"}]}" -H "X-CSRF-Token: $CS_ADM"
+# 0.9: fiyat satış emrinden oluşur — C'nin 11,36'lık ilk emri R'yi belirler (AL = 11,36 × 1,10 = 12,50); emir geri çekilince son bilinen R kalır
+CSO() { api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":$1,\"price\":11.36,\"ok\":true,\"f\":{\"f1\":\"hesap\",\"f2\":\"sifre-gizli\",\"f3\":\"Karakter\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"; }
+CSO 1; api "$J_C" POST "exchange/offers/$(j .data.offer.id)/cancel" '{}' -H "X-CSRF-Token: $CS_C"
+api "$J_X" GET exchange ""
+chk "pazar açık, AL 12,50 (son bilinen R 11,36)" '[ "$(j ".data.markets[0].buy")" = 12.5 ] && [ "$(sq "SELECT ref FROM yp_ex_markets WHERE id=${X1#x}")" = 1136 ]'
 EXO() { api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":$1,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"; j .data.order.id; }
 E1=$(EXO 4); E2=$(EXO 2); E3=$(EXO 1)
 chk "B üç borsa siparişi (50 + 25 + 12,50)" '[ -n "$E3" ] && [ "$E3" != null ]'
@@ -110,6 +112,8 @@ api "$J_ADM" POST "admin/ex/orders/$E1/call" '{"msg":"Gelin"}' -H "X-CSRF-Token:
 api "$J_ADM" POST "admin/ex/orders/$E2/info" '{"msg":"Karakter bulunamadı"}' -H "X-CSRF-Token: $CS_ADM"
 api "$J_ADM" POST "admin/ex/orders/$E3/cancel" '{}' -H "X-CSRF-Token: $CS_ADM"
 chk "çağrı, bilgi isteği, iptal (iade)" '[ "$(sq "SELECT status FROM yp_ex_orders WHERE id=$(( ${E3#B} - 1000 ))")" = iptal ] && [ "$(sq "SELECT status FROM yp_ex_orders WHERE id=$(( ${E2#B} - 1000 ))")" = bilgi ]'
+CSO 30
+chk "C satış emri 30 adet: bekleyen 6 adet (E1 4 + E2 2) kendiliğinden eşleşti, 24 satışta" '[ "$CODE" = 200 ] && [ "$(j .data.matched)" = 6 ] && [ "$(j .data.offer.left)" = 24 ]'
 # E1'in bir kısmı teslim edilmiş gibi: havuzdan çıkan (released) 20 TL → borsa havuzu = total − released
 sqx "UPDATE yp_ex_orders SET released=2000 WHERE id=$(( ${E1#B} - 1000 ))"
 # çekim talepleri (A): biri bekliyor, biri onaylandı
@@ -144,7 +148,7 @@ chk "A alıcı değil: alış ve harcama 0" '[ "$(j .data.buy.open)" = 0 ] && [ 
 
 echo "=== 7. Satıcı C (borsa emri), sızıntı, yönetici ==="
 api "$J_C" GET me/summary ""
-chk "C: aktif borsa emri 1, kalan 30; başka veri yok" '[ "$(j .data.ex.activeOffers)" = 1 ] && [ "$(j .data.ex.offersLeft)" = 30 ] && [ "$(j .data.todo.total)" = 0 ] && [ "$(j .data.wd.n)" = 0 ]'
+chk "C: aktif borsa emri 1, kalan 24; başka veri yok" '[ "$(j .data.ex.activeOffers)" = 1 ] && [ "$(j .data.ex.offersLeft)" = 24 ] && [ "$(j .data.todo.total)" = 0 ] && [ "$(j .data.wd.n)" = 0 ]'
 api "$J_Z" GET me/summary ""
 chk "Z: yalnız kendi çekim talebi (7,77), başka üyenin verisi yok" '[ "$(j .data.wd.pending)" = 7.77 ] && [ "$(j .data.todo.total)" = 0 ] && [ "$(j .data.buy.open)" = 0 ] && [ "$(j .data.sell.escrowNet)" = 0 ] && [ "$(j .data.ex.openOrders)" = 0 ]'
 api "$J_ADM" GET me/summary ""
@@ -157,7 +161,7 @@ chk "yoklamaya summary alanı eklenmedi" '[ "$CODE" = 200 ] && [ "$(j .data.summ
 echo "=== 8. Borsa net stoğu (GET exchange) ==="
 api "$J_X" GET exchange ""
 DEM=$(sq "SELECT COALESCE(SUM(o.qty - (SELECT COALESCE(SUM(f.qty),0) FROM yp_ex_fills f WHERE f.order_id=o.id)),0) FROM yp_ex_orders o WHERE o.market_id=${X1#x} AND o.status IN ('bekliyor','islemde','bilgi','kismen')")
-chk "net = satışta 30 − eşlenmemiş açık sipariş $DEM = $((30-DEM))" '[ "$(j ".data.stock[\"$X1\"]")" = 30 ] && [ "$(j ".data.net[\"$X1\"]")" = $((30-DEM)) ] && [ "$DEM" = 6 ]'
+chk "net = satışta 24 − eşlenmemiş açık sipariş $DEM = $((24-DEM))" '[ "$(j ".data.stock[\"$X1\"]")" = 24 ] && [ "$(j ".data.net[\"$X1\"]")" = $((24-DEM)) ] && [ "$DEM" = 0 ]'
 
 PHPERR=$(grep -E "PHP (Fatal|Warning|Parse|Notice|Deprecated)" "$SLOG" | head -3)
 chk "sunucu günlüğünde PHP hatası yok" '[ -z "$PHPERR" ]'

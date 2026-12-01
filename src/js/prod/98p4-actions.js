@@ -38,11 +38,6 @@ p4OpA('ex-claim', 'claim');
 p4OpA('ex-done', 'done');
 p4OpA('ex-cancel', 'cancel');
 p4OpA('ex-match', 'match');
-p4OpA('ex-unpair', 'unpair', d => ({ offer: d.of }));
-p4OpA('ex-unpair-all', 'unpair-all');
-p4OpA('ex-pair', 'pair', d => ({ offer: d.of, qty: v_('pq_' + d.of) }));
-p4OpF('exst', 'deliver', () => ({ qty: v_('exdq') }));
-p4OpF('exdq', 'deliver', f => ({ qty: v_('dq_' + f.dataset.id) }));
 p4OpF('excall', 'call', () => ({ msg: v_('excall_msg').trim() }));
 p4OpF('exinfo', 'info', () => ({ msg: v_('exinfo_msg').trim() }));
 /* gizli hesap bilgileri: ayrı istek (sunucu her gösterimi audit'e yazar); gizleyince bellekten silinir */
@@ -58,8 +53,15 @@ p2F('exoffmsg', async () => { const j = await call('PUT', 'admin/ex/offmsg', { m
 
 /* ================= ayarlar [borsa_ayar] ================= */
 const p4SetResp = j => { p4SetApply(j.data); API.cache['adm:ex:set'] = { v: j.data, t: Date.now() }; needDrop('ex:pub'); ui.admDirty = false; document.querySelectorAll('form[data-dirty]').forEach(x => delete x.dataset.dirty); if (j.msg) toast(j.msg); render(); };
-p2F('exrates', async () => { const L = S.exchange.filter(x => $('#xr_on_' + x.id)).map(x => ({ id: x.id, on: $('#xr_on_' + x.id).checked, server: v_('xr_s_' + x.id), unit: v_('xr_u_' + x.id).trim(), buy: p2Num(v_('xr_bp_' + x.id)), max: p2Num(v_('xr_mx_' + x.id)) }));
-  p4SetResp(await call('PUT', 'admin/ex/markets', { place: v_('ex_pl').trim(), markets: L }, { silent: true })); }, 'borsa_ayar');
+/* 0.9 fiyat ve ayarlar: kur girilmez; makas, asgari kâr, referans emir sayısı, bölme hakkı + serverlar (aç/kapat, birim) */
+p2F('exrates', async () => { const L = S.exchange.filter(x => $('#xr_on_' + x.id)).map(x => ({ id: x.id, on: $('#xr_on_' + x.id).checked, server: v_('xr_s_' + x.id), unit: v_('xr_u_' + x.id).trim() }));
+  const model = { spread: v_('exm_spread'), minProfit: v_('exm_minProfit'), refN: v_('exm_refN'), maxSplit: v_('exm_maxSplit') };
+  p4SetResp(await call('PUT', 'admin/ex/markets', { place: v_('ex_pl').trim(), model, markets: L }, { silent: true })); needDrop('adm:ex:list', 'adm:today'); }, 'borsa_ayar');
+/* 0.9 operatör adım 3: parça teslim edildi / teslim alınamadı (onaylı) */
+p2A('ex-pdel', async (d) => { const j = await p4Op(d.id, 'parts/' + p4enc(d.p) + '/deliver', {}); if (j.data.order && j.data.order.status === 'tamam') { ui.exStep = { id: d.id, s: 2 }; render(); } }, 'borsa');
+{ const run = d => p4Op(d.id, 'parts/' + p4enc(d.p) + '/fail', {});
+  p2A('ex-pfail', async (d) => { if (!d.ok) return openConfirm({ t: 'Teslim alınamadı mı?', d: 'Satıcının hesabına girilemediyse bu parçayı kapatın: <b>satıcının emri iptal edilir</b> (satıcıya bildirim gider), alımın kalanı başka satış emirleriyle hemen yeniden eşleştirilir.', ok: 'Teslim alınamadı', danger: 1,
+    onOk: () => ACT['ex-pfail'](Object.assign({}, d, { ok: 1 }), { target: document.body, preventDefault() { } }) }); return run(d); }, 'borsa'); }
 p2F('xradd', async () => { const id = v_('xa_srv'); if (!srv(id)) return toast('Önce server seçin.', true); p4SetResp(await call('POST', 'admin/ex/markets', { server: id }, { silent: true })); }, 'borsa_ayar');
 p2A('xr-add', async () => p4SetResp(await call('POST', 'admin/ex/markets', {}, { silent: true })), 'borsa_ayar');
 p2A('xr-del', async (d) => p4SetResp(await call('DELETE', 'admin/ex/markets/' + p4enc(d.id), null, { silent: true })), 'borsa_ayar');

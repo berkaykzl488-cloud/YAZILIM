@@ -97,7 +97,7 @@ const ok = (name, cond, info) => { if (cond) { PASS++; console.log('PASS  ' + na
     // yönetim alanları
     await P.evaluate(() => ACT.as({ id: 'admin', ok: 1 })); await P.waitForTimeout(300);
     bad = [];
-    for (const r of ['yonetim/siparis', 'yonetim/odeme/yontemler', 'yonetim/borsa/kurlar', 'yonetim/ayar/genel']) { await nav(P, r, 450); bad = bad.concat((await small16(P, ['#app'])).map(x => r + ' ' + x)); }
+    for (const r of ['yonetim/siparis', 'yonetim/odeme/yontemler', 'yonetim/borsa/ayarlar', 'yonetim/ayar/genel']) { await nav(P, r, 450); bad = bad.concat((await small16(P, ['#app'])).map(x => r + ' ' + x)); }
     ok('390 px yönetim: görünen tüm alanlar ≥ 16 px', bad.length === 0, bad.slice(0, 12).join(', '));
     ok('viewport yakınlaştırmayı kapatmaz (maximum-scale / user-scalable yok)', await P.evaluate(() => !/maximum-scale|user-scalable/i.test((document.querySelector('meta[name=viewport]') || {}).content || '')));
     await ctx.close();
