@@ -246,5 +246,6 @@ section('wa-migrate-09', function () {
     $fn($db);
     Settings::clearCache();
     ok('0010 ikinci kez çalışsa da bozulmaz', Settings::get('wa', $db)['wa_token'] === waCfg()['wa_token'] && Settings::get('sms', $db)['provider'] === 'netgsm');
-    ok('şema: yeni kurulumda kanal enum\'ları wa içerir (SQLite CHECK)', strpos($db->sqliteTableSql('outbox'), "'mail','sms','wa'") !== false || $db->dialect === 'mysql');
+    ok('şema: yeni kurulumda kanal enum\'ları wa içerir (SQLite CHECK)', $db->dialect === 'mysql' ? stripos((string)$db->val("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME='channel'", [$db->prefix . 'outbox']), "'wa'") !== false
+        : strpos($db->sqliteTableSql('outbox'), "'mail','sms','wa'") !== false);
 });

@@ -10165,7 +10165,7 @@ function ebFormBody() { const p = v_('eb_prov'); const env = (document.querySele
   document.querySelectorAll('[data-ebp="' + p + '"] input').forEach(i => { const k = i.id.slice(('eb_' + p + '_').length); if (i.type === 'password' && !i.value) return; vals[k] = i.value.trim(); });
   return { provider: p, env, vals }; }
 
-if (!YP_PROD) {
+if (typeof YP_PROD === 'undefined' || !YP_PROD) {
   /* demo: yerel kayıt */
   FORM.egpset = () => { const b = egpFormBody(), E = egpCfg(); if (b.seri != null) { if (b.seri && !/^[A-Z]{3}$/.test(b.seri)) return toast('Belge seri kodu tam 3 harf olmalı.', true); E.seri = b.seri; }
     Object.assign(E, { stopaj: b.stopaj, unit: b.unit || 'Adet', descTpl: b.descTpl, note: b.note, autoOnApprove: b.autoOnApprove });
