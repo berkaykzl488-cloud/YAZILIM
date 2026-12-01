@@ -2179,7 +2179,7 @@ div.hs-ti{cursor:default}.hs-ti:hover{background:var(--surface-2)}div.hs-ti:hove
 .n9dev>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .n9dev>div>span{min-width:0;overflow-wrap:anywhere}
 @media (max-width:760px){
-  .egp9 .inp,.egp9 select,.egp9 textarea,.n9pol .inp{font-size:16px}
+  .egp9 .inp,.egp9 select,.egp9 textarea,form[data-form=ntfpol] .inp,form[data-form=tfatrust] .inp,form[data-form=ngset] .inp,form[data-form=ngtest] .inp,form[data-form=tplsave] .inp{font-size:16px}
   .egp9-grid{grid-template-columns:minmax(0,1fr)}
   .n9pol thead{display:none}
   .n9pol tr{display:grid;gap:6px;padding:8px 0}

@@ -279,6 +279,9 @@ sh('php', ['-r', '$i=imagecreatetruecolor(320,200); imagefill($i,0,0,imagecolora
     await DM.click('.tpl-list [data-act=tplk][data-k=tfa]'); await DM.waitForTimeout(500);
     ok('doğrulama kodu: WhatsApp metni düzenlenemez', await DM.locator('#tp_sb').count() === 0 && (await txt(DM, '.tpl-form')).includes('değiştirilemez'));
     await DM.click('.tpl-list [data-act=tplk][data-k=welcome]'); await DM.waitForTimeout(500);
+    ok('0.9: hoş geldin yalnız site bildirimi (e-posta / WhatsApp / SMS metni yok)', (await txt(DM, '.tpl-form')).includes('Yalnız site içi bildirim') && await DM.locator('#tp_ms').count() === 0);
+    await DM.click('.tpl-list [data-act=tplk][data-k=completed]'); await DM.waitForTimeout(500);
+    ok('sipariş olayı: e-posta, WhatsApp ve SMS bölümleri', await DM.locator('#tp_ms').count() === 1 && await DM.locator('#tp_sb').count() === 1 && await DM.locator('#tp_xb').count() === 1);
     await DM.fill('#tp_ms', 'Aramıza hoş geldin {ad}!'); await DM.waitForTimeout(200);
     ok('önizleme canlı güncellenir', (await txt(DM, '#tpv_m')).includes('Aramıza hoş geldin'));
     await DM.click('form[data-form=tplsave] button.btn-primary');

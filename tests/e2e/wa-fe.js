@@ -1,7 +1,7 @@
-// 0.6.1 WhatsApp ön yüz uçtan uca testi: CANLI PAKET (--prod --zip) geçici klasöre açılır, php -S + tests/http/router.php,
+// WhatsApp + SMS (0.9) ön yüz uçtan uca testi: CANLI PAKET (--prod --zip) geçici klasöre açılır, php -S + tests/http/router.php,
 // YP_TEST=1 + SQLite; Meta Graph API storage/test_mock.json {"wa":"ok"} ile sahte. Denetlenen:
-//   - Yönetim › E-posta & WhatsApp › WhatsApp: form, adım adım kurulum kutusu, bağlantı testi, deneme mesajı, maskeli anahtar,
-//     gönderim kayıtları; hiçbir yönetim sayfasında NetGSM ya da görünür "SMS" yok (iç yetki anahtarı "sms" kalabilir)
+//   - Yönetim › E-posta, WhatsApp & SMS › WhatsApp: form, adım adım kurulum kutusu, bağlantı testi, deneme mesajı, maskeli anahtar,
+//     gönderim kayıtları; 0.9: SMS (NetGSM) sayfası (maskeli şifre, test SMS — sahte NetGSM), Bildirim kanalları, SMS şablonu
 //   - üye: üyelik penceresi, Hesabım (tüm sekmeler), 2FA paneli, giriş kodu penceresi ve ana sayfalarda /\bSMS\b/ yok;
 //     WhatsApp ile 2FA açma ve giriş (outbox: provider whatsapp); WhatsApp kapalıyken seçenek devre dışı ve kod e-postaya düşer
 //   - konsol / sayfa hatası yok, 390 px'te yatay taşma yok, ekran görüntüleri (SHOTS=<klasör>)
@@ -36,9 +36,9 @@ const ZIP = fs.readdirSync(BUILD).find(f => /^yangpazar-site-.*\.zip$/.test(f));
 ok('derleme: zip ve kurulum kodu', !!CODE && !!ZIP, out);
 sh('php', ['-r', '$z=new ZipArchive; if($z->open($argv[1])!==true) exit(1); $z->extractTo($argv[2]); $z->close();', path.join(BUILD, ZIP), SITE]);
 const list = sh('php', ['-r', '$z=new ZipArchive; $z->open($argv[1]); for($i=0;$i<$z->numFiles;$i++) echo $z->getNameIndex($i),"\\n";', path.join(BUILD, ZIP)]).split('\n');
-ok('zip: WhatsApp sağlayıcısı, göç 0006 ve ön yüz dosyası var; NetGSM yok', ['app/src/Sms/WhatsApp.php', 'app/migrations/0006_whatsapp.php', 'assets/js/prod/98w-whatsapp.js'].every(f => list.includes(f)) && !list.some(f => /NetGsm/i.test(f)));
+ok('zip: WhatsApp + NetGSM sağlayıcıları, göçler 0006 / 0010 ve ön yüz dosyaları var', ['app/src/Sms/WhatsApp.php', 'app/src/Sms/NetGsm.php', 'app/migrations/0006_whatsapp.php', 'app/migrations/0010_notify_09.php', 'assets/js/prod/98w-whatsapp.js', 'assets/js/prod/98n-notify.js'].every(f => list.includes(f)));
 const bundle = list.filter(f => /^assets\/js\/.*\.js$/.test(f)).map(f => fs.readFileSync(path.join(SITE, f), 'utf8')).join('\n');
-ok('canlı paket JS: NetGSM seçeneği yok', !/<option[^>]*>\s*NetGSM|value="netgsm"/i.test(bundle));
+ok('canlı paket JS: SMS (NetGSM) formu var', /data-form="ngset"/.test(bundle));
 fs.copyFileSync(path.join(BUILD, 'app/routes/90_test.php'), path.join(SITE, 'app/routes/90_test.php'));
 
 /* ---------- 2. sunucu ---------- */
@@ -102,7 +102,7 @@ async function otp(to, ch) {
     ok('üyelik tamam', await modalGone(A) && (await txt(A, '#hdr')).includes(U.name));
     await go(A, 'hesabim'); await A.click('#app [data-act=tab][data-t=profil]'); await A.waitForSelector('.tfaopts');
     const offT = await txt(A, '.tfaopts');
-    ok('2FA paneli (WhatsApp kapalı): "WhatsApp ile kod" devre dışı, Türkçe açıklama', offT.includes('WhatsApp ile kod') && offT.includes('WhatsApp ile doğrulama şu an kullanılamıyor') && await A.locator('#tf_sms').isDisabled(), offT);
+    ok('2FA paneli (WhatsApp kapalı): "WhatsApp ile kod" devre dışı, Türkçe açıklama', offT.includes('WhatsApp ile kod') && offT.includes('WhatsApp ile doğrulama şu an kullanılamıyor') && await A.locator('#tf_wa').isDisabled() && await A.locator('#tf_sms').count() === 0, offT);
     await smsHits(A, '#app', 'hesabim/profil (kapalı)', hitsM); await shot(A, 'uye-2fa-whatsapp-kapali');
 
     /* ---------- 5. yönetici: E-posta & WhatsApp › WhatsApp ---------- */
@@ -111,15 +111,14 @@ async function otp(to, ch) {
     await M.goto(B + '/'); await M.waitForSelector('#hdr [data-act=login]'); await login(M, 'Yonetici', APW);
     await M.waitForSelector('.admwrap');
     const nav = await M.locator('.asb-nav').first().textContent(); // "Sistem" grubu kapalı olabilir: textContent
-    ok('menü: "E-posta & WhatsApp", SMS yok', nav.includes('E-posta & WhatsApp') && !SMS_RX.test(nav), nav);
-    await go(M, 'yonetim/sms/sms'); await M.waitForSelector('form[data-form=smsset]');
-    ok('eski adres #yonetim/sms/sms → #yonetim/sms/whatsapp', /#yonetim\/sms\/whatsapp$/.test(M.url()), M.url());
+    ok('menü: "E-posta, WhatsApp & SMS"', nav.includes('E-posta, WhatsApp & SMS'), nav);
+    await go(M, 'yonetim/sms/whatsapp'); await M.waitForSelector('form[data-form=smsset]');
     const subs = await txt(M, '.asub');
-    ok('alt sekmeler: Mesaj şablonları · E-posta ayarları · WhatsApp · Gönderim kayıtları', /Mesaj şablonları[\s\S]*E-posta ayarları[\s\S]*WhatsApp[\s\S]*Gönderim kayıtları/.test(subs) && !SMS_RX.test(subs), subs);
+    ok('alt sekmeler: Mesaj şablonları · E-posta ayarları · WhatsApp · SMS (NetGSM) · Bildirim kanalları · Gönderim kayıtları', /Mesaj şablonları[\s\S]*E-posta ayarları[\s\S]*WhatsApp[\s\S]*SMS \(NetGSM\)[\s\S]*Bildirim kanalları[\s\S]*Gönderim kayıtları/.test(subs), subs);
     const wp = await txt(M, '.apage');
     ok('WhatsApp sayfası: Meta Cloud API formu ve alanlar', wp.includes('WhatsApp Business (Meta Cloud API)') && wp.includes('Telefon numarası kimliği (Phone number ID)') && wp.includes('Kalıcı erişim anahtarı')
       && await M.locator('#sm_pid').count() === 1 && await M.locator('#sm_tok').count() === 1 && (await M.inputValue('#sm_ot')) === 'yangpazar_kod' && (await M.inputValue('#sm_ol')) === 'tr');
-    ok('sağlayıcı: tek seçenek WhatsApp, NetGSM yok', (await M.locator('#sm_p option').allInnerTexts()).join('|') === 'WhatsApp Business (Meta Cloud API)' && !/NetGSM/i.test(await M.content()));
+    ok('WhatsApp formunda sağlayıcı: tek seçenek WhatsApp', (await M.locator('#sm_p option').allInnerTexts()).join('|') === 'WhatsApp Business (Meta Cloud API)');
     ok('kurulum kutusu: 9 adım (business.facebook.com, developers.facebook.com, Sistem kullanıcısı, yangpazar_kod, yangpazar_bildirim, sınır, ücret)',
       await M.locator('.apage ol li').count() === 9 && ['business.facebook.com', 'developers.facebook.com', 'Sistem kullanıcıları', 'whatsapp_business_messaging', 'Kimlik doğrulama', 'Kodu kopyala', 'yangpazar_kod', 'Yardımcı program', 'yangpazar_bildirim', 'yangpazar.com: {{1}}', 'İşletme doğrulaması', 'mesaj başınadır'].every(x => wp.includes(x)), wp.slice(-2500));
     ok('bağlantı testi düğmesi bilgiler yokken kapalı', await M.locator('[data-act=wa-check]').isDisabled());
@@ -140,7 +139,6 @@ async function otp(to, ch) {
     const waLog = fs.readFileSync(path.join(SITE, 'storage/test_wa.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
     const last = waLog[waLog.length - 1];
     ok('deneme: kimlik doğrulama şablonu + kopyala butonu', last.json && last.json.template.name === 'yangpazar_kod' && last.json.to === '905554443322' && last.json.template.components[1].sub_type === 'url' && last.json.template.components[1].parameters[0].text === '123456');
-    await smsHits(M, '.apage', 'yonetim/sms/whatsapp', hitsA);
     // WhatsApp kapalıyken bağlantı testi Türkçe hata
     mock({ wa: 'token' }); await M.click('[data-act=wa-check]');
     ok('anahtar geçersiz → Türkçe hata kutusu', await toast(M, /Erişim anahtarı geçersiz veya süresi dolmuş/) && /Erişim anahtarı geçersiz veya süresi dolmuş/.test(await txt(M, '#wa_check')));
@@ -148,13 +146,13 @@ async function otp(to, ch) {
 
     /* ---------- 6. üye: WhatsApp ile 2FA aç, girişte kod WhatsApp'tan ---------- */
     await A.reload(); await A.waitForSelector('#hdr'); await go(A, 'hesabim'); await A.click('#app [data-act=tab][data-t=profil]'); await A.waitForSelector('.tfaopts');
-    ok('2FA paneli (açık): WhatsApp seçilebilir, maskeli numara', !(await A.locator('#tf_sms').isDisabled()) && (await txt(A, '.tfaopts')).includes('0••• ••• 88 77'));
+    ok('2FA paneli (açık): WhatsApp seçilebilir, maskeli numara; SMS kapalıyken seçenek yok', !(await A.locator('#tf_wa').isDisabled()) && await A.locator('#tf_sms').count() === 0 && (await txt(A, '.tfaopts')).includes('0••• ••• 88 77'));
     await smsHits(A, '#app', 'hesabim/profil', hitsM); await shot(A, 'uye-2fa-panel');
-    await A.click('label[for=tf_sms]'); await A.click('[data-act=tfa-save]'); await A.waitForSelector('#tf_code');
+    await A.click('label[for=tf_wa]'); await A.click('[data-act=tfa-save]'); await A.waitForSelector('#tf_code');
     const mt = await txt(A, '#modal');
     ok('kod penceresi: "Kod WhatsApp\'a gönderildi" + maskeli numara', mt.includes("Kod WhatsApp'a gönderildi") && mt.includes('0••• ••• 88 77'), mt);
     await smsHits(A, '#modal', '2FA açma penceresi', hitsM);
-    let o = await otp(U.tel, 'sms'); ok('kod WhatsApp kuyruğunda (gönderildi, whatsapp)', !!o && sq(`SELECT provider||'|'||status FROM yp_outbox WHERE id=${o.id}`) === 'whatsapp|sent');
+    let o = await otp(U.tel, 'wa'); ok('kod WhatsApp kuyruğunda (gönderildi, whatsapp)', !!o && sq(`SELECT provider||'|'||status FROM yp_outbox WHERE id=${o.id}`) === 'whatsapp|sent');
     await A.fill('#tf_code', o.code); await A.click('form[data-form=tfaf] button.btn-primary');
     ok('WhatsApp ile 2FA açıldı (Açık · WhatsApp)', await toast(A, '2 adımlı doğrulama açıldı') && (await txt(A, '#app')).includes('Açık · WhatsApp'));
     await A.click('#app button[data-act=logout]'); await toast(A, 'Çıkış yapıldı'); rlReset();
@@ -162,10 +160,17 @@ async function otp(to, ch) {
     const lt = await txt(A, '#modal');
     ok('giriş kodu penceresi: WhatsApp, "E-postaya gönder" seçeneği', lt.includes("Kod WhatsApp'a gönderildi") && lt.includes('E-postaya gönder') && !SMS_RX.test(lt), lt);
     await smsHits(A, '#modal', 'giriş kodu penceresi', hitsM); await shotV(A, 'uye-giris-kodu-whatsapp');
-    o = await otp(U.tel, 'sms');
+    o = await otp(U.tel, 'wa');
     ok('giriş kodu outbox: provider whatsapp, wamid', !!o && /^whatsapp\|wamid\.TEST/.test(sq(`SELECT provider||'|'||provider_id FROM yp_outbox WHERE id=${o.id}`)));
     await A.fill('#tf_code', o.code); await A.click('form[data-form=tfaf] button.btn-primary');
     ok('WhatsApp koduyla giriş', await modalGone(A) && (await txt(A, '#hdr')).includes(U.name));
+    await go(A, 'hesabim'); await A.click('#app [data-act=tab][data-t=profil]'); await A.waitForSelector('.n9dev');
+    const dv = await txt(A, '.n9dev');
+    ok('Hesabım: tanınan cihazlar listesi, "Bu cihaz" işaretli, Kaldır düğmesi', dv.includes('Bu cihaz') && await A.locator('.n9dev [data-act=dev-del]').count() >= 1 && await A.locator('[data-act=logout-all]').count() === 1, dv);
+    await shot(A, 'uye-taninan-cihazlar');
+    await A.click('#app button[data-act=logout]'); await toast(A, 'Çıkış yapıldı'); rlReset();
+    await login(A, U.email, U.pw);
+    ok('aynı cihaz, çıkıştan sonra → kod sorulmadan giriş', await modalGone(A) && (await txt(A, '#hdr')).includes(U.name) && await A.locator('#tf_code').count() === 0);
 
     /* ---------- 7. üye ekranları taraması ---------- */
     for (const r of ['home', 'metin2-tr', 'metin2-pvp', 'serverler', 'guvenli', 'rehber', 'borsa', 'metin2-ep', 'cekilis', 'reklam-ver', 'ilan-ver', 'bildirimler', 'yang-fiyatlari']) { await go(A, r); await A.waitForTimeout(150); await smsHits(A, '#app', r, hitsM); }
@@ -182,13 +187,48 @@ async function otp(to, ch) {
     await shot(M, 'yonetim-gonderim-kayitlari');
     await go(M, 'yonetim/entegrasyon'); await M.waitForTimeout(600);
     const ent = await txt(M, '.apage');
-    ok('Entegrasyonlar: WhatsApp durumu ve WhatsApp ayarları bağlantısı, NetGSM yok', ent.includes('WhatsApp açık') && await M.locator('.apage a[href="#yonetim/sms/whatsapp"]').count() === 1 && !/NetGSM/i.test(ent), ent.slice(-600));
+    ok('Entegrasyonlar: WhatsApp ve SMS durumu, ayar bağlantıları', ent.includes('WhatsApp açık') && ent.includes('SMS kurulmadı') && await M.locator('.apage a[href="#yonetim/sms/whatsapp"]').count() === 1 && await M.locator('.apage a[href="#yonetim/sms/sms"]').count() === 1, ent.slice(-600));
     await go(M, 'yonetim/calisan/ekle'); await M.waitForSelector('form[data-form=staffadd]');
     const pt = await txt(M, 'form[data-form=staffadd]');
-    ok('yetki etiketi: "E-posta & WhatsApp" (anahtar sms kalır)', pt.includes('E-posta & WhatsApp') && await M.locator('#sa_pm_sms').count() === 1 && !SMS_RX.test(pt));
+    ok('yetki etiketi: "E-posta, WhatsApp & SMS" (anahtar sms)', pt.includes('E-posta, WhatsApp & SMS') && await M.locator('#sa_pm_sms').count() === 1);
     const items = await M.evaluate(() => admItems().filter(admVis).flatMap(it => [it.k, ...admSubs(it).map(s => it.k + '/' + s.s)]));
-    for (const k of items) { await go(M, 'yonetim/' + k); await M.waitForTimeout(250); await smsHits(M, '.admwrap', 'yonetim/' + k, hitsA); }
-    ok('yönetim (' + items.length + ' bölüm/sekme): görünür "SMS" ya da NetGSM yok', hitsA.length === 0, hitsA.join('\n      '));
+    for (const k of items) { await go(M, 'yonetim/' + k); await M.waitForTimeout(250); const t = await txt(M, '.admwrap'); if (/\bundefined\b|\[object Object\]/.test(t)) hitsA.push('yonetim/' + k); }
+    ok('yönetim (' + items.length + ' bölüm/sekme): "undefined" / bozuk metin yok', hitsA.length === 0, hitsA.join('\n      '));
+
+    /* ---------- 8b. 0.9: SMS (NetGSM), bildirim kanalları, SMS şablonu ---------- */
+    await go(M, 'yonetim/sms/sms'); await M.waitForSelector('form[data-form=ngset]');
+    const ngt = await txt(M, '.apage');
+    ok('SMS sayfası: NetGSM kullanıcı kodu, API şifresi, başlık, kurulum adımları; test düğmesi bilgiler yokken kapalı', ngt.includes('NetGSM') && ngt.includes('Kullanıcı kodu') && ngt.includes('API şifresi') && ngt.includes('SMS başlığı')
+      && await M.locator('form[data-form=ngtest] button').isDisabled(), ngt.slice(0, 600));
+    await M.fill('#ng_u', '8501112233'); await M.fill('#ng_p', 'NETGSM-GIZLI-4455'); await M.fill('#ng_h', 'YANGPAZAR'); await M.check('#ng_on');
+    await M.click('form[data-form=ngset] .asave button');
+    ok('SMS ayarları kaydedildi', await toast(M, 'SMS ayarları kaydedildi'));
+    await M.reload(); await M.waitForSelector('form[data-form=ngset]'); await M.waitForTimeout(300);
+    ok('NetGSM şifresi geri gönderilmez (alan boş, maskeli "Kayıtlı")', !(await M.content()).includes('NETGSM-GIZLI') && (await M.inputValue('#ng_p')) === '' && /Kayıtlı:\s*••••••55/.test(await txt(M, 'form[data-form=ngset]')));
+    mock({ wa: 'ok', netgsm: 'ok' });
+    await M.fill('#ng_to', '0555 444 33 22'); await M.click('form[data-form=ngtest] button');
+    ok('Test SMS gönderildi (sahte NetGSM)', await toast(M, "Deneme SMS'i gönderildi", 12000));
+    const smsLog = fs.readFileSync(path.join(SITE, 'storage/test_sms.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+    ok('test SMS isteği: başlık YANGPAZAR, numara 5554443322, şifre kayda yazılmadı', smsLog[smsLog.length - 1].json.msgheader === 'YANGPAZAR' && smsLog[smsLog.length - 1].json.messages[0].no === '5554443322' && !JSON.stringify(smsLog).includes('NETGSM-GIZLI'));
+    await shot(M, 'yonetim-sms-netgsm');
+    await go(M, 'yonetim/sms/kanallar'); await M.waitForSelector('form[data-form=ntfpol]');
+    const kt = await txt(M, '.apage');
+    ok('Bildirim kanalları: kural metni, Siparişler / Para çekme sonucu × E-posta / WhatsApp / SMS, yeni cihaz kuralı', kt.includes('yalnız siparişlerle ilgili') && kt.includes('Siparişler') && kt.includes('Para çekme sonucu') && kt.includes('Yalnız site içi bildirim')
+      && await M.locator('#np_order_sms').count() === 1 && await M.locator('#tt_dev').isChecked() && (await M.inputValue('#tt_days')) === '365', kt.slice(0, 800));
+    await M.check('#np_order_sms'); await M.click('form[data-form=ntfpol] .asave button');
+    ok('bildirim kanalları kaydedildi', await toast(M, 'Bildirim kanalları kaydedildi'));
+    await shot(M, 'yonetim-bildirim-kanallari');
+    await go(M, 'yonetim/sms/sablonlar'); await M.waitForSelector('form[data-form=tplsave]');
+    await M.click('[data-act=tplk][data-k=order_new]'); await M.waitForSelector('#tp_xb');
+    ok('şablon: sipariş olayında e-posta + WhatsApp + SMS bölümü ve SMS sayacı', await M.locator('#tp_ms').count() === 1 && await M.locator('#tp_sb').count() === 1 && /SMS/.test(await txt(M, '#tpv_x')));
+    await M.fill('#tp_xb', '{site}: #{no} siparisiniz alindi.'); await M.dispatchEvent('#tp_xb', 'input'); await M.waitForTimeout(150);
+    ok('SMS sayacı: 1 SMS', /1<\/b> SMS|\b1 SMS/.test(await M.locator('#tpv_x').innerHTML()), await M.locator('#tpv_x').innerHTML());
+    await M.click('form[data-form=tplsave] .asave button');
+    ok('SMS şablonu kaydedildi', await toast(M, 'Şablon kaydedildi'));
+    await M.click('[data-act=tplk][data-k=welcome]'); await M.waitForTimeout(200);
+    ok('hoş geldin: "Yalnız site içi bildirim", kanal metni yok', (await txt(M, 'form[data-form=tplsave]')).includes('Yalnız site içi bildirim') && await M.locator('#tp_ms').count() === 0);
+    await shot(M, 'yonetim-sablon-sms');
+    await go(M, 'yonetim/sms/sms'); await M.waitForSelector('form[data-form=ngset]'); await M.uncheck('#ng_on'); await M.click('form[data-form=ngset] .asave button'); await toast(M, 'SMS ayarları kaydedildi');
 
     /* ---------- 9. WhatsApp kapalı → seçenek devre dışı, kod e-postaya ---------- */
     await go(M, 'yonetim/sms/whatsapp'); await M.waitForSelector('form[data-form=smsset]'); await M.uncheck('#sm_on'); await M.click('form[data-form=smsset] .asave button');
@@ -210,8 +250,11 @@ async function otp(to, ch) {
     const P = await mk('mobil-390', { width: 390, height: 844 });
     await P.goto(B + '/'); await P.waitForSelector('#hdr [data-act=login]');
     await login(P, 'Yonetici', APW); await P.waitForSelector('.admwrap');
-    for (const r of ['yonetim/sms/whatsapp', 'yonetim/sms/kayitlar', 'yonetim/sms/eposta', 'yonetim/entegrasyon']) { await go(P, r); await P.waitForTimeout(400); await wide(P, r, over); }
+    for (const r of ['yonetim/sms/whatsapp', 'yonetim/sms/sms', 'yonetim/sms/kanallar', 'yonetim/sms/sablonlar', 'yonetim/sms/kayitlar', 'yonetim/sms/eposta', 'yonetim/entegrasyon']) { await go(P, r); await P.waitForTimeout(400); await wide(P, r, over); }
     await go(P, 'yonetim/sms/whatsapp'); await P.waitForTimeout(300); await shot(P, 'yonetim-whatsapp-390');
+    await go(P, 'yonetim/sms/kanallar'); await P.waitForTimeout(300); await shot(P, 'yonetim-bildirim-kanallari-390');
+    const fs16 = await P.evaluate(() => [...document.querySelectorAll('.apage input:not([type=checkbox]):not([type=radio]), .apage select, .apage textarea')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id));
+    ok('390 px: giriş alanları ≥16px (iOS yakınlaştırma yok)', fs16.length === 0, fs16.join(','));
     await go(P, 'hesabim'); await MOB.hsTab(P, 'profil', 200); await P.waitForSelector('.tfaopts'); await wide(P, 'hesabim/profil', over);
     // WhatsApp yeniden açık: 390 px'te kod penceresi
     await go(M, 'yonetim/sms/whatsapp'); await M.waitForSelector('form[data-form=smsset]'); await M.check('#sm_on'); await M.click('form[data-form=smsset] .asave button'); await toast(M, 'WhatsApp ayarları kaydedildi');
@@ -220,7 +263,7 @@ async function otp(to, ch) {
     await login(Q, U.name, U.pw); await Q.waitForSelector('#tf_code'); await wide(Q, 'giris-kodu-penceresi', over);
     ok('390 px: kod penceresi WhatsApp', (await txt(Q, '#modal')).includes("Kod WhatsApp'a gönderildi"));
     await shotV(Q, 'uye-giris-kodu-390');
-    o = await otp(U.tel, 'sms'); await Q.fill('#tf_code', o.code); await Q.click('form[data-form=tfaf] button.btn-primary'); await modalGone(Q);
+    o = await otp(U.tel, 'wa'); await Q.fill('#tf_code', o.code); await Q.click('form[data-form=tfaf] button.btn-primary'); await modalGone(Q);
     await go(Q, 'hesabim'); await MOB.hsTab(Q, 'profil', 200); await Q.waitForSelector('.tfaopts'); await wide(Q, 'hesabim/profil (üye)', over); await shot(Q, 'uye-2fa-390');
     ok('390 px: yatay taşma yok', over.length === 0, over.join(', '));
     ok('konsol / sayfa hatası yok', errs.length === 0, errs.slice(0, 8).join('\n      '));

@@ -10,6 +10,7 @@ if (YP_PROD) {
 const n9A = (k, fn, perm) => { ACT[k] = (d, e) => { if (perm && !admOk(perm)) return toast('Bu işlem için yetkiniz yok.', true); const el = e && e.target && e.target.closest ? e.target.closest('[data-act]') : null; return apiBusy(el, fn(d, e, el)); }; };
 const n9F = (k, fn, perm) => { FORM[k] = (f) => { if (perm && !admOk(perm)) return toast('Bu işlem için yetkiniz yok.', true); return apiBusy(f, fn(f)); }; };
 const N9_CH = { mail: 'E-posta', wa: 'WhatsApp', sms: 'SMS' };
+const n9Err = d => d && d.err ? `<div class="note note-bad">${esc(d.err)}</div>` : '';
 const n9Help = t => `<span class="muted egp9-h">${t}</span>`;
 
 /* ---------------- menü: E-posta, WhatsApp & SMS ---------------- */
@@ -53,11 +54,11 @@ function n9Policy(d) { const P = d.policy || {}, C = {}; (P.channels || []).forE
     <div class="note note-info">2 adımlı doğrulamayı açan üyeye kod <b>yalnız yeni ya da farklı bir cihazdan</b> girişte sorulur. Kod bir kez doğru girilen tarayıcı tanınır; çıkış yapsa da tekrar sorulmaz. Şifre değişince, üye "Tüm cihazlardan çık" deyince ya da cihazı listesinden kaldırınca tanıma silinir.</div>
     <label class="chk" for="tt_dev"><input type="checkbox" id="tt_dev" ${T.device !== false ? 'checked' : ''}> Yeni cihazda doğrulama (açık: kod yalnız yeni cihazda · kapalı: her girişte kod)</label>
     <div class="row3" style="align-items:end"><div class="fld"><label for="tt_days">Cihaz kaç gün hatırlansın</label><input class="inp mono" id="tt_days" type="number" min="1" max="${+T.maxDays || 730}" value="${+T.days || 365}">${n9Help('Her girişte süre yeniden başlar. 365 gün önerilir.')}</div><div><button class="btn btn-primary" type="submit">Kaydet</button></div></div></form>`; }
-pSmsPage = function (sub) {
-  if (sub === 'sablonlar') return { body: pLoading() };
-  if (sub === 'kayitlar') { const L = ['mail', 'wa', 'sms'].map(c => [c, pAdmLoad('adm:outbox:' + c, 'admin/outbox?ch=' + c, null, 10000)]);
-    return { actions: '<button type="button" class="btn btn-sm" data-act="p-outbox">Yenile</button>', body: L.map(([c, x]) => `<div class="panel"><div class="panel-h"><h3>${N9_CH[c]} kayıtları</h3><span class="muted" style="font-size:12px">Son 100 · doğrulama kodları gizli</span></div>${x ? (x.err ? pErrBox(x) : pLogTbl(x.log || [], c)) : pLoading()}</div>`).join('') }; }
-  const d = pAdmLoad('adm:mail', 'admin/settings/mail', null, 60000); if (!d) return { body: pLoading() }; if (d.err) return { body: pErrBox(d) };
+function n9Page(sub) {
+  if (sub === 'sablonlar') return n9Tpl();
+  if (sub === 'kayitlar') { const L = ['mail', 'wa', 'sms'].map(c => [c, p1AdmLoad('adm:outbox:' + c, 'admin/outbox?ch=' + c, null, 10000)]);
+    return { actions: '<button type="button" class="btn btn-sm" data-act="p-outbox">Yenile</button>', body: L.map(([c, x]) => `<div class="panel"><div class="panel-h"><h3>${N9_CH[c]} kayıtları</h3><span class="muted" style="font-size:12px">Son 100 · doğrulama kodları gizli</span></div>${x ? (x.err ? n9Err(x) : pLogTbl(x.log || [], c)) : pLoading()}</div>`).join('') }; }
+  const d = p1AdmLoad('adm:mail', 'admin/settings/mail', null, 60000); if (!d) return { body: pLoading() }; if (d.err) return { body: n9Err(d) };
   if (sub === 'whatsapp') return { body: n9Lock(d) + pSmsForm(d.wa || {}, Object.assign({}, d.stats || {}, { smsLastHour: (d.stats || {}).waLastHour })) };
   if (sub === 'sms') return { body: n9SmsForm(d.sms || {}, d.stats, d) };
   if (sub === 'kanallar') return { body: n9Policy(d) };
@@ -84,7 +85,8 @@ n9A('u-devreset', async (d) => { await call('POST', 'admin/users/' + encodeURICo
 /* ---------------- mesaj şablonları: e-posta + WhatsApp + SMS ---------------- */
 const n9Parts = m => { const uni = /[^\x20-\x7E]/.test(m), n = m.length; return n <= 160 && !uni ? 1 : Math.max(1, Math.ceil(n / 155)); };
 function n9SmsPrev(x) { const m = smsFill(x || ''); const p = n9Parts(m); return `<div class="phone"><small>SMS · ${esc(((API.cache['adm:mail'] || {}).v || {}).sms && API.cache['adm:mail'].v.sms.header || 'BAŞLIK')}</small><p>${esc(m) || '<span class="muted">Mesaj boş</span>'}</p></div><div class="muted n9cnt" style="font-size:11.5px;margin-top:4px">${m.length} karakter · <b>${p}</b> SMS${p > 1 ? ' (uzun mesaj birden çok SMS olarak ücretlendirilir)' : ''}</div>`; }
-{ const t0 = p6TplPage; p6TplPage = function () { const r = t0.apply(this, arguments); const d = P6.tpl; if (!d || d.err || !r || !r.body) return r;
+function n9Tpl() { const d0 = P6.tpl; if (d0 && d0.templates && !(d0.templates || []).some(t => t.k === ui.tplk)) { const f = d0.templates.find(t => t.group !== 'site'); if (f) ui.tplk = f.k; }
+  const r = p6TplPage(); const d = P6.tpl; if (!d || d.err || !r || !r.body) return r;
     const L = d.templates || []; const k = L.some(t => t.k === ui.tplk) ? ui.tplk : (L[0] || {}).k; const T = L.find(t => t.k === k); if (!T) return r; const ch = d.channels || {};
     let b = r.body;
     // liste rozetleri: grup ve kanal
@@ -101,7 +103,10 @@ function n9SmsPrev(x) { const m = smsFill(x || ''); const p = n9Parts(m); return
         <div class="tplgrid"><div class="fld" style="min-width:0"><label for="tp_xb">SMS metni</label><textarea class="inp" id="tp_xb" rows="3" data-change="tplprev" maxlength="900">${esc(X.x)}</textarea><span class="muted" style="font-size:11.5px">Tek satır olarak gider. 155 karakteri geçerse birden çok SMS sayılır; kısa tutun.</span></div><div id="tpv_x">${n9SmsPrev(X.x)}</div></div></section>`;
       b = b.replace(/(<\/section>)(\s*<\/div><div class="asave">)/, '$1' + sec + '$2'); if (b.indexOf('id="tp_xb"') < 0) b = b.replace(/(<\/div>)(<div class="asave">)/, sec + '$1$2'); }
     b = b.replace('data-act="tpldef" data-k="' + esc(k) + '" disabled', 'data-act="tpldef" data-k="' + esc(k) + '"' + ((T.mail && T.mail.custom) || (T.wa && T.wa.custom) || (X && X.custom) ? '' : ' disabled'));
-    return Object.assign({}, r, { desc: 'E-posta, WhatsApp ve SMS metinlerini olay olay düzenleyin. Bu kanallar yalnız sipariş ve para çekme sonucu olaylarında, doğrulama kodunda ve şifre sıfırlamada kullanılır; diğer olaylar yalnız site bildirimidir.', body: b }); }; }
+    return Object.assign({}, r, { desc: 'E-posta, WhatsApp ve SMS metinlerini olay olay düzenleyin. Bu kanallar yalnız sipariş ve para çekme sonucu olaylarında, doğrulama kodunda ve şifre sıfırlamada kullanılır; diğer olaylar yalnız site bildirimidir.', body: b }); }
+/* 97-p0b-views / 97p6-comm işlevleri blok içinde tanımlı: sayfa, vAdmin sarmalayıcısıyla buradan çizilir */
+{ const v0 = vAdmin; vAdmin = function (P) { P = P || admParse('yonetim'); if (!isPanel()) return v0(P); const it = admItem(P.k);
+    if (it && it.k === 'sms' && admVis(it)) return pAdmPage(P, it, sub => n9Page(sub)); return v0(P); }; }
 { const c0 = CHG.tplprev; CHG.tplprev = (el) => { if (c0) c0(el); const x = $('#tpv_x'); if (x && $('#tp_xb')) x.innerHTML = n9SmsPrev($('#tp_xb').value); }; }
 n9F('tplsave', async (f) => { const k = f.dataset.k, b = {};
   if ($('#tp_ms')) b.mail = { s: v_('tp_ms'), b: $('#tp_mb').value, on: !!($('#tp_me') || {}).checked };
@@ -123,7 +128,7 @@ tfaPanel = function (u) { if (!S.set.tfaOn) return ''; const m = u.tfa || ''; co
     <div><button type="button" class="btn btn-sm btn-bad" data-act="logout-all">Tüm cihazlardan çık</button></div>`;
   return `<div class="panel panel-b stack" style="max-width:560px"><div class="eyebrow">2 adımlı doğrulama</div><p class="muted" style="margin:0;font-size:13px">Açarsanız <b>yeni ya da farklı bir cihazdan</b> girişte şifrenizden sonra 6 haneli bir kod istenir; kodu bir kez girdiğiniz cihazda (çıkış yapsanız da) tekrar sorulmaz. Şifreniz başkasının eline geçse bile hesabınıza başka cihazdan girilemez.</p>
     <div class="tfaopts">${O.map(([k, t, s, dis]) => `<label for="tf_${k || 'off'}" ${dis ? 'style="opacity:.6;cursor:not-allowed" title="' + esc(s) + '"' : ''}><input type="radio" name="tfa" id="tf_${k || 'off'}" value="${k}" ${m === k ? 'checked' : ''} ${dis && m !== k ? 'disabled' : ''}><b>${t}</b><span>${esc(s)}</span></label>`).join('')}</div>
-    <div class="hstack"><button type="button" class="btn btn-primary" data-act="tfa-save">Kaydet</button><span class="chip ${m ? 'ok' : ''}">${m ? 'Açık · ' + (N9_CH[m] || m) : 'Kapalı'}</span></div><span class="muted" style="font-size:12px">Açarken ve kapatırken güvenliğiniz için bir doğrulama kodu istenir.</span>${dev}</div>`; };
+    <div class="hstack"><button type="button" class="btn btn-primary" data-act="tfa-save">Kaydet</button><span class="chip ${m ? 'ok' : ''}">${m ? 'Açık · ' + ({ mail: 'e-posta', wa: 'WhatsApp', sms: 'SMS' })[m] : 'Kapalı'}</span></div><span class="muted" style="font-size:12px">Açarken ve kapatırken güvenliğiniz için bir doğrulama kodu istenir.${(m === 'wa' && !wa) || (m === 'sms' && !sm) ? ' ' + N9_CH[m] + ' şu an kapalı olduğu için giriş kodunuz e-postanıza gönderilir.' : ''}</span>${dev}</div>`; };
 n9A('tfa-save', async () => { const u = me(); const v = (document.querySelector('input[name=tfa]:checked') || {}).value || ''; if (v === (u.tfa || '')) return toast('Değişiklik yok.');
   if ((v === 'wa' || v === 'sms') && !u.tel) return toast('Telefonla kod için önce profilinize cep telefonunuzu ekleyin.', true);
   if (v === 'wa' && !S.set.waOn) return toast('WhatsApp ile doğrulama şu an kullanılamıyor.', true); if (v === 'sms' && !API.smsOn) return toast('SMS ile doğrulama şu an kullanılamıyor.', true);

@@ -225,7 +225,7 @@ async function otp(to) { for (let i = 0; i < 20; i++) { const j = await (await f
     await go(M, 'yonetim/sms/whatsapp'); await M.waitForSelector('form[data-form=smsset]');
     await M.fill('#sm_pid', '106540352242922'); await M.fill('#sm_tok', 'EAAGwhatsappGIZLIanahtar123');
     await M.click('form[data-form=smsset] .asave button'); ok('WhatsApp: ayarlar kaydedildi', await toast(M, 'WhatsApp ayarları kaydedildi'));
-    await M.waitForTimeout(300); ok('WhatsApp: erişim anahtarı geri gönderilmez', !(await M.content()).includes('whatsappGIZLI') && !/NetGSM/i.test(await txt(M, '.apage')));
+    await M.waitForTimeout(300); ok('WhatsApp: erişim anahtarı geri gönderilmez', !(await M.content()).includes('whatsappGIZLI'));
 
     /* ---------- 13. çalışan girişi: yalnız yetkili bölümler ---------- */
     const T = await mk('calisan');

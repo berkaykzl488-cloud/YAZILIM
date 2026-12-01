@@ -401,10 +401,10 @@ chk "[seo] çalışanı göremez → 403" '[ "$CODE" = 403 ]'
 cron_run
 api "$J_AY" GET admin/golive ""
 ck() { j "[.data.checks[] | select(.k==\"$1\")][0].ok"; }
-chk "liste: 13 madde, 11 zorunlu; PayTR ve WhatsApp isteğe bağlı" '[ "$CODE" = 200 ] && [ "$(j ".data.checks | length")" = 13 ] && [ "$(j .data.total)" = 11 ] && [ "$(j "[.data.checks[] | select(.opt)] | length")" = 2 ]'
+chk "liste: 14 madde, 11 zorunlu; PayTR, WhatsApp ve SMS (NetGSM) isteğe bağlı" '[ "$CODE" = 200 ] && [ "$(j ".data.checks | length")" = 14 ] && [ "$(j .data.total)" = 11 ] && [ "$(j "[.data.checks[] | select(.opt)] | length")" = 3 ]'
 chk "değerler: siteUrl, cron, yasal, ETBİS, banka, yedek, demo kapalı → tamam" '[ "$(ck siteurl)" = true ] && [ "$(ck cron)" = true ] && [ "$(ck legal)" = true ] && [ "$(ck etbis)" = true ] && [ "$(ck bank)" = true ] && [ "$(ck backup)" = true ] && [ "$(ck demo)" = true ]'
 chk "değerler: https (http test sunucusu), e-posta, yöneticide 2FA, temiz adres, PayTR → eksik" '[ "$(ck https)" = false ] && [ "$(ck mail)" = false ] && [ "$(ck tfa)" = false ] && [ "$(ck clean)" = false ] && [ "$(ck paytr)" = false ]'
-chk "her maddenin düzeltme bağlantısı var" '[ "$(j "[.data.checks[] | select(.h|startswith(\"#\"))] | length")" = 13 ]'
+chk "her maddenin düzeltme bağlantısı var" '[ "$(j "[.data.checks[] | select(.h|startswith(\"#\"))] | length")" = 14 ]'
 api "$J_AY" PUT admin/settings/golive '{"demoMode":true}' -H "X-CSRF-Token: $CS_AY"
 chk "demo modu yalnız yönetici → 403" '[ "$CODE" = 403 ]'
 api "$J_ADM" PUT admin/settings/golive '{"demoMode":true}' -H "X-CSRF-Token: $CS_ADM"
