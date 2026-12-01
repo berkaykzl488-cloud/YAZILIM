@@ -111,7 +111,7 @@ chk "boot.support: varsayılan saatler, kapalı değil, ziyaretçiye hazır yan�
 api "$J_A" GET boot ""; CS_A="$(j .data.csrf)"
 chk "yükseltmeden sonra üye oturumu sürüyor; okunmamış destek / mesaj 0" '[ "$(j .data.me.id)" = "$UA" ] && [ "$(j .data.unread.tk)" = 0 ] && [ "$(j .data.unread.dm)" = 0 ]'
 CS_B=$(csrf_of "$J_B"); CS_C=$(csrf_of "$J_C"); CS_E=$(csrf_of "$J_E"); CS_F=$(csrf_of "$J_F"); CS_ADM=$(csrf_of "$J_ADM")
-chk "sürüm 0.8.0" 'grep -q "YP_APP_VERSION., .0\.8\.0" "$RUN/app/bootstrap.php"'
+chk "sürüm 0.9.0" 'grep -q "YP_APP_VERSION., .0\.9\.0" "$RUN/app/bootstrap.php"'
 
 echo "=== 3. Çalışanlar: [destek], [mesaj], [sms], [ilan] ==="
 mk_staff() { api "$J_ADM" POST admin/staff "{\"name\":\"$1\",\"email\":\"$2\",\"ad\":\"$3\",\"soyad\":\"Ci\",\"password\":\"Calisan-Sifre-9\",\"perms\":[\"$4\"]}" -H "X-CSRF-Token: $CS_ADM"; }
