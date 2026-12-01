@@ -2164,6 +2164,66 @@ div.hs-ti{cursor:default}.hs-ti:hover{background:var(--surface-2)}div.hs-ti:hove
  .md.sheet .md-b>*,.md.sheet .sheet-f>*,.md.sheet .fld,.md.sheet .bx-f2>*{min-width:0;max-width:100%}
  .md.sheet .inp{max-width:100%;box-sizing:border-box}
 }
+
+/* ==== borsa 0.9 ==== (üye kartı AL/SAT yazılı düğmeleri, sade alım durumu, SAT kuyruk listesi, operatör adımları, fiyat ayarları) */
+.bx-b{width:auto;min-width:54px;padding:0 12px;font:800 15px/1 var(--f-body);letter-spacing:.06em}
+.bx-row.al{border-top:1px solid var(--line)}
+.bx-row.sat{border-top-color:var(--line)}
+.bx-p.bx-na{color:var(--muted)!important;font-size:16px}
+.bx-model{font-size:12.5px;margin:10px 0 0}
+.bx-prog2{position:relative}.bx-prog2 i{position:absolute;left:0;top:0}.bx-prog2 i.mt{background:color-mix(in srgb,var(--accent) 35%,var(--surface-2))}
+.bx-crest{border-color:var(--line)}
+.bx-st-eslesti{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.bx-match{font-size:13px}
+.expos.bad{color:var(--bad);font-weight:600}
+.bx-qd summary{cursor:pointer;font-weight:600}
+.bx-q{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
+.bx-q li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;padding:8px 10px;border-top:1px solid var(--line);font-size:13px}
+.bx-q li:first-child{border-top:0}.bx-q .rk{color:var(--muted);font-variant-numeric:tabular-nums}.bx-q li span:last-of-type{text-align:right;color:var(--muted)}
+.bx-q em{grid-column:2/-1;font-style:normal;font-size:11.5px;color:var(--muted)}
+.bx-q li.me{background:var(--ok-soft)}.bx-q li.me b{color:var(--ok)}.bx-q li.me em{color:var(--ok);font-weight:700}
+.bx-q li.own{background:var(--surface-2)}
+.xo-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;margin:0 0 12px;padding:0}
+.xo-steps li>*{display:flex;align-items:center;gap:6px;width:100%;padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:600 12.5px/1.2 var(--f-body);text-align:left;min-width:0}
+.xo-steps li button{cursor:pointer}.xo-steps i{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface-2);font-style:normal;font-weight:800;font-size:12px}
+.xo-steps li.cur>*{border-color:var(--accent);color:var(--fg)}.xo-steps li.cur i{background:var(--accent);color:var(--accent-ink)}
+.xo-steps li.done i{background:var(--ok);color:var(--on-solid,#fff)}
+.xo-warn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:12px}.xo-warn span{flex:1 1 220px;font-size:12.5px}
+.xo-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px}
+.xo-card{position:relative;display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:12px 12px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);cursor:pointer;min-width:0;font:inherit}
+.xo-card:hover{border-color:var(--accent)}.xo-card.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.xo-card>span{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.xo-c1 .xo-sv{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}.xo-age{font-size:12px}
+.xo-c2 .muted{font-size:12.5px}.xo-c3{justify-content:space-between;font-size:13px}
+.xo-why{font-size:12px;color:var(--bad)}.xo-go{position:absolute;right:12px;bottom:12px;font-weight:700;color:var(--accent);font-size:13px}
+.xo-c4{padding-right:52px}
+.xo-power summary{cursor:pointer;list-style:none}.xo-power summary::-webkit-details-marker{display:none}.xo-power .exsw{margin:0 12px 12px}
+.xo-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}.xo-head>span:not(.pill){color:var(--muted)}
+.xo-box,.xo-part{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface);min-width:0}
+.xo-who{display:flex;flex-direction:column;gap:2px}.xo-who b{font-size:16px}.xo-who span{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.xo-kvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.xo-kv{display:flex;flex-direction:column;gap:2px;background:var(--surface-2);border-radius:8px;padding:7px 9px;min-width:0}
+.xo-kv span{font-size:11.5px;color:var(--muted)}.xo-kv b{font-size:13.5px;overflow-wrap:anywhere}
+.xo-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.xo-sum>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.xo-sum span{font-size:11.5px;color:var(--muted)}
+.xo-parts-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.xo-parts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.xo-ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xo-ph .pill{margin-left:auto}
+.xo-part.done{opacity:.75}.xo-acc{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.xo-pa{display:flex;flex-direction:column;gap:8px}.xo-ok{min-height:48px;font-size:16px}.xo-fail{align-self:flex-start;color:var(--bad)}
+.xo-recap{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:12px;background:var(--ok-soft)}.xo-recap span{font-size:12px;color:var(--muted)}.xo-recap b{font-size:18px}
+.xo-more summary,.xo-done summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0}
+.xo-inl{display:flex;gap:8px;align-items:center}.xo-inl .inp{flex:1 1 auto;min-width:0}
+.xs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.xs-grid .muted{font-size:11.5px}
+.xs-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.xs-card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}.xs-card.off{opacity:.8;border-style:dashed}
+.xs-h{display:flex;align-items:center;gap:8px}.xs-h b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xs-p{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.xs-p>div{background:var(--surface-2);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column}.xs-p span,.xs-p small{font-size:11px;color:var(--muted)}
+.xs-f{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}.xs-del{display:flex;justify-content:flex-end}
+.xs-ex{font-size:12.5px}
+@media (max-width:760px){.xo-flow .inp,.xs-model .inp,.xo-list .inp,.bx-sheet .inp{font-size:16px}.xo-steps li>*{flex-direction:column;text-align:center;font-size:11.5px}}
+@media (min-width:761px){.xo-cards{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.xo-parts{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.xo-kvs{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+ .xo-sum{grid-template-columns:repeat(4,minmax(0,1fr))}.xs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.xs-cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.xs-p{grid-template-columns:repeat(4,minmax(0,1fr))}.xo-flow .xo-next{max-width:360px;margin-left:auto}}
+/* ==== /borsa 0.9 ==== */
 </style>
 </head><body>
 <div id="strip"></div>
@@ -2600,7 +2660,7 @@ function srvPick(p,sel,o){ o=o||{}; SRVOPT[p]=o; const s0=srv(sel); const sec=s0
   return `<div class="fld srvq"><label for="${p}_q">Server adı ile ara</label><input class="inp" id="${p}_q" data-change="srvq" data-p="${p}" placeholder="Server adını yazın, ör. Ejder2 veya Marmara" autocomplete="off" role="combobox" aria-controls="${p}_sug" aria-expanded="false"><div class="srvsug" id="${p}_sug" role="listbox"></div></div>
   <div class="row2 srvpick"><div class="fld"><label for="${p}_sec"><span class="step">1</span>${o.l1||'Bölüm'}</label><select class="inp" id="${p}_sec" data-change="srvsec" data-p="${p}">${o.all?`<option value="hepsi" ${sec==='hepsi'?'selected':''}>Tümü</option>`:''}<option value="tr" ${sec==='tr'?'selected':''}>Metin2 TR</option><option value="pvp" ${sec==='pvp'?'selected':''}>Metin2 PVP</option></select></div>
   <div class="fld"><label for="${p}_srv"><span class="step">2</span>${o.l2||'Server'}</label><select class="inp" id="${p}_srv" ${o.change?`data-change="${o.change}"`:''} ${o.req?'required':''}>${srvOpts(sec,sel,o)}</select></div></div>`; }
-function xrApply(){ if(!$('#ex_pl')) return ''; S.set.exPlace=v_('ex_pl').trim()||S.set.exPlace; S.exchange.forEach(x=>{ const on=$('#xr_on_'+x.id); if(!on) return; x.on=on.checked; const sv=v_('xr_s_'+x.id); if(srv(sv)) x.server=sv; x.unit=v_('xr_u_'+x.id)||x.unit; x.max=r2(+v_('xr_mx_'+x.id)); const bp=r2(+v_('xr_bp_'+x.id)); x.buy=bp>0?bp:null; if(x.on&&!x.buy) x.on=false; });
+function xrApply(){ if(!$('#ex_pl')) return ''; S.set.exPlace=v_('ex_pl').trim()||S.set.exPlace; S.exchange.forEach(x=>{ const on=$('#xr_on_'+x.id); if(!on) return; x.on=on.checked; const sv=v_('xr_s_'+x.id); if(srv(sv)) x.server=sv; x.unit=v_('xr_u_'+x.id)||x.unit; });
   const seen={}, dup=[]; S.exchange.forEach(x=>{ if(seen[x.server]) dup.push((srv(x.server)||{}).name); seen[x.server]=1; }); return [...new Set(dup)].join(', '); }
 function srvQ(p,q){ const o=SRVOPT[p]||{}; const n=x=>String(x||'').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g,c=>({ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u'})[c]).replace(/[^a-z0-9]/g,''); const k=n(q); if(!k) return [];
   return S.servers.filter(s=>(!o.filter||o.filter(s))&&n(s.name).includes(k)).sort((a,b)=>(n(a.name).startsWith(k)?0:1)-(n(b.name).startsWith(k)?0:1)||a.name.length-b.name.length||a.name.localeCompare(b.name,'tr')).slice(0,8); }
@@ -3199,6 +3259,7 @@ function migrate(o){
   if(!o.set.tc) o.set.tc={req:true,url:'/kimlik/dogrula.php'};
   if(!o.set.tc23){ o.set.tc23=1; (o.users||[]).forEach(u=>{ if(!u.admin&&!u.staff&&u.id!=='u2'&&u.verified&&!u.tc) u.tc={ok:true,t:Date.now()-20*86400000,mask:'1'+String(10+(u.id.length*7)%89)+'******'+String(10+(u.id.charCodeAt(1)*3)%89),yil:1990+(u.id.length%9),by:'nvi'}; }); }
 
+  if(!o.set.bx09){ o.set.bx09=1; Object.assign(o.set,{exSpread:10,exMinProfit:3,exRefN:5,exMaxSplit:3}); (o.exchange||[]).forEach(x=>{ if(x.refLast==null) x.refLast=x.max>0?x.max:(x.buy>0?Math.round(x.buy/1.1*100)/100:null); }); } // 0.9 borsa: kur yok, son bilinen R = eski tavan
   if(!o.paytr) o.paytr={test:true,maxInst:0,okUrl:'',failUrl:''};
   if(!o.support) o.support={mode:'auto',hours:{0:['10:00','22:00',true],1:['09:00','24:00',true],2:['09:00','24:00',true],3:['09:00','24:00',true],4:['09:00','24:00',true],5:['09:00','24:00',true],6:['10:00','24:00',true]},ai:true,aiName:'Han Asistan',wait:'2 dk',offline:'Şu an temsilcilerimiz çevrimdışı. Yapay zeka asistanımız sorularınızı yanıtlamaya devam ediyor.',canned:[['Selamlama','Merhaba, ben {temsilci}. Size nasıl yardımcı olabilirim?'],['Sipariş kontrol','Siparişinizi kontrol ediyorum, bir dakika lütfen.'],['Teslim garantisi','Satıcı süresinde teslim etmezse sipariş sayfasındaki “Anında iade al” butonuyla tutarınız hemen bakiyenize döner.'],['Çekim süresi','Para çekme talepleri mesai saatlerinde 2-6 saat içinde IBAN’ınıza gönderilir.'],['Güvenlik','Ekibimiz sizden asla şifre, SMS kodu veya kart bilgisi istemez. Böyle bir mesaj alırsanız bize bildirin.'],['Kapanış','Başka bir konuda yardımcı olabilir miyim? İyi oyunlar dileriz.']]};
   if(!o.tkSeq) o.tkSeq=1100; o.tickets.forEach((t,i)=>{ if(!t.no) t.no=1040+i; if(t.status==='bekliyor'&&!t.queuedAt) t.queuedAt=t.t; });
@@ -4330,85 +4391,134 @@ function hsShell(h) { const u = me(); if (!u || !/class="acc"/.test(h)) return h
   const inl = ui.tab === 'ozet' ? `<nav class="hs-inl" aria-label="Hesap menüsü" data-hsinline>${hsNavHtml(u)}</nav>${hsLogoutBtn()}` : '';
   return `<div class="wrap hsm"><h1 class="vh">Hesabım</h1>${top}<div class="stack hs-body">${body}</div>${inl}</div>`; }
 { const v0 = vAccount; vAccount = function () { return hsShell(v0.apply(this, arguments)); }; }
-/* ================== yang borsası ================== */
-const EXS={bekliyor:'İşlem bekliyor',islemde:'İşlem bekliyor · üstlenildi',bilgi:'İşlem bekliyor · bilgi istendi',kismen:'Kısmen teslim edildi',tamam:'Tamamlandı',iptal:'İptal edildi'};
+/* ================== yang borsası (0.9 modeli — docs/BORSA-MODEL-0.9.md) ==================
+   Kur elle girilmez. R = en ucuz N açık satış emrinin birim fiyat ortalaması; AL = R × (1 + makas) (alıcı öder, sipariş anında sabit);
+   SAT tavanı = R. Eşleşme otomatik: kalanın tamamını karşılayan en ucuz tek emir; yoksa en fazla "bölme hakkı" kadar emirle tamamlayan
+   en ucuz birleşim; o da yoksa en ucuz emirlerden doldurulur, kalan bekler. Asgari kârı sağlamayan emirle eşleşilmez.
+   exRefK / exAlK / exOkK / exPlanK: kuruş üzerinde saf işlevler (sunucudaki YP\Exchange\Engine ile birebir; tests/http/p4-parity.php).
+   exSyncAll / exAutoMatch / exDeliverPart / exFailPart / exCancelRest: demo durumunda (tarayıcı) aynı kurallar; prod sunucudan alır. */
+const EXS={bekliyor:'Eşleşme bekleniyor',islemde:'Teslim ediliyor',bilgi:'Bilgi istendi',kismen:'Kısmen teslim edildi',tamam:'Tamamlandı',iptal:'İptal edildi'};
 const EXP={bekliyor:'p-bekliyor',islemde:'p-odendi',bilgi:'p-itiraz',kismen:'p-teslim',tamam:'p-tamam',iptal:'p-iade'};
-const OFS={aktif:'Satışta',satildi:'Tamamı satıldı',iptal:'İptal edildi'};
-const exM = x => (x.margin!=null&&x.margin!=='') ? +x.margin : +S.set.exMargin;
+const OFS={aktif:'Satışta',satildi:'Tamamı eşleşti',iptal:'İptal edildi'};
 const exBook = x => S.exOffers.filter(o=>o.ex===x.id&&o.status==='aktif'&&o.left>0).sort((a,b)=>a.price-b.price||a.t-b.t);
 const exStock = x => exBook(x).reduce((s,o)=>s+o.left,0);
 const exSellPrice = x => x&&x.buy>0 ? r2(x.buy) : null;
-function exQuote(x,q){ let left=q, tot=0, cost=0; const fills=[]; for(const o of exBook(x)){ if(left<=0) break; const n=Math.min(left,o.left), p=r2(o.price*(1+exM(x)/100)); fills.push({of:o.id,u:o.u,qty:n,price:o.price,sell:p}); tot+=n*p; cost+=n*o.price; left-=n; } return {ok:left<=0&&q>0,fills,total:r2(tot),cost:r2(cost),avg:q?r2(tot/q):0}; }
-const exCeil = x => exSellPrice(x)||0;
+const exCeil = x => x&&x.max>0 ? r2(x.max) : null;
 const exMatched = o => (o.fills||[]).reduce((s,f)=>s+f.qty,0);
+const exUndelivered = o => (o.fills||[]).reduce((s,f)=>s+f.qty-(f.paidQty||0),0);
+const exParts = o => new Set((o.fills||[]).filter(f=>f.qty>0).map(f=>f.of)).size;
 const exOpenSt = st => ['bekliyor','islemde','bilgi','kismen'].includes(st);
 const exGroup = st => st==='tamam'?'tamam':st==='iptal'?'iptal':st==='kismen'?'kismen':'bekliyor';
-function exApplyFills(o,x,fills){ o.fills=o.fills||[]; fills.forEach(fl=>{ const of=S.exOffers.find(z=>z.id===fl.of); of.left-=fl.qty; if(of.left<=0){of.left=0; of.status='satildi';} notify(of.u,`Satış emriniz #${of.id}: ${fl.qty} adet eşleşti. Operatör hesabınıza girip yangı alacak.`,'#hesabim','borsa',{no:of.id,durum:'Eşleşti'}); const ex=o.fills.find(f=>f.of===fl.of&&f.price===fl.price); if(ex) ex.qty+=fl.qty; else o.fills.push(Object.assign({paidQty:0},fl)); }); o.fills.sort((a,b)=>a.price-b.price); o.cost=r2(o.fills.reduce((s,f)=>s+f.qty*f.price,0)); }
-function exPair(o,of,q){ const x=S.exchange.find(e=>e.id===o.ex); const need=o.qty-exMatched(o); q=Math.floor(+q||0); if(!(q>0)) return toast('Eşlenecek adedi yazın.',true); if(q>need) return toast(`Bu siparişte eşlenecek ${need} adet kaldı.`,true); if(q>of.left) return toast(`Bu satış emrinde ${of.left} adet var.`,true);
-  exApplyFills(o,x,[{of:of.id,u:of.u,qty:q,price:of.price,sell:o.price}]); const rest=o.qty-exMatched(o);
-  o.log.push({t:now(),x:`${me().name} satış emri #${of.id} ile ${q} adet × ${TL(of.price)} eşledi.${rest>0?' Eşlenecek kalan: '+rest+' adet.':' Siparişin tamamı eşlendi.'}`});
-  notify(o.u,`Borsa siparişiniz #${o.id}: ${q} adet hazırlanıyor.${rest>0?'':' Teslimat için operatör sizi çağıracak.'}`,'#hesabim','borsa',{no:o.id,durum:'Hazırlanıyor'}); return q; }
-function exUnpair(o,ofId){ const fl=(o.fills||[]).find(f=>f.of===ofId&&(f.paidQty||0)<f.qty); if(!fl) return 0; const rest=fl.qty-(fl.paidQty||0); const of=S.exOffers.find(z=>z.id===ofId); if(of){ of.left+=rest; if(of.status==='satildi') of.status='aktif'; } fl.qty=fl.paidQty||0; o.fills=o.fills.filter(f=>f.qty>0); o.cost=r2(o.fills.reduce((t,f)=>t+f.qty*f.price,0)); o.log.push({t:now(),x:`${me().name} satış emri #${ofId} eşlemesini geri aldı (${rest} adet emre iade edildi).`}); return rest; }
-function exMatch(x){ let n=0; S.exOrders.filter(o=>o.ex===x.id&&exOpenSt(o.status)&&exMatched(o)<o.qty).sort((a,b)=>a.t-b.t).forEach(o=>{ const need=o.qty-exMatched(o); const qt=exQuote(x,need); if(!qt.fills.length) return; exApplyFills(o,x,qt.fills); const got=qt.fills.reduce((s,f)=>s+f.qty,0); n+=got; const rest=o.qty-exMatched(o);
-  o.log.push({t:now(),x:`Eksik miktar için ${got} adet en ucuz satış emirleriyle eşleşti (${qt.fills.map(f=>f.qty+' × '+TL(f.price)).join(', ')}).${rest>0?' Hâlâ eksik: '+rest+' adet.':' Siparişin tamamı karşılandı.'}`});
-  notify(o.u,`Borsa siparişiniz #${o.id}: ${got} adet daha eşleşti.${rest>0?' Eksik: '+rest:' Siparişin tamamı karşılandı, teslimat yapılacak.'}`,'#hesabim','borsa',{no:o.id,durum:'Eşleşti'}); }); return n; }
-function exDeliver(o,to){ const x=S.exchange.find(e=>e.id===o.ex)||{unit:''}; to=Math.max(0,Math.min(to,exMatched(o))); let add=to-(o.delivered||0); if(add<=0) return 0; let val=0, cost=0;
-  for(const fl of o.fills){ if(add<=0) break; const n=Math.min(add,fl.qty-(fl.paidQty||0)); if(n<=0) continue; fl.paidQty=(fl.paidQty||0)+n; add-=n; const amt=r2(n*fl.price); val+=n*(fl.sell||fl.price); cost+=amt; const SU=user(fl.u); SU.bal=r2(SU.bal+amt); addTx(SU.id,`Borsa satışı (emir #${fl.of})`,amt); notify(SU.id,`Satış emrinizden ${n} adet satıldı, ${TL(amt)} bakiyenize geçti.`,'#hesabim','borsa',{no:fl.of,durum:'Ödendi'}); const of=S.exOffers.find(z=>z.id===fl.of); if(of&&of.status!=='aktif'&&fl.paidQty>=fl.qty) wipeOffer(of); }
-  const d=to-(o.delivered||0); o.delivered=to; val=r2(val); cost=r2(cost); addRev('borsa',r2(val-cost)); ledger('borsa',o.u,val,{cost,profit:r2(val-cost),ref:o.id,m:d+' '+x.unit}); return d; }
-function exFinish(o){ const actual=r2(o.fills.reduce((s,f)=>s+f.qty*(f.sell||f.price),0)); const back=r2(o.total-actual); if(back>0){ refundPart(user(o.u),o,back); addTx(o.u,`Borsa #${o.id} fiyat farkı iadesi`,back); o.log.push({t:now(),x:`Eksik miktar daha ucuza eşleştiği için ${TL(back)} fiyat farkı iade edildi.`}); o.total=actual; } o.reserve=0; }
-function exSetStatus(o,st,qty){ const x=S.exchange.find(e=>e.id===o.ex)||{unit:''}; const m=exMatched(o);
-  if(st==='tamam'){ if(m<o.qty){ toast(`${o.qty-m} adet henüz eşlenmedi. Önce aşağıdaki satış emirlerinden “Eşle” ile eşleyin; şimdilik teslim ettiğiniz kadarını yazın.`,true); return render(); } exDeliver(o,o.qty); exFinish(o); o.staff=o.staff||S.cur; wipeSecrets(o); exStatus(o,'tamam',`${me().name} siparişin tamamını teslim etti (${o.qty} adet), satıcılara ödeme yapıldı.`,'Yang karakterinize teslim edildi.'); }
-  else if(st==='kismen'){ const q=Math.floor(+qty||0); if(!(q>0&&q<o.qty)){ toast(`Teslim edilen adet 1 ile ${o.qty-1} arasında olmalı.`,true); return render(); } if(q>m){ toast(`Şu an eşlenen miktar ${m} adet. Daha fazlası teslim edilemez; önce satış emri eşleyin.`,true); return render(); } if(q<(o.delivered||0)){ toast('Teslim edilen adet azaltılamaz.',true); return render(); }
-    exDeliver(o,q); o.staff=o.staff||S.cur; exStatus(o,'kismen',`${me().name} kısmi teslim yaptı: ${q} / ${o.qty} adet. Kalan ${o.qty-q} adet bekliyor.`,`Kısmen teslim edildi: ${q} / ${o.qty} adet. Kalanı eşleşince teslim edilecek.`); }
-  else if(st==='bekliyor'){ if(o.delivered){ toast('Teslimat yapılmış sipariş tekrar “Bekliyor” yapılamaz.',true); return render(); } exStatus(o,'bekliyor',`${me().name} durumu “Bekliyor” yaptı.`,'Sipariş sırada bekliyor.'); }
-  save(); render(); }
-function exSetDelivered(o,val){ const q=Math.floor(+val); const d=o.delivered||0; if(!(q>=0)) return toast('Geçerli bir adet yazın.',true);
-  if(q===d) return toast('Teslim edilen adet değişmedi.'); if(q<d) return toast(`Daha önce ${d} adet teslim edildi kaydı var; adet azaltılamaz.`,true); if(q>o.qty) return toast(`Sipariş ${o.qty} adet; daha fazlası girilemez.`,true);
-  return q===o.qty ? exSetStatus(o,'tamam') : exSetStatus(o,'kismen',q); }
-function exCancelOrder(o,why,quiet){ const U=user(o.u); let delVal=0; (o.fills||[]).forEach(fl=>{ const pq=fl.paidQty||0; delVal+=pq*(fl.sell||fl.price); const rest=fl.qty-pq; if(rest>0){ const of=S.exOffers.find(z=>z.id===fl.of); if(of){ of.left+=rest; if(of.status==='satildi') of.status='aktif'; } fl.qty=pq; } }); o.fills=(o.fills||[]).filter(f=>f.qty>0);
+/* ---------- saf işlevler (kuruş) ---------- */
+const exK = v => Math.round((+v||0)*100);
+function exRefK(prices,n){ const L=prices.slice(0,Math.max(1,n|0)); if(!L.length) return null; const s=L.reduce((a,b)=>a+b,0), c=L.length; return Math.floor((2*s+c)/(2*c)); }
+function exAlK(r,sp){ return r==null?null:Math.floor((2*r*(10000+Math.max(0,sp))+10000)/20000); }
+function exOkK(b,s,mp){ return b>0&&(b-s)*10000>=Math.max(0,mp)*b; }
+function exMaxSellK(b,mp){ return Math.floor(b*(10000-Math.max(0,mp))/10000); }
+/** E: uygun emirler kitap sırasıyla [{id,u,left,price(kuruş)}]; dönüş [{of,u,qty,price}] */
+function exPlanK(E,need,partsLeft){ need=need|0; if(need<=0||!E.length) return [];
+  for(const o of E) if(o.left>=need) return [{of:o.id,u:o.u,qty:need,price:o.price}];
+  const K=Math.min(partsLeft|0,E.length); if(K<=0) return [];
+  const fill=(idx)=>{ let left=need, cost=0; const fl=[]; for(const i of idx){ if(left<=0) break; const o=E[i], n=Math.min(left,o.left); fl.push({of:o.id,u:o.u,qty:n,price:o.price}); cost+=n*o.price; left-=n; } return [cost,fl]; };
+  const nc=Math.min(E.length,K<=3?40:20); const cand=[...Array(nc).keys()];
+  const byLeft=[...E.keys()].sort((a,b)=>(E[b].left-E[a].left)||(a-b)); byLeft.slice(0,8).forEach(i=>{ if(!cand.includes(i)) cand.push(i); }); cand.sort((a,b)=>a-b);
+  let best=null, bestCost=0; const m=cand.length;
+  for(let size=2; size<=K&&size<=m; size++){ const ix=[...Array(size).keys()];
+    while(true){ let sum=0; for(const j of ix) sum+=E[cand[j]].left;
+      if(sum>=need){ const sel=ix.map(j=>cand[j]); const c=fill(sel)[0]; if(best===null||c<bestCost){ best=sel; bestCost=c; } }
+      let p=size-1; while(p>=0&&ix[p]===m-size+p) p--; if(p<0) break; ix[p]++; for(let q=p+1;q<size;q++) ix[q]=ix[q-1]+1; } }
+  if(best!==null) return fill(best)[1];
+  return fill([...Array(K).keys()])[1]; }
+/* ---------- ayarlar ve fiyatlar ---------- */
+const exModel = () => ({ sp:exK(S.set.exSpread!=null?S.set.exSpread:10), mp:exK(S.set.exMinProfit!=null?S.set.exMinProfit:3), n:Math.max(1,+S.set.exRefN||5), ms:Math.max(1,+S.set.exMaxSplit||3) });
+/** demo: pazarın R / AL / tavan değerleri kitaptan (kitap boşsa son bilinen R: x.refLast) */
+function exPriceOf(x){ const c=exModel(), B=exBook(x); let r=exRefK(B.map(o=>exK(o.price)),c.n), live=r!=null; if(!live&&x.refLast>0) r=exK(x.refLast);
+  return {ref:r==null?null:r/100, al:r==null?null:exAlK(r,c.sp)/100, cap:r==null?null:r/100, live, n:B.length}; }
+/** demo: tüm pazarlarda buy (AL) / max (SAT tavanı) / ref alanlarını kitaba göre günceller. Prod (97p4) sunucu değerlerini kullanır. */
+function exSyncAll(){ (S.exchange||[]).forEach(x=>{ const p=exPriceOf(x); if(p.live) x.refLast=p.ref; x.ref=p.ref; x.buy=p.al; x.max=p.cap; x.live=p.live; x.n=p.n; }); }
+/** sipariş için uygun emirler (kâr şartı, kendi emri hariç) kuruşla */
+const exEligible = (x,o) => { const c=exModel(), b=exK(o.price); return exBook(x).filter(of=>of.u!==o.u&&exOkK(b,exK(of.price),c.mp)).map(of=>({id:of.id,u:of.u,left:of.left,price:exK(of.price)})); };
+/** üye penceresi: şu fiyatla q adetten ne kadarı hemen eşleşir (kendi emirleri hariç) */
+function exNowQty(x,q,u){ const al=exSellPrice(x); if(!al) return 0; const c=exModel(); return exPlanK(exEligible(x,{price:al,u:u||S.cur}),q,c.ms).reduce((s,f)=>s+f.qty,0); }
+/** Üyeye/operatöre görünen durum: [metin, sınıf, kısa anahtar] */
+function exStateOf(o){ const m=exMatched(o), need=Math.max(0,o.qty-m);
+  if(o.status==='tamam') return ['Tamamlandı','p-tamam','tamam'];
+  if(o.status==='iptal') return [o.delivered?'Kalanı iptal edildi · iade bakiyende':'İptal edildi · iade bakiyende','p-iade','iptal'];
+  if(o.status==='bilgi') return ['Bilgi istendi','p-itiraz','bilgi'];
+  if(need<=0) return ['Eşleşti — teslim ediliyor','p-odendi','eslesti'];
+  if(m>0) return [`Kısmen eşleşti — kalan ${NUM(need)} bekliyor`,'p-teslim','kismi'];
+  return [`Eşleşme bekleniyor — ${NUM(need)} adet`,'p-bekliyor','bekliyor']; }
+/* ---------- demo işlemleri (tarayıcıdaki durum) ---------- */
+function exApplyFills(o,fills){ o.fills=o.fills||[]; fills.forEach(fl=>{ const of=S.exOffers.find(z=>z.id===fl.of); of.left-=fl.qty; if(of.left<=0){ of.left=0; of.status='satildi'; }
+    const p=fl.price/100; const ex=o.fills.find(f=>f.of===fl.of&&f.price===p); if(ex) ex.qty+=fl.qty; else o.fills.push({of:fl.of,u:fl.u,qty:fl.qty,price:p,sell:o.price,paidQty:0}); });
+  o.fills.sort((a,b)=>a.price-b.price); o.cost=r2(o.fills.reduce((s,f)=>s+f.qty*f.price,0)); }
+/** otomatik eşleşme: onlyO verilirse yalnız o sipariş, değilse pazarın kalanı bekleyenleri eskiden yeniye (kuyruk). Dönüş: eşlenen adet */
+function exAutoMatch(x,onlyO){ if(!x) return 0; const c=exModel(); let n=0; const hit={};
+  const L=onlyO?[onlyO]:S.exOrders.filter(o=>o.ex===x.id&&exOpenSt(o.status)&&exMatched(o)<o.qty).sort((a,b)=>a.t-b.t);
+  L.forEach(o=>{ if(!exOpenSt(o.status)) return; const need=o.qty-exMatched(o); if(need<=0) return; const pl=exPlanK(exEligible(x,o),need,c.ms-exParts(o)); if(!pl.length) return;
+    exApplyFills(o,pl); const got=pl.reduce((s,f)=>s+f.qty,0), rest=o.qty-exMatched(o); n+=got; pl.forEach(f=>{ hit[f.of]=(hit[f.of]||0)+f.qty; });
+    o.log.push({t:now(),x:`Otomatik eşleşti: ${pl.map(f=>`${NUM(f.qty)} adet (emir #${f.of}, ${TL(f.price/100)})`).join(', ')}.${rest>0?` Kalan ${NUM(rest)} adet bekliyor.`:' Siparişin tamamı eşleşti, teslim ediliyor.'}`});
+    notify(o.u,`Borsa siparişiniz #${o.id}: ${NUM(got)} ${x.unit||'adet'} eşleşti.${rest>0?` Kalan ${NUM(rest)} adet bekliyor; uygun satış emri gelince otomatik eşleşir.`:' Siparişin tamamı eşleşti, operatör teslim edecek.'}`,'#hesabim','borsa',{no:o.id,durum:rest>0?'Kısmen eşleşti':'Eşleşti — teslim ediliyor'}); });
+  Object.entries(hit).forEach(([id,q])=>{ const of=S.exOffers.find(z=>z.id===id); notify(of.u,`Satış emriniz #${id}: ${NUM(q)} adet eşleşti. Operatör hesabınıza girip yangı alacak; teslim edilince ${TL(r2(q*of.price))} bakiyenize geçer.`,'#hesabim','borsa',{no:id,durum:'Eşleşti'}); });
+  exSyncAll(); return n; }
+function exAutoMatchAll(){ let n=0; (S.exchange||[]).filter(x=>x.on).forEach(x=>{ n+=exAutoMatch(x); }); return n; }
+/** parça (eşleşme) teslim edildi: satıcıya kendi fiyatı × adet, kâr deftere; hepsi bittiyse sipariş tamam */
+function exDeliverPart(o,ofId){ const x=S.exchange.find(e=>e.id===o.ex)||{unit:''}; const fl=(o.fills||[]).find(f=>f.of===ofId&&(f.paidQty||0)<f.qty); if(!fl) return 0;
+  const n=fl.qty-(fl.paidQty||0); fl.paidQty=fl.qty; const amt=r2(n*fl.price), val=r2(n*(fl.sell||o.price)); const SU=user(fl.u); SU.bal=r2((SU.bal||0)+amt); addTx(SU.id,`Borsa satışı (emir #${fl.of})`,amt);
+  notify(SU.id,`Satış emrinizden ${NUM(n)} adet satıldı, ${TL(amt)} bakiyenize geçti.`,'#hesabim','borsa',{no:fl.of,durum:'Ödendi'});
+  const of=S.exOffers.find(z=>z.id===fl.of); if(of&&of.status!=='aktif') wipeOffer(of);
+  o.delivered=(o.delivered||0)+n; addRev('borsa',r2(val-amt)); ledger('borsa',o.u,val,{cost:amt,profit:r2(val-amt),ref:o.id,m:n+' '+x.unit}); o.staff=o.staff||S.cur;
+  o.log.push({t:now(),x:`${me().name} parçayı teslim etti: ${NUM(n)} adet (emir #${fl.of}), satıcıya ${TL(amt)} ödendi.`});
+  const need=o.qty-exMatched(o); if(need<=0&&exUndelivered(o)===0){ wipeSecrets(o); exStatus(o,'tamam',`Siparişin tamamı teslim edildi (${NUM(o.qty)} adet), satıcılara ödeme yapıldı.`,`Yang karakterinize teslim edildi (${NUM(o.qty)} ${x.unit||'adet'}). İyi oyunlar!`); }
+  else exStatus(o,'kismen',`Teslim edilen: ${NUM(o.delivered)} / ${NUM(o.qty)} adet.`,`${NUM(n)} ${x.unit||'adet'} karakterinize teslim edildi (${NUM(o.delivered)} / ${NUM(o.qty)}).${need>0?` Kalan ${NUM(need)} adet eşleşme bekliyor.`:' Kalan parçalar teslim ediliyor.'}`);
+  return amt; }
+/** parça teslim alınamadı: adet siparişten çıkar, satıcının emri kapanır, kalan yeniden eşleşir */
+function exFailPart(o,ofId){ const fl=(o.fills||[]).find(f=>f.of===ofId&&(f.paidQty||0)<f.qty); if(!fl) return 0; const n=fl.qty-(fl.paidQty||0); fl.qty=fl.paidQty||0; o.fills=o.fills.filter(f=>f.qty>0);
+  o.cost=r2(o.fills.reduce((t,f)=>t+f.qty*f.price,0)); const of=S.exOffers.find(z=>z.id===ofId); if(of){ of.status='iptal'; wipeOffer(of); }
+  notify(fl.u,`Satış emriniz #${ofId}: hesabınıza giriş yapılamadığı için ${NUM(n)} adet teslim alınamadı ve emriniz kapatıldı. Bilgilerinizi kontrol edip borsada yeni emir verebilirsiniz.`,'#hesabim','borsa',{no:ofId,durum:'Teslim alınamadı'});
+  o.log.push({t:now(),x:`${me().name}: emir #${ofId} teslim alınamadı (${NUM(n)} adet). Emir kapatıldı, kalan yeniden eşleştiriliyor.`});
+  exAutoMatch(S.exchange.find(e=>e.id===o.ex),o); return n; }
+/** eşleşmeyen kalanı iptal: tutarı iade (önce alışveriş bakiyesi); hiç eşleşme yoksa sipariş iptal */
+function exCancelRest(o){ const m=exMatched(o), n=o.qty-m; if(!(n>0)) return 0; const back=Math.min(r2(n*o.price),o.total); const U=user(o.u); refundPart(U,o,back); addTx(U.id,`Borsa #${o.id} kalan iadesi`,back); ledger('iade',U.id,back,{ref:o.id,m:'Borsa kalan iptali'});
+  o.qty=m; o.total=r2(o.total-back); const who=S.cur===o.u?'Alıcı':me().name; const msg=`${who} eşleşmeyen ${NUM(n)} adedi iptal etti, ${TL(back)} iade edildi.`;
+  if(m===0){ wipeSecrets(o); exStatus(o,'iptal',msg,`Sipariş iptal edildi, ${TL(back)} bakiyenize iade edildi.`); }
+  else if(exUndelivered(o)===0){ exStatus(o,'tamam',msg+` Eşleşen ${NUM(m)} adet teslim edilmişti; sipariş tamamlandı.`,`Kalan ${NUM(n)} adet iptal edildi, ${TL(back)} iade edildi. Sipariş tamamlandı.`); }
+  else { o.log.push({t:now(),x:msg+` Eşleşen ${NUM(m)} adet teslim ediliyor.`}); notify(o.u,`Borsa siparişiniz #${o.id}: kalan ${NUM(n)} adet iptal edildi, ${TL(back)} bakiyenize iade edildi. Eşleşen ${NUM(m)} adet teslim ediliyor.`,'#hesabim','borsa',{no:o.id,durum:'Kalan iptal edildi'}); }
+  return back; }
+function exCancelOrder(o,why,quiet){ const U=user(o.u); let delVal=0, ret=0; (o.fills||[]).forEach(fl=>{ const pq=fl.paidQty||0; delVal+=pq*(fl.sell||fl.price); const rest=fl.qty-pq; if(rest>0){ const of=S.exOffers.find(z=>z.id===fl.of); if(of){ of.left+=rest; if(of.status==='satildi') of.status='aktif'; ret+=rest; } fl.qty=pq; } }); o.fills=(o.fills||[]).filter(f=>f.qty>0);
   const back=r2(o.total-delVal); if(back>0){ refundPart(U,o,back); addTx(U.id,`Borsa iadesi #${o.id}`,back); ledger('iade',U.id,back,{ref:o.id,m:'Borsa iptali'}); } o.total=r2(delVal); o.reserve=0;
-  const msg=`${why||(me().name+' '+(o.delivered?'kalan miktarı':'siparişi')+' iptal etti')}, ${TL(back)} iade edildi.`; if(quiet){ o.status='iptal'; o.log.push({t:now(),x:msg}); } else exStatus(o,'iptal',msg,`Sipariş ${o.delivered?'kalan kısmı ':''}iptal edildi, ${TL(back)} iade edildi.`); return back; }
+  const msg=`${why||(me().name+' '+(o.delivered?'kalan miktarı':'siparişi')+' iptal etti')}, ${TL(back)} iade edildi.`; if(quiet){ o.status='iptal'; o.log.push({t:now(),x:msg}); } else { exStatus(o,'iptal',msg,`Sipariş ${o.delivered?'kalan kısmı ':''}iptal edildi, ${TL(back)} iade edildi.`); if(ret) exAutoMatch(S.exchange.find(e=>e.id===o.ex)); } return back; }
 function exShutdown(){ const aff={}; const A=id=>aff[id]||(aff[id]={o:0,f:0,back:0});
   S.exOrders.filter(o=>exOpenSt(o.status)).forEach(o=>{ const b=exCancelOrder(o,'Yang Borsası geçici olarak kapatıldığı için sipariş iptal edildi',true); const x=A(o.u); x.o++; x.back=r2(x.back+b); });
   S.exOffers.filter(of=>of.status==='aktif').forEach(of=>{ of.status='iptal'; wipeOffer(of); A(of.u).f++; });
   Object.entries(aff).forEach(([uid_,x])=>{ const U=user(uid_); const parts=[x.o?`${x.o} alım siparişiniz`:'',x.f?`${x.f} satış emriniz`:''].filter(Boolean).join(' ve ');
     notify(uid_,`Yang Borsası kısa bir süreliğine hizmet vermiyor. ${parts} iptal edildi${x.back?` ve ${TL(x.back)} bakiyenize iade edildi`:''}. Hizmet yeniden açıldığında kolayca yeniden oluşturabilirsiniz. Anlayışınız için teşekkür ederiz.`,'#borsa');
     if(S.sms.on&&U.tel) S.smsLog.unshift({id:uid('m'),u:uid_,to:U.tel,x:`${S.set.siteName}: Yang Borsasi kisa sureligine kapandi. Acik siparisleriniz iptal edildi${x.back?', odemeniz bakiyenize iade edildi':''}. Hizmet acilinca yeniden olusturabilirsiniz.`,t:now(),ev:'borsa',status:'Gönderildi'}); });
-  S.set.exOn=false; S.set.exOffAt=now(); S.set.exAffected=Object.keys(aff); return Object.values(aff).reduce((s,x)=>[s[0]+x.o,s[1]+x.f],[0,0]); }
+  S.set.exOn=false; S.set.exOffAt=now(); S.set.exAffected=Object.keys(aff); exSyncAll(); return Object.values(aff).reduce((s,x)=>[s[0]+x.o,s[1]+x.f],[0,0]); }
 function vExClosed(){ const u=me(); const had=u&&S.exOrders.some(o=>o.u===u.id&&o.status==='iptal'&&S.set.exOffAt&&o.log.some(l=>l.t>=S.set.exOffAt-60000));
   return `<div class="wrap"><div class="exclosed"><div class="mi">Y</div><div class="eyebrow">Yang Borsası</div><h1>Kısa bir moladayız</h1><p>${esc(S.set.exOffMsg||'Yang Borsası şu an hizmet vermiyor.')}</p>${had?`<div class="note note-info" style="text-align:left">İptal edilen siparişleriniz ve iadeleriniz <b>Hesabım › Borsa işlemlerim</b> bölümünde. Ödemeniz bakiyenizde, dilediğiniz ilanda kullanabilirsiniz.</div>`:''}
     <div class="hstack" style="justify-content:center">${u?'<a class="btn" href="#hesabim" data-act="tab" data-t="borsa">Borsa işlemlerim</a>':''}<a class="btn btn-primary" href="#metin2-tr">Metin2 TR ilanları</a><a class="btn" href="#metin2-pvp">PVP serverlar</a></div>${isPanel()?'<span class="muted" style="font-size:12px">Yönetim: borsayı Yönetim Paneli › Borsa siparişleri bölümünden açabilirsiniz.</span>':''}</div></div>`; }
-const EXST=[['bekliyor','Bekliyor'],['kismen','Kısmen teslim edildi'],['tamam','Tamamlandı']];
-function exAdminList(srvFilter,o){ o=o||{}; const xq=String(o.q||'').toLocaleLowerCase('tr-TR');
-  const F=ui.exf||'hepsi';
-  const sf=srvFilter!==undefined?srvFilter:(ui.exSrv||'hepsi');
-  const base=S.exOrders.filter(o=>sf==='hepsi'||o.server===sf||(S.exchange.find(e=>e.id===o.ex)||{}).server===sf).filter(x=>{ if(!xq) return true; const U=user(x.u)||{}; return x.id.toLowerCase().includes(xq)||[U.name,fullName(U),U.tel].some(v=>String(v||'').toLocaleLowerCase('tr-TR').includes(xq)); });
-  const cnt=k=>base.filter(o=>exGroup(o.status)===k).length;
-  const rank={kismen:0,bekliyor:1,tamam:2,iptal:3};
-  const L=base.filter(o=>F==='hepsi'||exGroup(o.status)===F).sort((a,b)=>rank[exGroup(a.status)]-rank[exGroup(b.status)]||(exOpenSt(a.status)?a.t-b.t:b.t-a.t));
-  return `${o.search||''}<div class="afbar"><div class="afchips">${[['bekliyor','İşlem bekliyor',cnt('bekliyor')],['kismen','Kısmen teslim',cnt('kismen')],['tamam','Tamamlandı',cnt('tamam')],['iptal','İptal',cnt('iptal')],['hepsi','Tümü',base.length]].map(([k,v,n])=>`<button type="button" class="afchip ${F===k?'on':''}" data-act="exf" data-f="${k}">${v} <b>${n}</b></button>`).join('')}</div>${o.srvChips?`<div class="afbar-r afchips">${o.srvChips}</div>`:''}</div>${L.length?exTable(L,true):emptyBox('Bu serverda sipariş yok','Seçilen serverda alım siparişi bulunamadı.')}`;
-}
 const exSortUser = arr => [...arr].sort((a,b)=>(exGroup(a.status)==='tamam'||a.status==='iptal')-(exGroup(b.status)==='tamam'||b.status==='iptal')||b.t-a.t);
 const maskU = n => { n=String(n||''); return n.slice(0,2)+'***'; };
+/** Alım siparişi tablosu (masaüstü Hesabım ve yönetim araması): durum sade (exStateOf), operatör için "Aç" */
 function exTable(arr,staff){
-  return `<div class="tbl-w"><table class="tbl ${staff?'mcards':''}"><thead><tr><th>No</th><th>İşlem</th>${staff?'<th>Alıcı</th>':''}<th>Server</th><th class="num">Miktar</th><th class="num">Tutar</th><th>Durum</th><th></th></tr></thead><tbody>${arr.map(o=>{const s=srv(o.server)||{name:'?'}; const x=S.exchange.find(e=>e.id===o.ex)||{unit:''}; const U=user(o.u);
-    return `<tr><td class="mono">#${o.id}</td><td><span class="pill p-odendi">Siteden alım</span><div class="muted" style="font-size:11.5px">${ago(o.t)}</div>${exOpenSt(o.status)&&o.called?(o.ready>o.called?'<span class="chip ok">Alıcı hazır</span>':'<span class="chip warn">Çağrıldı</span>'):''}</td>${staff?`<td><b>${esc(U.name)}</b><div class="muted" style="font-size:12px">${esc(fullName(U))} · ${esc(U.tel||'')}</div></td>`:''}<td>${esc(s.name)}</td><td class="num">${NUM(o.qty)} adet<div class="muted" style="font-size:11.5px">Teslim ${o.delivered||0}/${o.qty}${exOpenSt(o.status)&&exMatched(o)<o.qty?` · <span class="neg">eksik ${o.qty-exMatched(o)}</span>`:''}</div></td><td class="num">${TL(o.total)}</td><td><span class="pill ${EXP[o.status]}">${EXS[o.status]}</span>${staff&&exOpenSt(o.status)?`<form class="dq" data-form="exdq" data-id="${o.id}"><input class="inp mono" id="dq_${o.id}" type="number" min="${o.delivered||0}" max="${o.qty}" value="${o.delivered||0}" aria-label="#${o.id} teslim edilen adet"><span>/ ${NUM(o.qty)}</span><button class="btn btn-sm">Kaydet</button></form>`:''}${o.note?`<div class="muted" style="font-size:12px;max-width:220px">${esc(o.note)}</div>`:''}</td>
-    <td>${staff?`<button class="btn btn-sm ${o.status==='tamam'||o.status==='iptal'?'':'btn-primary'}" data-act="ex-open" data-id="${o.id}">${o.status==='tamam'||o.status==='iptal'?'Detay':'Aç'}</button>`:o.status==='bilgi'?`<button class="btn btn-sm btn-primary" data-act="ex-fix" data-id="${o.id}">Bilgileri güncelle</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+  return `<div class="tbl-w"><table class="tbl ${staff?'mcards':''}"><thead><tr><th>No</th><th>İşlem</th>${staff?'<th>Alıcı</th>':''}<th>Server</th><th class="num">Miktar</th><th class="num">Tutar</th><th>Durum</th><th></th></tr></thead><tbody>${arr.map(o=>{const s=srv(o.server)||{name:'?'}; const U=user(o.u)||{}; const [sl,sc]=exStateOf(o); const need=Math.max(0,o.qty-exMatched(o));
+    return `<tr><td class="mono">#${o.id}</td><td><span class="pill p-odendi">Siteden alım</span><div class="muted" style="font-size:11.5px">${ago(o.t)}</div></td>${staff?`<td><b>${esc(U.name||'')}</b><div class="muted" style="font-size:12px">${esc(fullName(U))} · ${esc(U.tel||'')}</div></td>`:''}<td>${esc(s.name)}</td><td class="num">${NUM(o.qty)} adet<div class="muted" style="font-size:11.5px">Teslim ${NUM(o.delivered||0)}/${NUM(o.qty)}</div></td><td class="num">${TL(o.total)}</td><td><span class="pill ${sc}">${sl}</span>${o.note&&o.status==='bilgi'?`<div class="muted" style="font-size:12px;max-width:220px">${esc(o.note)}</div>`:''}</td>
+    <td>${staff?`<button class="btn btn-sm ${exOpenSt(o.status)?'btn-primary':''}" data-act="ex-open" data-id="${o.id}">${exOpenSt(o.status)?'Aç':'Detay'}</button>`:o.status==='bilgi'?`<button class="btn btn-sm btn-primary" data-act="ex-fix" data-id="${o.id}">Bilgileri güncelle</button>`:exOpenSt(o.status)&&need>0?`<button class="btn btn-sm" data-act="ex-crest" data-id="${o.id}">Kalanı iptal et</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function adminBook(forceFilter){ const xs=S.exchange;
   let f=forceFilter||ui.bkSrv||'hepsi';
   if(f&&f!=='hepsi'&&!xs.some(e=>e.id===f)){ const matchEx=xs.find(e=>e.server===f); if(matchEx) f=matchEx.id; }
   const hist=!!ui.bkHist;
-  const sel=S.exOrders.find(o=>o.id===ui.exOpen);
   const act=S.exOffers.filter(o=>o.status==='aktif'&&(f==='hepsi'||o.ex===f)); const L=hist?S.exOffers.filter(o=>o.status!=='aktif'&&(f==='hepsi'||o.ex===f)).sort((a,b)=>b.t-a.t):act.slice().sort((a,b)=>{const sa=(srv((xs.find(e=>e.id===a.ex)||{}).server)||{}).name||'', sb=(srv((xs.find(e=>e.id===b.ex)||{}).server)||{}).name||''; return sa.localeCompare(sb,'tr')||a.price-b.price||a.t-b.t;});
-  const rank={}; const cnt={};
+  const rank={};
   return `<div class="panel"><div class="panel-h" style="flex-wrap:wrap"><h3>Satış emirleri</h3><div class="hstack"><select class="inp" style="width:auto" data-change="bksrv" aria-label="Server"><option value="hepsi">Tüm serverlar</option>${xs.map(e=>`<option value="${e.id}" ${f===e.id?'selected':''}>${esc((srv(e.server)||{}).name)} (${S.exOffers.filter(o=>o.ex===e.id&&o.status==='aktif').length})</option>`).join('')}</select><span class="afchips"><button type="button" class="afchip ${hist?'':'on'}" data-act="bkhist" data-v="">Satışta <b>${act.length}</b></button><button type="button" class="afchip ${hist?'on':''}" data-act="bkhist" data-v="1">Geçmiş</button></span></div></div>
-  <div class="panel-b" style="padding-bottom:0"><span class="muted" style="font-size:12px">Her serverda emirler fiyata göre sıralıdır. Siparişleri siz “Eşle” ile eşlersiniz; en ucuz emir en üstte.</span></div>
-  ${L.length?`<div class="tbl-w"><table class="tbl mcards"><thead><tr>${hist?'':'<th>Sıra</th>'}<th>Server</th><th>Emir</th><th>Satıcı</th><th class="num">Birim fiyat</th><th class="num">Kalan / adet</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(o=>{ const x=xs.find(e=>e.id===o.ex)||{}; const sn=(srv(x.server)||{}).name||'?'; const U=user(o.u); rank[o.ex]=(rank[o.ex]||0)+1;
-    return `<tr class="${!hist&&rank[o.ex]===1?'nextrow':''}">${hist?'':`<td class="mono"><b>${rank[o.ex]}</b>${rank[o.ex]===1?' <span class="chip ok">en ucuz</span>':''}</td>`}<td><b>${esc(sn)}</b></td><td class="mono">#${o.id}<div class="muted" style="font-size:11.5px">${ago(o.t)}</div></td><td><b>${esc(U.name)}</b><div class="muted" style="font-size:12px">${esc(fullName(U))} · ${esc(U.tel||'')}</div></td><td class="num"><b>${TL(o.price)}</b></td><td class="num">${NUM(o.left)} / ${NUM(o.qty)}</td><td><span class="pill ${o.status==='aktif'?'p-tamam':o.status==='satildi'?'p-odendi':'p-iade'}">${OFS[o.status]}</span></td><td>${o.status==='aktif'?`<button class="btn btn-sm btn-bad" data-act="of-cancel" data-id="${o.id}">İptal</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:emptyBox(hist?'Geçmiş emir yok':'Satışta emir yok','')}</div>`; }
+  <div class="panel-b" style="padding-bottom:0"><span class="muted" style="font-size:12px">Her serverda emirler fiyata göre sıralıdır; alımlar bu sıradan otomatik eşleşir (en ucuz üstte).</span></div>
+  ${L.length?`<div class="tbl-w"><table class="tbl mcards"><thead><tr>${hist?'':'<th>Sıra</th>'}<th>Server</th><th>Emir</th><th>Satıcı</th><th class="num">Birim fiyat</th><th class="num">Kalan / adet</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(o=>{ const x=xs.find(e=>e.id===o.ex)||{}; const sn=(srv(x.server)||{}).name||'?'; const U=user(o.u)||{}; rank[o.ex]=(rank[o.ex]||0)+1;
+    return `<tr class="${!hist&&rank[o.ex]===1?'nextrow':''}">${hist?'':`<td class="mono"><b>${rank[o.ex]}</b>${rank[o.ex]===1?' <span class="chip ok">en ucuz</span>':''}</td>`}<td><b>${esc(sn)}</b></td><td class="mono">#${o.id}<div class="muted" style="font-size:11.5px">${ago(o.t)}</div></td><td><b>${esc(U.name||'')}</b><div class="muted" style="font-size:12px">${esc(fullName(U))} · ${esc(U.tel||'')}</div></td><td class="num"><b>${TL(o.price)}</b></td><td class="num">${NUM(o.left)} / ${NUM(o.qty)}</td><td><span class="pill ${o.status==='aktif'?'p-tamam':o.status==='satildi'?'p-odendi':'p-iade'}">${OFS[o.status]}</span></td><td>${o.status==='aktif'?`<button class="btn btn-sm btn-bad" data-act="of-cancel" data-id="${o.id}">İptal</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:emptyBox(hist?'Geçmiş emir yok':'Satışta emir yok','')}</div>`; }
 function offerTable(arr,staff,own){
-  return `<div class="tbl-w"><table class="tbl"><thead><tr><th>Emir</th>${staff?'<th>Satıcı</th>':''}<th>Server</th><th class="num">Birim fiyat</th><th class="num">Kalan / adet</th><th>Durum</th><th></th></tr></thead><tbody>${arr.map(o=>{const x=S.exchange.find(e=>e.id===o.ex)||{unit:'',server:''}; const s=srv(x.server)||{name:'?'}; const U=user(o.u);
-    return `<tr><td class="mono">#${o.id}<div class="muted" style="font-size:11.5px">${ago(o.t)}</div></td>${staff?`<td><b>${esc(U.name)}</b><div class="muted" style="font-size:12px">${esc(fullName(U))} · ${esc(U.tel||'')}</div></td>`:''}<td>${esc(s.name)}</td><td class="num">${TL(o.price)}</td><td class="num">${NUM(o.left)} / ${NUM(o.qty)}</td><td><span class="pill ${o.status==='aktif'?'p-tamam':o.status==='satildi'?'p-odendi':'p-iade'}">${OFS[o.status]}</span></td><td>${o.status==='aktif'&&(own||staff)?`<button class="btn btn-sm btn-bad" data-act="of-cancel" data-id="${o.id}">Emri iptal et</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+  return `<div class="tbl-w"><table class="tbl"><thead><tr><th>Emir</th>${staff?'<th>Satıcı</th>':''}<th>Server</th><th class="num">Birim fiyat</th><th class="num">Kalan / adet</th><th>Durum</th><th></th></tr></thead><tbody>${arr.map(o=>{const x=S.exchange.find(e=>e.id===o.ex)||{unit:'',server:''}; const s=srv(x.server)||{name:'?'}; const U=user(o.u)||{};
+    return `<tr><td class="mono">#${o.id}<div class="muted" style="font-size:11.5px">${ago(o.t)}</div></td>${staff?`<td><b>${esc(U.name||'')}</b><div class="muted" style="font-size:12px">${esc(fullName(U))} · ${esc(U.tel||'')}</div></td>`:''}<td>${esc(s.name)}</td><td class="num">${TL(o.price)}</td><td class="num">${NUM(o.left)} / ${NUM(o.qty)}</td><td><span class="pill ${o.status==='aktif'?'p-tamam':o.status==='satildi'?'p-odendi':'p-iade'}">${OFS[o.status]}</span></td><td>${o.status==='aktif'&&(own||staff)?`<button class="btn btn-sm btn-bad" data-act="of-cancel" data-id="${o.id}">Emri iptal et</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function exFieldsHtml(vals,prefix,set){
   return (set||S.exFields).map(f=>{const id=(prefix||'exf_')+f.id, v=vals?(vals[f.id]||''):'';
@@ -4417,18 +4527,17 @@ function exFieldsHtml(vals,prefix,set){
     return `<div class="fld"><label for="${id}">${esc(f.label)}${f.req?' *':''}</label>${inp}${f.note?`<span class="muted" style="font-size:11.5px">${esc(f.note)}</span>`:''}</div>`;}).join('');
 }
 const exSet = dir => dir==='al' ? S.exFieldsBuy : S.exFields;
-/* üye kartları (exCardsB / exCardsO) ve borsa sayfası (vExchange): 51-borsa-kart.js */
+/* üye kartları ve borsa sayfası: 51-borsa-kart.js · operatör adımları ve borsa ayarları: 86-borsa-admin.js */
 
 /* ================== aranıyor ================== */
 (function(){ try{ const q=new URLSearchParams(location.search).get('odeme'); if(q) setTimeout(()=>toast(q==='basarili'?'Ödemeniz alındı, bakiyeniz yüklendi.':'Ödeme tamamlanamadı. Kartınızdan çekim yapıldıysa canlı destekle görüşün.',q!=='basarili'),600); }catch(e){} })();
-
 /* ================== Yang Borsası: kart ızgarası, AL / SAT pencereleri, bekleyen işlem kartları (demo ve prod ortak) ==================
-   Borsa sayfası her genişlikte kart ızgarasıdır (telefon 2, tablet 3, masaüstü ≥1100 px 4 sütun). Her kartta SAT (en fazla x.max +
-   "Sıra başı" en ucuz emir) ve AL (x.buy sabit fiyat + "Satışta N" ya da "Şu an satıcı yok") fiyatları. AL penceresi tek adım
-   (FORM.exorder), SAT penceresi iki adım (FORM.exoffer); formlar yalnız pencerede bulunur. Masaüstünde pencereler ortalanmış modaldır.
-   Bekleyen alım siparişleri ve satış emirleri her genişlikte karttır (Hesabım › Borsa da aynı kartları kullanır).
-   Veri ve gönderim BXD bağdaştırıcısından: varsayılan demo (tarayıcıdaki S.exchange / S.exOffers / S.exOrders); prod/97x ve prod/98x
-   net stoğu, başlık çipini ve gönderimi (API, Idempotency-Key) değiştirir.                                                            */
+   0.9: fiyat satış emirlerinden otomatik (50-exchange.js). Her kartta iki satır, sağda yazılı düğme: "AL" (siteden satın al, R × makas
+   fiyatından; "Satışta N") ve "SAT" (siteye sat, en fazla R; "Sıra başı"). Fiyat oluşmadıysa AL kapalı ("Fiyat oluşmadı"), SAT serbest.
+   AL penceresi tek adım (hemen eşleşecek adet bilgisiyle), SAT penceresi iki adım; SAT'ta "Kuyruk sistemi" açılır listesinde diğer
+   satıcıların fiyatları (sıra, fiyat, adet — kimlik yok) ve yeni emrin gireceği sıra. Bekleyen alım kartında sade durum:
+   "Eşleşti — teslim ediliyor" / "Kısmen eşleşti — kalan X bekliyor" / "Tamamlandı" + eşleşmeyen kalan için "Kalanı iptal et".
+   Veri ve gönderim BXD bağdaştırıcısından: varsayılan demo (tarayıcıdaki durum); prod/97x ve prod/98x API ile değiştirir.            */
 const BXD = {
   /** satıştaki net adet (demo: satış sırasındaki toplam) */
   net: x => exStock(x),
@@ -4437,28 +4546,30 @@ const BXD = {
   /** gönderim sarmalayıcı (prod: apiBusy) — demo: bağdaştırıcı hataları ({msg}) toast'ta gösterildi, burada yutulur */
   busy: (f, p) => p.catch(e => { if (e instanceof Error) throw e; }),
   err: j => (j && j.msg) || 'İşlem tamamlanamadı.',
-  /** AL: alım siparişi. Başarıda {msg}; hata: {msg, code?} fırlatır. */
+  /** AL: alım siparişi (fiyat sabitlenir, hemen eşleşir). Başarıda {msg}; hata: {msg, code?} fırlatır. */
   async al(f, x, q) { const u = me(); if (exClosed('al')) throw { msg: 'Siteden yang alımı şu an kapalı. ' + (S.set.exOffMsg || '') };
-    const bp = exSellPrice(x); if (!bp) throw { msg: 'Bu server için satış fiyatı henüz belirlenmedi.' };
-    const stk = exStock(x), miss = Math.max(0, q - stk), total = r2(q * bp);
+    exSyncAll(); const bp = exSellPrice(x); if (!bp) throw { msg: 'Bu server için fiyat henüz oluşmadı. İlk satış emirleri gelince fiyat kendiliğinden belirlenir.' };
+    const total = r2(q * bp);
     if (avail(u) < total) throw { msg: `Bakiye yetersiz. ${TL(r2(total - avail(u)))} daha yükleyin.`, code: 'insufficient' };
     const fl = {}; S.exFieldsBuy.forEach(z => { fl[z.id] = v_('exb_' + z.id); });
     const paid = spend(u, total); addTx(u.id, 'Borsa alımı', -total);
     const o = { id: 'B' + (1000 + S.exOrders.length + 1), u: u.id, dir: 'al', ex: x.id, server: x.server, qty: q, price: bp, total, reserve: 0, paid, cost: 0, fills: [], delivered: 0, place: S.set.exPlace, status: 'bekliyor', t: now(), f: fl, staff: null,
-      log: [{ t: now(), x: `Sipariş alındı: ${q} adet × ${TL(bp)} = ${TL(total)} bakiyeden çekildi.${miss ? ` Sipariş anında stok ${stk} adetti.` : ''}` }] };
+      log: [{ t: now(), x: `Sipariş alındı: ${NUM(q)} adet × ${TL(bp)} = ${TL(total)} bakiyeden çekildi (fiyat sabit).` }] };
     S.exOrders.unshift(o); raffleSpend(u.id, total, 'borsa');
-    notify(u.id, `Borsa siparişiniz #${o.id} sıraya alındı.${miss ? ` Stok şu an ${stk} adet; kalan kısım yeni satış emirleriyle tamamlanacak.` : ''} Operatör ${S.set.exPlace} noktasında ${fl.b1 || 'karakterinize'} teslim edecek.`, '#hesabim', 'borsa', { no: o.id, durum: 'Sıraya alındı' });
-    save(); return { msg: `#${o.id} sıraya alındı.` }; },
-  /** SAT: satış emri. Başarıda {msg}; hata: {msg, fields?} fırlatır. */
+    const got = exAutoMatch(x, o);
+    if (!got) notify(u.id, `Borsa siparişiniz #${o.id} alındı. Şu an uygun satış emri yok; gelince otomatik eşleşir. Beklemek istemezseniz dilediğiniz an iptal edip paranızı geri alabilirsiniz.`, '#hesabim', 'borsa', { no: o.id, durum: 'Eşleşme bekliyor' });
+    save(); return { msg: got >= q ? `#${o.id} eşleşti, teslim ediliyor.` : got ? `#${o.id}: ${NUM(got)} adet eşleşti, kalan ${NUM(q - got)} adet bekliyor.` : `#${o.id} alındı; uygun satış emri gelince otomatik eşleşecek.` }; },
+  /** SAT: satış emri (en fazla R). Başarıda {msg}; hata: {msg, fields?} fırlatır. */
   async sat(f, x, q) { const u = me(); if (exClosed('sat')) throw { msg: 'Satış emri verme şu an kapalı. ' + (S.set.exOffMsg || '') };
-    const p = r2(+String(v_('ex_price')).replace(',', '.'));
+    exSyncAll(); const p = r2(+String(v_('ex_price')).replace(',', '.')), cap = exCeil(x);
     if (!(p > 0)) throw { msg: 'Geçerli bir fiyat girin.', fields: { ex_price: 1 } };
-    if (p > x.max) throw { msg: `Bu server için en fazla ${TL(x.max)} fiyat girebilirsiniz.`, fields: { ex_price: 1 } };
+    if (cap && p > cap) throw { msg: `Bu server için en fazla ${TL(cap)} girebilirsiniz (en ucuz satış emirlerinin ortalaması).`, fields: { ex_price: 1 } };
     const fl = {}; S.exFields.forEach(z => { fl[z.id] = v_('exf_' + z.id); });
     const of = { id: 'E' + (++S.ofSeq), u: u.id, ex: x.id, qty: q, left: q, price: p, t: now(), status: 'aktif', f: fl }; S.exOffers.unshift(of);
     const rank = exBook(x).findIndex(z => z.id === of.id) + 1;
-    notify(u.id, `Satış emriniz #${of.id} yayında: ${q} adet × ${TL(p)}.${rank ? ' Sıradaki yeriniz: ' + rank + '.' : ''}`, '#hesabim', 'borsa', { no: of.id, durum: 'Yayında' });
-    save(); return { msg: `Emriniz yayında, fiyat sıralamasında ${rank}. sıradasınız.` }; }
+    notify(u.id, `Satış emriniz #${of.id} yayında: ${NUM(q)} adet × ${TL(p)}.${rank ? ' Sıradaki yeriniz: ' + rank + '.' : ''}`, '#hesabim', 'borsa', { no: of.id, durum: 'Yayında' });
+    exAutoMatch(x); const got = q - of.left;
+    save(); return { msg: `Emriniz yayında, fiyat sıralamasında ${rank}. sıradasınız.${got ? ` ${NUM(got)} adet hemen bir alımla eşleşti.` : ''}` }; }
 };
 const bxNet = x => Math.max(0, +BXD.net(x) || 0);
 const bxTop = x => exBook(x)[0] || null;
@@ -4466,10 +4577,6 @@ const bxSrv = x => srv(x.server) || { name: '?', c: ['#3a4252', '#59627a'], sec:
 const bxWon = x => /won/i.test(x.unit || '');
 const bxP = v => { const t = TL(v); return `<span class="bx-p mono${t.length >= 9 ? ' long' : ''}">${t}</span>`; };
 const BX_SORT = [['oner', 'Önerilen'], ['ad', 'Ada göre A–Z'], ['al', 'Alış: ucuzdan'], ['sat', 'Satış: yüksekten'], ['stok', 'Satışta: çoktan']];
-const BX_IC = {
-  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
-  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>'
-};
 try { const o = JSON.parse(localStorage.getItem('yp_bx') || '{}'); if (o.sort) ui.bxSort = o.sort; if (o.sec) ui.bxSec = o.sec; } catch (e) { }
 const bxSave = () => { try { localStorage.setItem('yp_bx', JSON.stringify({ sort: ui.bxSort || 'oner', sec: ui.bxSec || 'hepsi' })); } catch (e) { } };
 
@@ -4478,34 +4585,35 @@ function bxList() { const sec = ui.bxSec || 'hepsi', k = ui.bxSort || 'oner';
   const by = { ad: (a, b) => a.s.name.localeCompare(b.s.name, 'tr'), al: (a, b) => (a.x.buy == null) - (b.x.buy == null) || (+a.x.buy || 0) - (+b.x.buy || 0),
     sat: (a, b) => (+b.x.max || 0) - (+a.x.max || 0), stok: (a, b) => bxNet(b.x) - bxNet(a.x) }[k];
   return by ? L.sort((a, b) => by(a, b) || a.i - b.i) : L; }
-function bxCard({ x, s }) { const unit = x.unit || 'adet', top = bxTop(x), net = bxNet(x), sp = exSellPrice(x);
+function bxCard({ x, s }) { const unit = x.unit || 'adet', top = bxTop(x), net = bxNet(x), sp = exSellPrice(x), cap = exCeil(x);
   const salOff = S.set.exSellOn === false, alOff = S.set.exBuyOn === false, q = sqNorm(ui.bxQ || '');
-  const satL = `${s.name} siteye sat: birim başına en fazla ${TL(x.max)} bakiyene${top ? '; sıra başı ' + TL(top.price) : ''}`;
-  const alL = sp ? `${s.name} al: birim fiyat ${TL(sp)}, ${net > 0 ? 'satışta ' + NUM(net) + ' adet' : 'şu an satıcı yok, sipariş sıraya alınır'}` : `${s.name} al: fiyat yakında`;
+  const satL = `${s.name}: siteye sat${cap ? ', birim başına en fazla ' + TL(cap) : ', fiyatı sen belirle'}${top ? '; sıra başı ' + TL(top.price) : ''}`;
+  const alL = sp ? `${s.name}: siteden satın al, birim fiyat ${TL(sp)}, ${net > 0 ? 'satışta ' + NUM(net) + ' adet' : 'şu an satıcı yok, sipariş sıraya alınır'}` : `${s.name}: fiyat henüz oluşmadı`;
   return `<article class="bx-card${ui.exPick === x.id ? ' pick' : ''}" data-id="${esc(x.id)}" data-sn="${esc(sqNorm(s.name))}"${q && !sqNorm(s.name).includes(q) ? ' hidden' : ''}>
     <div class="bx-art" style="--c1:${esc(s.c[0])};--c2:${esc(s.c[1])}"><span class="bx-wm" aria-hidden="true">${bxWon(x) ? 'WON' : 'YANG'}</span><span class="bx-sec">${s.sec === 'tr' ? 'TR' : 'PVP'}</span>${logo(s, 34)}
       <span class="bx-nm"><b>${esc(s.name)}</b><small>${bxWon(x) ? 'Metin2 Won' : 'Metin2 Yang'} · ${esc(unit)}</small></span></div>
-    <button type="button" class="bx-row sat" data-act="bx-sat" data-id="${esc(x.id)}" aria-label="${esc(salOff ? s.name + ' siteye satış şu an kapalı' : satL)}"${salOff ? ' disabled' : ''}>
-      <span class="bx-rt"><span class="bx-k">SAT · ${esc(unit)}</span><span class="bx-pl">${bxP(x.max)}<span class="bx-en">en fazla</span></span>${salOff ? '<span class="bx-s">Satış şu an kapalı</span>' : top ? `<span class="bx-s">Sıra başı <b class="mono">${TL(top.price)}</b></span>` : '<span class="bx-s">Henüz emir yok</span>'}</span>
-      <span class="bx-b" aria-hidden="true">${BX_IC.up}</span></button>
     <button type="button" class="bx-row al" data-act="bx-al" data-id="${esc(x.id)}" aria-label="${esc(alOff ? s.name + ' alım şu an kapalı' : alL)}"${alOff || !sp ? ' disabled' : ''}>
-      <span class="bx-rt"><span class="bx-k">AL · ${esc(unit)}</span><span class="bx-pl">${sp ? bxP(sp) : '<span class="bx-p">—</span>'}</span>${alOff ? '<span class="bx-s">Alım şu an kapalı</span>' : !sp ? '<span class="bx-s">Fiyat yakında</span>' : net > 0 ? `<span class="bx-s bx-ok"><i aria-hidden="true"></i>Satışta ${NUM(net)}</span>` : '<span class="bx-s bx-no"><i aria-hidden="true"></i>Şu an satıcı yok</span>'}</span>
-      <span class="bx-b" aria-hidden="true">${BX_IC.down}</span></button></article>`; }
+      <span class="bx-rt"><span class="bx-k">Siteden al</span><span class="bx-pl">${sp ? bxP(sp) : '<span class="bx-p bx-na">—</span>'}</span>${alOff ? '<span class="bx-s">Alım şu an kapalı</span>' : !sp ? '<span class="bx-s">Fiyat oluşmadı</span>' : net > 0 ? `<span class="bx-s bx-ok"><i aria-hidden="true"></i>Satışta ${NUM(net)}</span>` : '<span class="bx-s bx-no"><i aria-hidden="true"></i>Şu an satıcı yok</span>'}</span>
+      <span class="bx-b" aria-hidden="true">AL</span></button>
+    <button type="button" class="bx-row sat" data-act="bx-sat" data-id="${esc(x.id)}" aria-label="${esc(salOff ? s.name + ' siteye satış şu an kapalı' : satL)}"${salOff ? ' disabled' : ''}>
+      <span class="bx-rt"><span class="bx-k">Siteye sat</span><span class="bx-pl">${cap ? `${bxP(cap)}<span class="bx-en">en fazla</span>` : '<span class="bx-p bx-na">Serbest</span>'}</span>${salOff ? '<span class="bx-s">Satış şu an kapalı</span>' : top ? `<span class="bx-s">Sıra başı <b class="mono">${TL(top.price)}</b></span>` : '<span class="bx-s">İlk fiyatı sen belirle</span>'}</span>
+      <span class="bx-b" aria-hidden="true">SAT</span></button></article>`; }
 const bxGridHtml = () => { const L = bxList(); return L.length ? L.map(bxCard).join('') : ''; };
-/** "Nasıl işler?": AL ve SAT adımları (eski iki sekmeli formun yan panelinden) */
-function bxHow() { const st = L => `<ol class="exflow">${L.map(s_ => `<li><b>${s_[0]}</b><span>${s_[1]}</span></li>`).join('')}</ol>`;
+/** "Nasıl işler?": AL ve SAT adımları */
+function bxHow() { const st = L => `<ol class="exflow">${L.map(s_ => `<li><b>${s_[0]}</b><span>${s_[1]}</span></li>`).join('')}</ol>`, c = exModel();
   return `<section class="bx-how" aria-labelledby="bxHowH"><h2 id="bxHowH">Nasıl işler?</h2><div class="bx-how-g">
-    <div class="bx-how-c"><div class="eyebrow">AL · sabit fiyattan satın al</div>${st([['Server ve adet', 'Kartta AL düğmesine bas; kaç adet istediğini ve karakter adını yaz.'], ['Operatör gelir', `${esc(S.set.exPlace || 'Teslimat')} noktasında karakterine ticaret açar.`], ['Teslim alırsın', 'Ticareti kontrol edip onayla. Hazır olunca bildirim gelir.']])}
-      <div class="rules"><div>• Hesap şifreni asla istemeyiz; teslimat yalnızca oyun içi ticaretle yapılır.</div><div>• Fiyat sabittir; satıştaki adet yetmezse kalan kısım yeni satış emirleriyle tamamlanır.</div></div></div>
-    <div class="bx-how-c"><div class="eyebrow">SAT · kendi fiyatınla siteye sat</div>${st([['Fiyatını belirle', 'Kartta SAT düğmesine bas. Kartta yazan en fazla fiyatı geçemezsin; ucuz fiyat sırada öne geçer.'], ['Emrin sıraya girer', 'Ekibimiz emirleri fiyata göre sıralı görür, en uygun fiyatlıdan eşler.'], ['Paran bakiyende', 'Operatör hesabından yangı alır; teslim edilen adet kadar tutar bakiyene geçer, bilgilerin silinir.']])}</div>
-  </div></section>`; }
+    <div class="bx-how-c"><div class="eyebrow">AL · siteden satın al</div>${st([['Server ve adet', 'Kartta AL düğmesine bas; kaç adet istediğini ve karakter adını yaz. Fiyat sipariş anında sabitlenir.'], ['Otomatik eşleşir', 'Siparişin uygun satış emirleriyle kendiliğinden eşleşir; yetmeyen kısım sırada bekler.'], ['Teslim alırsın', `Operatör ${esc(S.set.exPlace || 'teslimat noktasında')} karakterine ticaret açar.`]])}
+      <div class="rules"><div>• Hesap şifreni asla istemeyiz; teslimat yalnızca oyun içi ticaretle yapılır.</div><div>• Eşleşmeyen kısmı dilediğin an iptal edip paranı geri alabilirsin.</div></div></div>
+    <div class="bx-how-c"><div class="eyebrow">SAT · siteye sat</div>${st([['Fiyatını belirle', 'Kartta SAT düğmesine bas. Kartta yazan en fazla fiyatı geçemezsin; ucuz fiyat sırada öne geçer.'], ['Sıran gelir', 'Alımlar en ucuz emirden başlayarak otomatik eşleşir; diğer satıcıların fiyatlarını SAT penceresinde görürsün.'], ['Paran bakiyende', 'Operatör hesabından yangı alıp teslim edince kendi fiyatın × adet bakiyene geçer, bilgilerin silinir.']])}</div>
+  </div><p class="muted bx-model">Fiyatlar otomatik: en ucuz ${c.n} satış emrinin ortalaması siteye satış tavanıdır, siteden alış fiyatı bunun %${String(c.sp / 100).replace('.', ',')} fazlasıdır.</p></section>`; }
 function bxView() { if (!S.set.exOn) return vExClosed();
+  exSyncAll();
   const u = me(), xs = S.exchange.filter(x => x.on);
   if (!xs.length) return `<div class="wrap">${emptyBox('Borsada şu an açık server yok', 'Kısa süre içinde tekrar bakın.', '<a class="btn btn-primary" href="#metin2-tr">Metin2 TR ilanları</a>')}</div>`;
   const sec = ui.bxSec || 'hepsi', n = sc => xs.filter(x => bxSrv(x).sec === sc).length, k = ui.bxSort || 'oner';
   const chip = (v, l, c) => `<button type="button" class="bx-chip${sec === v ? ' on' : ''}" data-act="bx-sec" data-s="${v}" aria-pressed="${sec === v}">${l} <b>${c}</b></button>`;
   const grid = bxGridHtml(), q = sqNorm(ui.bxQ || ''), vis = bxList().filter(o => !q || sqNorm(o.s.name).includes(q)).length;
-  return `<div class="wrap bxv"><div class="bx-h"><div><h1>Yang Borsası</h1><p>Sabit fiyattan al, kendi fiyatınla sat.</p></div>${BXD.chip()}</div>
+  return `<div class="wrap bxv"><div class="bx-h"><div><h1>Yang Borsası</h1><p>Siteden al ya da kendi fiyatınla siteye sat.</p></div>${BXD.chip()}</div>
     ${myCallNotes()}
     <div class="bx-top"><div class="bx-bar" role="search"><label class="vh" for="bx_q">Server ara</label><input class="inp" id="bx_q" type="search" autocomplete="off" placeholder="Server ara…" value="${esc(ui.bxQ || '')}">
       <label class="vh" for="bx_sort">Sırala</label><select class="inp bx-sort" id="bx_sort" data-change="bx-sort" aria-label="Sırala">${BX_SORT.map(([v, l]) => `<option value="${v}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -4522,37 +4630,27 @@ function bxMine(u) { const O = exSortUser(S.exOrders.filter(o => o.u === u.id &&
     ${O.length ? `<div class="bx-ml"><div class="eyebrow">Alımlarım · ${O.length}</div>${bxOrders(O.slice(0, 5))}</div>` : ''}${F.length ? `<div class="bx-ml"><div class="eyebrow">Satış emirlerim · ${F.length}</div>${bxOffers(F.slice(0, 5))}</div>` : ''}</section>`; }
 
 /* ---------- bekleyen işlem kartları ---------- */
-/** Üyeye görünen sipariş durumu: [çip, sınıf, adım 1-4 (0: iptal)] — öncelik sırasıyla */
-function hsExChip(o) { const m = exMatched(o);
-  if (o.status === 'tamam') return ['Tamamlandı', 'p-tamam', 4];
-  if (o.status === 'iptal') return ['İptal edildi · iade bakiyende', 'p-iade', 0];
-  if (o.status === 'bilgi') return ['Bilgi istendi', 'p-itiraz', 2];
-  if (o.called && !(o.ready > o.called)) return ['Operatör seni bekliyor', 'chip warn bx-pulse', 3];
-  if (o.called && o.ready > o.called) return ['Hazır olduğun bildirildi', 'chip ok', 3];
-  if (o.status === 'kismen') return [`Kısmen teslim · ${NUM(o.delivered || 0)}/${NUM(o.qty)}`, 'p-teslim', 3];
-  if (o.status === 'islemde' || m > 0) return ['Hazırlanıyor', 'p-odendi', 2];
-  return ['Sırada', 'p-bekliyor', 1]; }
 const bxPill = c => /^chip /.test(c) ? c : 'pill ' + c;
-const BX_STEPS = ['Sırada', 'Hazırlanıyor', 'Teslimat', 'Tamam'];
-function bxOrders(arr) { return `<div class="bx-ol">${arr.map(o => { const s = srv(o.server) || bxSrv({}), x = S.exchange.find(e => e.id === o.ex) || { unit: '' }; const [cl, cc, st] = hsExChip(o);
-    const m = exMatched(o), d = o.delivered || 0, pct = o.qty ? Math.round(d / o.qty * 100) : 0;
-    return `<article class="bx-o" data-id="${esc(o.id)}"><div class="bx-oh">${logo(s, 28)}<b>${esc(s.name)} · AL</b><span class="mono muted">#${esc(o.id)}</span></div>
-      <div class="bx-or"><span>${NUM(o.qty)} × ${esc(x.unit || 'adet')}</span><b class="mono">${TL(o.total)}</b></div>
-      <ol class="bx-steps${st ? '' : ' off'}" aria-label="Sipariş adımları">${BX_STEPS.map((l, i) => `<li class="${st > i + 1 ? 'done' : st === i + 1 ? 'cur' : ''}"${st === i + 1 ? ' aria-current="step"' : ''}>${l}</li>`).join('')}</ol>
+function bxOrders(arr) { return `<div class="bx-ol">${arr.map(o => { const s = srv(o.server) || bxSrv({}), x = S.exchange.find(e => e.id === o.ex) || { unit: '' }; const [cl, cc, k] = exStateOf(o);
+    const m = exMatched(o), d = o.delivered || 0, need = Math.max(0, o.qty - m), open = exOpenSt(o.status), mp = o.qty ? Math.round(m / o.qty * 100) : 0, dp = o.qty ? Math.round(d / o.qty * 100) : 0;
+    const called = open && o.called && !(o.ready > o.called);
+    return `<article class="bx-o bx-st-${k}" data-id="${esc(o.id)}"><div class="bx-oh">${logo(s, 28)}<b>${esc(s.name)} · AL</b><span class="mono muted">#${esc(o.id)}</span></div>
+      <div class="bx-or"><span>${NUM(o.qty)} × ${esc(x.unit || 'adet')} · <b class="mono">${TL(o.price)}</b></span><b class="mono">${TL(o.total)}</b></div>
       <div class="bx-or"><span class="${bxPill(cc)}">${cl}</span><span class="muted">${ago(o.t)}</span></div>
-      <div class="bx-pg"><div class="prog" role="progressbar" aria-label="Teslim edilen" aria-valuemin="0" aria-valuemax="${o.qty}" aria-valuenow="${d}"><i style="width:${pct}%"></i></div><span class="muted">Teslim ${NUM(d)}/${NUM(o.qty)}${exOpenSt(o.status) ? ` · Hazırlanan ${NUM(m)}/${NUM(o.qty)}` : ''}</span></div>
-      ${exOpenSt(o.status) && o.called && !(o.ready > o.called) ? `<div class="bx-msg">${esc(o.callMsg || (typeof callMsg === 'function' ? callMsg(o) : ''))}</div><button type="button" class="btn btn-primary btn-block" data-act="ex-ready" data-id="${esc(o.id)}">Geldim, hazırım</button>` : ''}
+      ${open ? `<div class="bx-pg"><div class="prog bx-prog2" role="progressbar" aria-label="Eşleşen ve teslim edilen" aria-valuemin="0" aria-valuemax="${o.qty}" aria-valuenow="${m}"><i class="mt" style="width:${mp}%"></i><i style="width:${dp}%"></i></div><span class="muted">Eşleşen ${NUM(m)}/${NUM(o.qty)} · Teslim ${NUM(d)}/${NUM(o.qty)}</span></div>` : ''}
+      ${called ? `<div class="bx-msg"><b>Operatör seni bekliyor.</b> ${esc(o.callMsg || (typeof callMsg === 'function' ? callMsg(o) : ''))}</div><button type="button" class="btn btn-primary btn-block" data-act="ex-ready" data-id="${esc(o.id)}">Geldim, hazırım</button>` : open && o.called && o.ready > o.called ? '<span class="chip ok">Hazır olduğun bildirildi</span>' : ''}
       ${o.status === 'bilgi' ? `${o.note ? `<div class="bx-msg">${esc(o.note)}</div>` : ''}<button type="button" class="btn btn-primary btn-block" data-act="ex-fix" data-id="${esc(o.id)}">Bilgileri güncelle</button>` : ''}
+      ${open && need > 0 ? `<div class="muted bx-note">Kalan ${NUM(need)} adet uygun satış emri gelince otomatik eşleşir. Beklemek istemezsen iptal et, ${TL(r2(need * o.price))} bakiyene döner.</div><button type="button" class="btn btn-block bx-crest" data-act="ex-crest" data-id="${esc(o.id)}">Kalanı iptal et · ${TL(r2(need * o.price))} iade</button>` : ''}
       ${(o.log || []).length ? `<details class="bx-log"><summary>İşlem geçmişi</summary><div class="feed">${o.log.slice().reverse().map(e => `<div><span>${esc(e.x)}</span><time>${dtstr(e.t)}</time></div>`).join('')}</div></details>` : ''}</article>`; }).join('')}</div>`; }
 function hsOfChip(of) { if (of.status === 'iptal') return ['İptal edildi', 'p-iade']; if (of.status === 'satildi') return ['Tamamı eşleşti · ödeme teslimde', 'p-odendi'];
   return of.left < of.qty ? ['Kısmen eşleşti', 'p-teslim'] : ['Satışta · sırada', 'p-tamam']; }
 function bxOffers(arr) { return `<div class="bx-ol">${arr.map(of => { const x = S.exchange.find(e => e.id === of.ex) || { unit: '' }, s = srv(x.server) || bxSrv({}); const [cl, cc] = hsOfChip(of);
-    const done = of.qty - of.left, pct = of.qty ? Math.round(done / of.qty * 100) : 0; const rk = route() === 'borsa' && of.status === 'aktif' ? exBook(x).findIndex(z => z.id === of.id) + 1 : 0;
+    const done = of.qty - of.left, pct = of.qty ? Math.round(done / of.qty * 100) : 0; const rk = of.status === 'aktif' && x.id ? exBook(x).findIndex(z => z.id === of.id) + 1 : 0;
     return `<article class="bx-f" data-id="${esc(of.id)}"><div class="bx-oh">${logo(s, 28)}<b>${esc(s.name)} · SAT</b><span class="mono muted">#${esc(of.id)}</span></div>
       <div class="bx-or"><span><b class="mono">${TL(of.price)}</b> / ${esc(x.unit || 'adet')}</span><span>Kalan <b class="mono">${NUM(of.left)}</b> / ${NUM(of.qty)}</span></div>
       <div class="bx-pg"><div class="prog" role="progressbar" aria-label="Eşleşen" aria-valuemin="0" aria-valuemax="${of.qty}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div><span class="muted">${NUM(done)} eşleşti${rk > 0 ? ` · Sıran: ${rk}.` : ''}</span></div>
       <div class="bx-or"><span class="pill ${cc}">${cl}</span><span class="muted">${ago(of.t)}</span></div>
-      ${of.status === 'aktif' ? `<div class="muted bx-note">Ödeme: yang alıcıya teslim edildikçe, teslim edilen adet kadar bakiyene geçer.</div><button type="button" class="btn btn-bad btn-block" data-act="of-cancel" data-id="${esc(of.id)}" data-bxc="1">Emri iptal et</button>` : ''}</article>`; }).join('')}</div>`; }
+      ${of.status === 'aktif' ? `<div class="muted bx-note">Ödeme: yang alıcıya teslim edildikçe, teslim edilen adet × ${TL(of.price)} bakiyene geçer.</div><button type="button" class="btn btn-bad btn-block" data-act="of-cancel" data-id="${esc(of.id)}" data-bxc="1">Emri iptal et</button>` : ''}</article>`; }).join('')}</div>`; }
 /* üye kart listeleri (Hesabım › Borsa ve eski çağrılar) */
 function exCardsB(arr) { return bxOrders(arr); }
 function exCardsO(arr) { return bxOffers(arr); }
@@ -4560,26 +4658,33 @@ function exCardsO(arr) { return bxOffers(arr); }
 /* ---------- AL / SAT pencereleri ---------- */
 const bxQtyRow = (unit, chips) => `<div class="fld"><label for="ex_qty">Kaç adet? (${esc(unit)})</label><div class="bx-qty"><button type="button" class="btn" data-act="bx-q" data-d="-1" aria-label="Bir azalt">−</button><input class="inp mono" id="ex_qty" type="number" inputmode="numeric" min="1" max="1000000" value="1" required data-change="ex-calc" data-x="__X__" data-dir="__D__"><button type="button" class="btn" data-act="bx-q" data-d="1" aria-label="Bir artır">+</button></div>
   ${chips ? `<div class="bx-qc" role="group" aria-label="Hızlı adet">${[1, 5, 10, 20].map(v => `<button type="button" class="bx-chip" data-act="bx-qs" data-v="${v}">${v}</button>`).join('')}</div>` : ''}</div>`;
-function bxAlSheet(x) { const s = bxSrv(x), u = me(), unit = x.unit || 'adet', sp = exSellPrice(x) || 0, net = bxNet(x);
-  const body = `<div class="bx-sh-h">${logo(s, 36)}<div><b class="mono bx-sh-p">${TL(sp)}</b> <span class="muted">/ ${esc(unit)} · sabit fiyat</span><div class="bx-s ${net > 0 ? 'bx-ok' : 'bx-no'}"><i aria-hidden="true"></i>${net > 0 ? 'Satışta ' + NUM(net) : 'Şu an satıcı yok'}</div></div></div>
+function bxAlSheet(x) { exSyncAll(); const s = bxSrv(x), u = me(), unit = x.unit || 'adet', sp = exSellPrice(x) || 0, net = bxNet(x);
+  const body = `<div class="bx-sh-h">${logo(s, 36)}<div><b class="mono bx-sh-p">${TL(sp)}</b> <span class="muted">/ ${esc(unit)} · fiyat sabit</span><div class="bx-s ${net > 0 ? 'bx-ok' : 'bx-no'}"><i aria-hidden="true"></i>${net > 0 ? 'Satışta ' + NUM(net) : 'Şu an satıcı yok'}</div></div></div>
     ${exClosed('al') ? `<div class="note note-bad"><b>Siteden yang alımı şu an kapalı.</b> ${esc(S.set.exOffMsg || '')}</div>` : ''}
     ${bxQtyRow(unit, true).replace('__X__', esc(x.id)).replace('__D__', 'al')}
     ${exFieldsHtml(null, 'exb_', S.exFieldsBuy)}
     <div class="explace"><span>Teslimat yeri</span><b>${esc(S.set.exPlace || '')}</b><small>Operatör bu noktada karakterine ticaret açar. Hesap bilgin istenmez.</small></div>
-    <div id="ex_waitbox" class="note note-info" ${net >= 1 ? 'hidden' : ''}><span id="ex_waitmsg">${net >= 1 ? '' : 'Şu an satıcı yok. Siparişin alınır ve sıraya girer; satış emirleri geldikçe tamamlanır. Fiyat değişmez.'}</span></div>
-    <div class="muted bx-note">Siparişler sırayla eşlenir ve operatör teslim eder. Önce “yalnız alışveriş” bakiyen kullanılır.</div>`;
+    <div id="ex_match" class="note note-info bx-match" aria-live="polite"><span id="ex_matchmsg">Siparişin uygun satış emirleriyle hemen eşleşir.</span></div>
+    <div class="muted bx-note">Sipariş anındaki fiyatı ödersin; sonradan fiyat değişse de etkilenmezsin. Eşleşmeyen kısmı dilediğin an iptal edip paranı geri alabilirsin. Önce “yalnız alışveriş” bakiyen kullanılır.</div>`;
   const foot = `<div class="extotal bx-tot" id="ex_sum"><div><span>Ödenecek</span><small id="bx_bal">Bakiyen ${TL(avail(u))}</small></div><b class="mono" id="ex_tot">${TL(sp)}</b></div>
     <button class="btn btn-primary btn-block exgo"${exClosed('al') ? ' disabled' : ''}>Bakiyemle satın al</button>
     <button type="button" class="btn btn-block bx-dep" data-act="deposit" hidden>Bakiye yükle</button>`;
-  return sheetWrap(`${esc(s.name)} · AL`, body, { cls: 'bx-sheet bx-al', id: 'bx-al', foot, form: 'data-form="exorder" novalidate', label: s.name + ' al' }); }
-function bxSatSheet(x) { const s = bxSrv(x), unit = x.unit || 'adet', top = bxTop(x), p0 = top ? Math.min(+x.max, r2(top.price)) : +x.max;
+  return sheetWrap(`${esc(s.name)} · AL`, body, { cls: 'bx-sheet bx-al', id: 'bx-al', foot, form: `data-form="exorder" data-price="${esc(String(sp))}" novalidate`, label: s.name + ' siteden satın al' }); }
+/** SAT penceresindeki kuyruk listesi: diğer satıcıların açık fiyatları (sıra, fiyat, adet; kimlik yok) ve yeni emrin gireceği yer */
+function bxQueue(x, p, q) { const B = exBook(x), u = S.cur; const at = p > 0 ? B.filter(o => o.price <= p).length : -1; const rows = [];
+  B.forEach((o, i) => { if (i === at) rows.push(`<li class="me"><span class="rk">${i + 1}.</span><b class="mono">${TL(p)}</b><span>${NUM(q)} adet</span><em>Senin emrin</em></li>`);
+    rows.push(`<li${o.u === u ? ' class="own"' : ''}><span class="rk">${i + 1 + (at >= 0 && i >= at ? 1 : 0)}.</span><b class="mono">${TL(o.price)}</b><span>${NUM(o.left)} adet</span>${o.u === u ? '<em>önceki emrin</em>' : ''}</li>`); });
+  if (at >= B.length) rows.push(`<li class="me"><span class="rk">${B.length + 1}.</span><b class="mono">${TL(p)}</b><span>${NUM(q)} adet</span><em>Senin emrin</em></li>`);
+  return { html: rows.length ? `<ol class="bx-q" id="bx_qlist" tabindex="0" aria-label="Satış kuyruğu">${rows.join('')}</ol>` : '<p class="muted">Bu serverda henüz satış emri yok; ilk emri sen verirsin.</p>', rank: at >= 0 ? at + 1 : 0, n: B.length }; }
+function bxSatSheet(x) { exSyncAll(); const s = bxSrv(x), unit = x.unit || 'adet', top = bxTop(x), cap = exCeil(x), p0 = top ? Math.min(cap || Infinity, r2(top.price)) : (cap || 1);
+  const qu = bxQueue(x, p0, 1);
   const body = `<section data-step="1" class="stack">
-      <div class="bx-sh-h">${logo(s, 36)}<div>En fazla <b class="mono bx-sh-p">${TL(x.max)}</b> <span class="muted">/ ${esc(unit)}</span><div class="bx-s">${top ? 'Sıra başı <b class="mono">' + TL(top.price) + '</b>' : 'Henüz emir yok'}</div></div></div>
+      <div class="bx-sh-h">${logo(s, 36)}<div>${cap ? `En fazla <b class="mono bx-sh-p">${TL(cap)}</b> <span class="muted">/ ${esc(unit)}</span>` : `<b>Fiyatı sen belirle</b> <span class="muted">/ ${esc(unit)}</span>`}<div class="bx-s">${top ? 'Sıra başı <b class="mono">' + TL(top.price) + '</b>' : 'Henüz emir yok'}</div></div></div>
       ${exClosed('sat') ? `<div class="note note-bad"><b>Siteye satış emri verme şu an kapalı.</b> ${esc(S.set.exOffMsg || '')}</div>` : ''}
       ${bxQtyRow(unit, false).replace('__X__', esc(x.id)).replace('__D__', 'sat').replace('Kaç adet?', 'Kaç adet satıyorsun?')}
-      <div class="fld"><label for="ex_price">Birim fiyatın (TL)</label><input class="inp mono" id="ex_price" type="number" inputmode="decimal" min="0.01" max="${esc(x.max)}" step="0.01" value="${p0}" required data-change="ex-calc" data-x="${esc(x.id)}" data-dir="sat"><span class="muted" style="font-size:12px">En fazla ${TL(x.max)}. Satılırsa birim başına bu tutar bakiyene geçer.</span></div>
-      <div class="expos" id="ex_pos">${top ? `Şu an sıra başı ${TL(top.price)}. Ondan düşük fiyat verirsen ilk sıraya geçersin.` : 'Bu serverda henüz emir yok. En düşük fiyatlı emir önce eşlenir.'}</div>
-      <details class="exq"><summary>Kuyruk sistemi</summary>Satışlar kuyruk sistemine göre işlenir; en düşük birim fiyatı veren satıcılar önceliklidir. Yang alıcıya teslim edildikçe, teslim edilen adet kadar tutar bakiyene geçer.</details></section>
+      <div class="fld"><label for="ex_price">Birim fiyatın (TL)</label><input class="inp mono" id="ex_price" type="number" inputmode="decimal" min="0.01"${cap ? ` max="${esc(cap)}"` : ''} step="0.01" value="${p0}" required data-change="ex-calc" data-x="${esc(x.id)}" data-dir="sat"><span class="muted" style="font-size:12px">${cap ? `En fazla ${TL(cap)} (en ucuz satış emirlerinin ortalaması). ` : 'Bu serverda henüz fiyat yok; ilk emirler fiyatı belirler. '}Satılınca birim başına bu tutar bakiyene geçer.</span></div>
+      <div class="expos" id="ex_pos">${qu.rank ? `Bu fiyatla ${qu.rank}. sıradasın.` : ''}</div>
+      <details class="exq bx-qd" id="bx_qd"><summary>Kuyruk sistemi · diğer satıcıların fiyatları (${qu.n})</summary><p class="muted">Alımlar en düşük fiyattan başlayarak otomatik eşleşir. Aşağıda satıştaki emirlerin fiyatları ve senin gireceğin yer var (satıcı adları gizli).</p><div id="bx_qwrap">${qu.html}</div></details></section>
     <section data-step="2" class="stack" hidden>
       <div class="note note-info bx-trust">Bilgilerin şifreli saklanır, yalnız yetkili operatör görür ve işlem bitince silinir.</div>
       <div class="exfields stack">${exFieldsHtml(null, 'exf_', S.exFields)}</div>
@@ -4595,8 +4700,8 @@ const ADM_NAV=[
   {g:null,items:[{k:'panel',l:'Bugün',desc:'Bekleyen işler; en acil olanlar üstte.',kw:'bugün özet genel bakış gelir kpi iş kuyruğu'}]},
   {g:'Siparişler & teslimat',items:[
     {k:'siparis',l:'Siparişler & itirazlar',p:'siparis',q:['siparis'],desc:'Escrow siparişleri. İtiraz kararı sipariş sayfasında verilir.',kw:'sipariş itiraz escrow havuz iade teslim'},
-    {k:'borsa',l:'Borsa',p:['borsa','borsa_ayar'],q:['borsa'],desc:'Yang Borsası alım siparişleri, satış emirleri, kurlar ve bilgi alanları.',kw:'borsa yang won teslimat eşle',subs:[
-      {s:'siparisler',l:'Siparişler',p:'borsa',q:['borsa']},{s:'emirler',l:'Satış emirleri',p:'borsa',kw:'satış emri'},{s:'kurlar',l:'Kurlar',p:'borsa_ayar',kw:'kur fiyat teslimat yeri borsaya server ekle'},{s:'alanlar',l:'Bilgi alanları',p:'borsa_ayar',kw:'alan form satış kuralları'}]}]},
+    {k:'borsa',l:'Borsa',p:['borsa','borsa_ayar'],q:['borsa'],desc:'Yang Borsası: teslim edilecek alımlar (adım adım), satış emirleri, otomatik fiyat ayarları ve bilgi alanları.',kw:'borsa yang won teslimat eşleşme kârsız',subs:[
+      {s:'siparisler',l:'Siparişler',p:'borsa',q:['borsa']},{s:'emirler',l:'Satış emirleri',p:'borsa',kw:'satış emri'},{s:'ayarlar',l:'Fiyat ve ayarlar',p:'borsa_ayar',kw:'kur fiyat makas kâr teslimat yeri borsaya server ekle'},{s:'alanlar',l:'Bilgi alanları',p:'borsa_ayar',kw:'alan form satış kuralları'}]}]},
   {g:'Finans',items:[
     {k:'odeme',l:'Ödemeler',p:'odeme',q:['odeme'],desc:'Havale ve kripto yüklemelerini onaylayın; ödeme yöntemlerini ve hesapları yönetin.',kw:'ödeme yükleme havale eft kripto paytr dekont txid',subs:[
       {s:'yuklemeler',l:'Yükleme onayları',q:['odeme']},{s:'yontemler',l:'Ödeme yöntemleri',kw:'paytr pos yöntem komisyon bedel'},{s:'hesaplar',l:'Banka & kripto hesapları',kw:'banka iban cüzdan kripto ağ'}]},
@@ -4926,32 +5031,18 @@ function vAdmin(P){
     b=`<div class="panel">${aFilter({q:ui.aq,ph:'S-no, kullanıcı veya ilan no',chips:aChips('sof',F,SF.map(([k,l])=>[k,l,base.filter(o=>inF(o,k)).length])),right:`<span class="muted" style="font-size:12.5px">${L.length} sipariş</span>`})}
     ${L.length?`<div class="tbl-w"><table class="tbl mcards"><thead><tr><th>Sipariş</th><th>Ürün</th><th>Alıcı → Satıcı</th><th>Durum</th>${F==='itiraz'?'<th>Bekleme</th>':''}<th class="num">Tutar</th><th class="num">Komisyon</th><th></th></tr></thead><tbody>${L.slice(0,lim).map(o=>{ const w=now()-dispT(o), r=w/(24*H); return `<tr class="${o.status==='itiraz'?'pend':''}"><td class="mono">#${o.id}</td><td>${esc(o.title)}${o.dproof&&o.dproof.length?' <span class="chip">teslim görseli</span>':''}</td><td>${esc(user(o.buyer).name)} → ${esc(user(o.seller).name)}</td><td><span class="pill p-${o.status}">${ST[o.status]||o.status}</span></td>${F==='itiraz'?`<td><span class="chip ${r>=1?'bad':r>=.6?'warn':'ok'}">${ageTxt(w)}</span></td>`:''}<td class="num">${TL(o.total)}</td><td class="num">${TL(o.fee??o.total*o.rate/100)}</td><td><a class="btn btn-sm ${o.status==='itiraz'?'btn-primary':''}" href="#siparis-${o.id}">${o.status==='itiraz'?'İncele':'Detay'}</a></td></tr>`; }).join('')}</tbody></table></div>${aMore('siparis',L.length,lim)}`:emptyBox('Bu filtrede sipariş yok','')}</div>`; }
   if(t==='borsa'&&(sub==='siparisler'||sub==='emirler')){
-    const sel=S.exOrders.find(o=>o.id===ui.exOpen);
-    const selSrv=sel?sel.server:null;
-    const filterSrv=ui.exSrv!==undefined?ui.exSrv:(selSrv||'hepsi');
-    const srvObj=selSrv?srv(selSrv):null;
+    // 0.9: operatör adım adım (1 Siparişi seç · 2 Bilgiler · 3 Teslim) — 86-borsa-admin.js
     actions=`<span class="state ${S.set.exOn?'':'off'}"><i></i>${S.set.exOn?'Borsa açık':'Borsa kapalı'}</span>`;
-    B.siparisler=`${exSwitch()}${sel?exDetail(sel):''}<div class="panel">
-      <div class="panel-h" style="flex-wrap:wrap;gap:10px">
-        <div>
-          <h3>Alım siparişleri ${srvObj?`· <span style="color:var(--accent)">${esc(srvObj.name)}</span>`:''}</h3>
-          <span class="muted" style="font-size:12px">${sel?`Şu an #${sel.id} (${esc(srvObj?srvObj.name:'')}) siparişi inceleniyor. Yalnızca bu servera ait siparişler listelenir.`:`Satıcı hesabından al, alıcıya ${esc(S.set.exPlace)} noktasında teslim et`}</span>
-        </div>
-      </div>
-      ${exAdminList(filterSrv,{q,srvChips:`${sel?`<button type="button" class="afchip ${filterSrv===sel.server?'on':''}" data-act="ex-srv-filter" data-s="${sel.server}">Sadece ${esc(srvObj?srvObj.name:'')}</button>`:''}<button type="button" class="afchip ${filterSrv==='hepsi'?'on':''}" data-act="ex-srv-filter" data-s="hepsi">Tüm serverlar</button>`,search:aFilter({q:ui.aq,ph:'B-no veya alıcı'})})}
-    </div>`;
-    B.emirler=adminBook(filterSrv!=='hepsi'?filterSrv:(sel?sel.ex:null));
+    B.siparisler=exOpView(P_);
+    B.emirler=adminBook(ui.bkSrv&&ui.bkSrv!=='hepsi'?ui.bkSrv:null);
   }
-  if(t==='borsa'&&(sub==='kurlar'||sub==='alanlar')){
+  if(t==='borsa'&&(sub==='ayarlar'||sub==='alanlar')){
     const fieldEd=(key,title,desc)=>{const L=S[key]; return `<form class="panel" data-form="exfields" data-set="${key}"><div class="panel-h"><h3>${title}</h3></div><div class="panel-b stack"><span class="muted" style="font-size:12.5px">${desc}</span>
       ${L.map((f,i)=>`<div class="fieldrow"><input class="inp" id="${key}_l_${i}" value="${esc(f.label)}" aria-label="Alan adı"><select class="inp" id="${key}_t_${i}" aria-label="Tür">${[['text','Metin'],['password','Şifre'],['number','Sayı'],['select','Seçenek']].map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v}</option>`).join('')}</select><input class="inp" id="${key}_o_${i}" value="${esc(f.opts||'')}" placeholder="Seçenekler (virgülle)" aria-label="Seçenekler"><input class="inp" id="${key}_n_${i}" value="${esc(f.note||'')}" placeholder="Açıklama" aria-label="Açıklama"><label class="chk" for="${key}_r_${i}"><input type="checkbox" id="${key}_r_${i}" ${f.req?'checked':''}> Zorunlu</label><label class="chk" for="${key}_s_${i}"><input type="checkbox" id="${key}_s_${i}" ${f.secret?'checked':''}> Gizli</label><span class="hstack" style="flex-wrap:nowrap"><button type="button" class="btn btn-sm" data-act="ef-up" data-set="${key}" data-i="${i}" aria-label="Yukarı">↑</button><button type="button" class="btn btn-sm btn-bad" data-act="ef-del" data-set="${key}" data-i="${i}">Sil</button></span></div>`).join('')}
       <div><button type="button" class="btn btn-sm" data-act="ef-add" data-set="${key}">+ Alan ekle</button></div>
       ${key==='exFields'?`<div class="fld"><label for="ex_rules">Satış kuralları (her satır bir madde)</label><textarea class="inp" id="ex_rules">${esc(S.exRules)}</textarea></div>`:''}</div>${aSave('Alanları kaydet')}</form>`;};
-    B.kurlar=`<details class="panel adet"><summary class="panel-h"><h3>Borsaya server ekle</h3><span class="muted" style="font-size:12px">Aç / kapat</span></summary><form data-form="xradd"><div class="panel-b stack">${srvPick('xa',null,{req:true,l2:'Eklenecek server',blank:'Server seçin',filter:s_=>!S.exchange.some(x=>x.server===s_.id)})}<div><button class="btn btn-sm btn-primary">Borsaya ekle</button> <span class="muted" style="font-size:12px">Yeni satır kapalı eklenir; fiyatını girip “Açık” işaretleyin ve kaydedin. Diğer satırlardaki kaydedilmemiş değişiklikler korunur.</span></div></div></form></details>
-    <form class="panel" data-form="exrates"><div class="panel-h"><h3>Borsa kurları</h3></div>
-      <div class="panel-b stack"><div class="row3"><div class="note note-info" style="align-self:end">Her server için <b>tek bir siteden satın al fiyatı</b> girin. Alıcılar bu fiyattan öder; kâr, eşlediğiniz satış emrinin fiyatıyla aradaki farktır.</div><div class="fld" style="grid-column:span 2"><label for="ex_pl">Teslimat yeri (tüm serverlarda)</label><input class="inp" id="ex_pl" value="${esc(S.set.exPlace)}"></div></div></div>
-      <div class="tbl-w"><table class="tbl"><thead><tr><th>Açık</th><th>Server</th><th>Birim</th><th class="num">Siteden satın al fiyatı</th><th class="num">Siteye sat · maks fiyat</th><th class="num">En ucuz emir</th><th class="num">Adet başı kâr</th><th class="num">Stok</th><th></th></tr></thead><tbody>${S.exchange.map(x=>{const b0=exBook(x)[0]; const p=exSellPrice(x); const og=sec=>`<optgroup label="${secName(sec)}">${S.servers.filter(s=>s.sec===sec).map(s=>`<option value="${s.id}" ${s.id===x.server?'selected':''}>${esc(s.name)}</option>`).join('')}</optgroup>`; return `<tr><td><input type="checkbox" id="xr_on_${x.id}" ${x.on?'checked':''} aria-label="Açık"></td><td><select class="inp" id="xr_s_${x.id}" style="min-width:130px">${og('tr')}${og('pvp')}</select></td><td><input class="inp" id="xr_u_${x.id}" value="${esc(x.unit)}" style="width:90px"></td><td><input class="inp mono" type="number" step="0.01" min="0.01" id="xr_bp_${x.id}" value="${x.buy||''}" style="width:110px;font-weight:700" aria-label="Siteden satın al fiyatı"></td><td><input class="inp mono" type="number" step="0.01" min="0" id="xr_mx_${x.id}" value="${x.max}" style="width:100px" aria-label="Maks satış emri fiyatı"></td><td class="num">${b0?TL(b0.price):'—'}</td><td class="num ${p&&b0&&p-b0.price<0?'neg':'pos'}">${p&&b0?TL(r2(p-b0.price)):'—'}</td><td class="num">${NUM(exStock(x))}</td><td><button type="button" class="btn btn-sm btn-bad" data-act="xr-del" data-id="${x.id}">Sil</button></td></tr>`}).join('')}</tbody></table></div><div class="panel-b"><button type="button" class="btn btn-sm" data-act="xr-add">+ Server ekle</button> <span class="muted" style="font-size:12px">Stok, kullanıcıların açık satış emirlerinin toplamıdır; elle girilmez.</span></div>${aSave('Kurları kaydet')}</form>`;
-    B.alanlar=`${fieldEd('exFieldsBuy','Siteden alımda istenecek bilgiler','Alıcı adet ve bu alanları doldurur. Teslimat yeri yukarıda sabit tanımlıdır.')}
+    B.ayarlar=exSetView(); // 0.9: kur girilmez; makas, asgari kâr, referans, bölme hakkı, serverlar — 86-borsa-admin.js
+    B.alanlar=`${fieldEd('exFieldsBuy','Siteden alımda istenecek bilgiler','Alıcı adet ve bu alanları doldurur. Teslimat yeri Fiyat ve ayarlar bölümünde tanımlıdır.')}
     ${fieldEd('exFields','Satış emrinde istenecek bilgiler','Satıcının hesabına girilir. “Gizli” alanlar işlem bitince silinir ve sadece yetkili çalışan görür.')}`;
   }
   if(t==='odeme'){ if(sub==='yontemler') entEnsure();
@@ -8780,14 +8871,8 @@ const ACT={
   'ex-fix':(d)=>mExFix(d.id),
   reveal:()=>{ui.reveal=!ui.reveal; render();},
   'ex-claim':(d)=>{const o=S.exOrders.find(x=>x.id===d.id); o.staff=S.cur; exStatus(o,'islemde',`${me().name} işlemi üstlendi.`,o.dir==='al'?`Operatör yola çıktı, ${S.set.exPlace} noktasında ticaret açacak.`:'Operatör işlemi üstlendi, hesabınıza giriş yapılacak.'); save(); render();},
-  'ex-done':(d)=>exSetStatus(S.exOrders.find(x=>x.id===d.id),'tamam'),
   'ex-cancel':(d)=>{ exCancelOrder(S.exOrders.find(x=>x.id===d.id)); save(); render(); },
-  'exdq-fill':(d)=>{ const i=$('#exdq'); if(i){ i.value=d.v; i.focus(); } },
   bkhist:(d)=>{ ui.bkHist=!!d.v; render(); },
-  'ex-pair':(d)=>{const o=S.exOrders.find(x=>x.id===d.id); const of=S.exOffers.find(z=>z.id===d.of); if(!o||!of) return; const n=exPair(o,of,v_('pq_'+of.id)); if(n){ save(); toast(`${n} adet #${of.id} emriyle eşlendi.`); render(); }},
-  'ex-unpair':(d)=>{const o=S.exOrders.find(x=>x.id===d.id); const n=exUnpair(o,d.of); if(n){ save(); toast(`Eşleme silindi, ${n} adet #${d.of} emrine geri döndü.`); render(); }},
-  'ex-unpair-all':(d,e)=>{const o=S.exOrders.find(x=>x.id===d.id); const b=e&&e.target&&e.target.closest('button'); if(b&&!b.dataset.ok){ b.dataset.ok=1; b.textContent='Emin misiniz? Tekrar basın'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.ok; b.textContent='Tüm eşlemeleri sil'; } },4000); return; } let n=0; [...new Set((o.fills||[]).filter(f=>(f.paidQty||0)<f.qty).map(f=>f.of))].forEach(id=>{ n+=exUnpair(o,id); }); save(); toast(n?`${n} adet eşleme silindi, satış emirlerine geri döndü.`:'Silinecek eşleme yok.',!n); render(); },
-  'ex-match':(d)=>{const o=S.exOrders.find(x=>x.id===d.id); const x=S.exchange.find(e=>e.id===o.ex); const n=exMatch(x); save(); toast(n?`${n} adet en ucuz satış emirleriyle eşleşti.`:'Şu an eşleşecek satış emri yok.',!n); render();},
   exf:(d)=>{ui.exf=d.f; render();},
   'of-cancel':(d)=>{const of=S.exOffers.find(z=>z.id===d.id); of.status='iptal'; wipeOffer(of); notify(of.u,`Satış emriniz #${of.id} iptal edildi.`,'#hesabim'); save(); toast('Emir iptal edildi.'); render();},
   'xr-add':()=>{ xrApply(); const f=S.servers.find(s_=>!S.exchange.some(x=>x.server===s_.id)); if(!f) return toast('Tüm serverlar zaten borsada.',true); S.exchange.push({id:uid('x'),server:f.id,unit:f.sec==='tr'?'1 Won':'100M',max:10,buy:null,margin:null,on:false}); save(); render(); },
@@ -9050,8 +9135,6 @@ const FORM={
   tfaf:()=>{ if(!TFA) return closeModal(); const c=v_('tf_code').replace(/\D/g,''); if(now()>TFA.exp) return mTfa('Kodun süresi doldu. “Kodu tekrar gönder” ile yeni kod isteyin.'); if(c!==TFA.code){ TFA.tries++; if(TFA.tries>=5){ TFA=null; closeModal(); return toast('Çok fazla hatalı deneme. Lütfen baştan deneyin.',true); } return mTfa(`Kod hatalı. Kalan deneme hakkı: ${5-TFA.tries}`); } const f=TFA.onOk; TFA=null; clearInterval(TFAT); closeModal(); f(); },
   cnetsave:(f)=>{const id=f.dataset.id; const n=S.cryptoNets.find(x=>x.id===id); n.coin=v_('cn_c_'+id).trim()||n.coin; n.net=v_('cn_n_'+id).trim()||n.net; n.addr=v_('cn_a_'+id).trim(); n.note=v_('cn_t_'+id).trim(); save(); toast('Ağ kaydedildi.'); render();},
   cnetadd:()=>{const addr=v_('cna_a').trim(); if(addr.length<10) return toast('Cüzdan adresini kontrol edin.',true); S.cryptoNets.push({id:uid('cn'),coin:v_('cna_c').trim().toUpperCase()||'USDT',net:v_('cna_n').trim(),addr,note:v_('cna_t').trim(),on:true}); save(); toast('Ağ eklendi.'); render();},
-  exst:(f)=>exSetDelivered(S.exOrders.find(x=>x.id===f.dataset.id),v_('exdq')),
-  exdq:(f)=>exSetDelivered(S.exOrders.find(x=>x.id===f.dataset.id),v_('dq_'+f.dataset.id)),
   excall:(f)=>{const o=S.exOrders.find(x=>x.id===f.dataset.id); const m=v_('excall_msg').trim()||callMsg(o); o.called=now(); o.callMsg=m; o.staff=o.staff||S.cur; if(o.status==='bekliyor') o.status='islemde'; o.log.push({t:now(),x:`${me().name} alıcıyı çağırdı: ${m}`}); notify(o.u,`Borsa #${o.id}: ${m}`,'#borsa','call',{no:o.id,mesaj:m}); save(); toast('Alıcıya bildirim ve SMS gönderildi.'); render();},
   exoffmsg:()=>{S.set.exOffMsg=v_('exoff_msg').trim(); save(); toast('Mesaj kaydedildi.'); render();},
   exinfo:(f)=>{const o=S.exOrders.find(x=>x.id===f.dataset.id); const m=v_('exinfo_msg').trim()||'Hesap bilgilerinizi kontrol edin.'; o.note=m; exStatus(o,'bilgi',`${me().name} üyeden bilgi istedi: ${m}`,'Girişte sorun var: '+m); save(); render();},
@@ -9153,7 +9236,6 @@ const CHG={
   wball:(el)=>{ document.querySelectorAll('.wbc').forEach(c=>c.checked=el.checked); },
   bkauto:(el)=>{ S.set.autoBk=+el.value; save(); toast(+el.value===0?'Otomatik yedek kapatıldı.':+el.value===-1?'Her değişiklikten sonra yedek alınacak.':`Her ${el.value} dakikada yedek alınacak.`); },
   bkfile:(el)=>{ const f=el.files[0]; if(!f||!can('bakim')) return; const r=new FileReader(); r.onload=async()=>{ try{ const o=JSON.parse(r.result); if(!o||o.v!==3||!Array.isArray(o.users)) throw 0; await bkPut('Yüklenen dosya: '+f.name, r.result); toast('Yedek listeye eklendi. Geri yüklemek için “Geri yükle” deyin.'); fillBk(); }catch(x){ toast('Bu dosya geçerli bir yangpazar.com yedeği değil.',true); } }; r.readAsText(f); },
-  exst:(el)=>{const o=S.exOrders.find(x=>x.id===el.dataset.id); if(el.value==='kismen'){ ui.exOpen=o.id; ui.atab='borsa'; render(); window.scrollTo(0,0); setTimeout(()=>{const s_=$('#exds'); if(s_) s_.value='kismen'; const i=$('#exdq'); if(i){ i.focus(); i.select(); }},60); toast('Teslim edilen adedi yazıp “Durumu kaydet” deyin.'); return; } exSetStatus(o,el.value);},
   wiban:(el)=>{const b=$('#wNew'); if(b) b.hidden=el.value!=='_new';},
   slidemedia:async(el)=>{const x=S.slides.find(z=>z.id===el.dataset.id); x.media=x.media||[]; for(const f of el.files){ if(f.size>15*1024*1024) continue; try{x.media.push(await mediaPut(f));}catch(e){} } save(); toast('Görsel eklendi.'); render();},
   admediaadd:async(el)=>{const a=S.ads.find(x=>x.id===el.dataset.id); a.media=a.media||[]; for(const f of el.files){ if(f.size>15*1024*1024) continue; try{a.media.push(await mediaPut(f));}catch(e){} } save(); toast('Medya eklendi.'); render();}
@@ -9185,8 +9267,15 @@ Object.assign(ACT, {
   'bx-sec': (d) => { ui.bxSec = d.s || 'hepsi'; bxSave(); render(); },
   'bx-q': (d) => { const i = $('#ex_qty'); if (!i) return; i.value = Math.max(1, (parseInt(i.value, 10) || 1) + (+d.d || 0)); i.dispatchEvent(new Event('input', { bubbles: true })); },
   'bx-qs': (d) => { const i = $('#ex_qty'); if (!i) return; i.value = +d.v || 1; i.dispatchEvent(new Event('input', { bubbles: true })); },
-  'bx-step': (d) => bxStep(+d.s || 1, true)
+  'bx-step': (d) => bxStep(+d.s || 1, true),
+  /* eşleşmeyen kalanı iptal (alıcı): onaydan sonra BXD.crest (demo: tarayıcı; prod: API) */
+  'ex-crest': (d, e) => { const o = S.exOrders.find(z => z.id === d.id); if (!o) return; const need = Math.max(0, o.qty - exMatched(o)); if (!need) return toast('Siparişin tamamı eşleşti; iptal edilecek kalan yok.', true);
+    const el = e && e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    openConfirm({ t: 'Kalanı iptal et?', d: `Eşleşmeyen <b>${NUM(need)} adet</b> iptal edilir, <b>${TL(r2(need * o.price))}</b> bakiyene iade edilir.${exMatched(o) ? ` Eşleşen ${NUM(exMatched(o))} adet teslim edilmeye devam eder.` : ''}`, ok: 'Kalanı iptal et', danger: 1,
+      onOk: () => BXD.busy(el, BXD.crest(o).then(j => { toast(j.msg); render(); }, j => { toast(BXD.err(j), true); throw j; })) }); }
 });
+/** eşleşmeyen kalanı iptal (demo) */
+BXD.crest = async (o) => { if (!(o.u === S.cur || can('borsa'))) throw { msg: 'Bu sipariş size ait değil.' }; const n = o.qty - exMatched(o), back = exCancelRest(o); save(); return { msg: `Kalan ${NUM(n)} adet iptal edildi, ${TL(back)} bakiyenize iade edildi.` }; };
 /* ana sayfadaki borsa satırı: kartı vurgulayıp görünür yapar */
 { const f0 = ACT['ex-pick']; ACT['ex-pick'] = (d, e) => { ui.exPick = d.id; if (ui.bxSec && ui.bxSec !== 'hepsi') { const x = S.exchange.find(z => z.id === d.id); if (x && bxSrv(x).sec !== ui.bxSec) ui.bxSec = 'hepsi'; }
     const r = f0(d, e); setTimeout(() => { const c = document.querySelector(`#bxGrid .bx-card[data-id="${CSS.escape(String(d.id))}"]`); if (c) try { c.scrollIntoView({ block: 'center' }); } catch (x) { } }, 60); return r; }; }
@@ -9195,13 +9284,22 @@ CHG['bx-sort'] = (el) => { ui.bxSort = el.value; bxSave(); const g = $('#bxGrid'
 document.addEventListener('input', e => { const el = e.target; if (!el || el.id !== 'bx_q') return; ui.bxQ = el.value; const q = sqNorm(el.value); let n = 0;
   document.querySelectorAll('#bxGrid .bx-card').forEach(c => { const ok = !q || c.dataset.sn.includes(q); c.hidden = !ok; if (ok) n++; });
   const em = $('#bx_empty'); if (em) em.hidden = n > 0; });
-/* pencere içi canlı hesap (82-chg ex-calc'tan sonra): AL bakiye / eksik tutar, net stoğa göre sıra notu; SAT özet satırı */
+/* pencere içi canlı hesap: AL tutar, bakiye / eksik, hemen eşleşecek adet; SAT özet, tavan uyarısı, kuyruktaki yer */
+CHG['ex-calc'] = () => { }; // eski hesap (82-chg) yerine bxCalc
 function bxCalc() { const f = $('#modal .bx-sheet form'); if (!f) return; const x = bxX(ui.exId); if (!x) return; const q = Math.max(1, parseInt(v_('ex_qty'), 10) || 1);
-  if (f.dataset.form === 'exorder') { const u = me(), tot = r2(q * (exSellPrice(x) || 0)), av = avail(u), miss = r2(tot - av), net = bxNet(x);
+  if (f.dataset.form === 'exorder') { const u = me(), bp = exSellPrice(x) || 0, tot = r2(q * bp), av = avail(u), miss = r2(tot - av);
+    const t = $('#ex_tot'); if (t) t.textContent = TL(tot);
     const b = $('#bx_bal'); if (b) b.textContent = miss > 0 ? `Bakiyen ${TL(av)} · ${TL(miss)} eksik` : `Bakiyen ${TL(av)} → kalan ${TL(r2(av - tot))}`;
     const go = f.querySelector('button.exgo'), dep = f.querySelector('.bx-dep'); if (go && dep) { go.hidden = miss > 0; dep.hidden = !(miss > 0); dep.textContent = `Bakiye yükle · ${TL(miss)} eksik`; }
-    const w = $('#ex_waitbox'), wm = $('#ex_waitmsg'); if (w) { w.hidden = q <= net; if (wm && q > net) wm.textContent = net > 0 ? `Satışta şu an ${NUM(net)} adet var. Siparişin alınır; kalan ${NUM(q - net)} adet yeni satış emirleri geldikçe tamamlanır. Fiyat değişmez.` : 'Şu an satıcı yok. Siparişin alınır ve sıraya girer; satış emirleri geldikçe tamamlanır. Fiyat değişmez.'; } }
-  else { const p = Math.min(+v_('ex_price') || 0, +x.max), s = $('#bx_sum'); if (s) s.textContent = `${NUM(q)} × ${TL(p)} · emrini dilediğin an iptal edebilirsin`; } }
+    const nowQ = exNowQty(x, q, u && u.id), mm = $('#ex_matchmsg'), mb = $('#ex_match');
+    if (mm) mm.textContent = nowQ >= q ? `${NUM(q)} adetin tamamı hemen eşleşir ve teslimata geçer.` : nowQ > 0 ? `${NUM(nowQ)} adet hemen eşleşir; kalan ${NUM(q - nowQ)} adet sırada bekler, uygun satış emri gelince otomatik eşleşir. Fiyat değişmez.`
+      : 'Şu an uygun satış emri yok. Siparişin sırada bekler; satış emri gelince otomatik eşleşir. Fiyat değişmez, dilediğin an iptal edebilirsin.';
+    if (mb) mb.className = 'note bx-match ' + (nowQ >= q ? 'note-ok' : 'note-info'); }
+  else { const raw = +String(v_('ex_price')).replace(',', '.') || 0, cap = exCeil(x), over = cap && raw > cap, p = over ? cap : raw;
+    const s = $('#bx_sum'); if (s) s.textContent = `${NUM(q)} × ${TL(p)} · emrini dilediğin an iptal edebilirsin`; const t = $('#ex_tot'); if (t) t.textContent = TL(r2(q * p));
+    const qu = bxQueue(x, raw > 0 && !over ? raw : 0, q), w = $('#bx_qwrap'); if (w) w.innerHTML = qu.html;
+    const pos = $('#ex_pos'); if (pos) { pos.textContent = over ? `En fazla ${TL(cap)} girebilirsin.` : qu.rank ? `Bu fiyatla ${qu.rank}. sıradasın${qu.rank === 1 ? ' (sıra başı: ilk eşleşen sen olursun)' : ''}.` : ''; pos.classList.toggle('bad', !!over); }
+    const li = $('#bx_qlist .me'); if (li && $('#bx_qd') && $('#bx_qd').open) try { li.scrollIntoView({ block: 'nearest' }); } catch (e) { } } }
 ['input', 'change'].forEach(t => document.addEventListener(t, e => { if (e.target && e.target.closest && e.target.closest('#modal .bx-sheet')) bxCalc(); }));
 /** SAT adımları: ileri giderken o adımın alanları denetlenir; hata alanı hangi adımdaysa oraya dönülür */
 function bxStep(n, check) { const f = $('#modal .bx-sheet form[data-form=exoffer]'); if (!f) return false; const cur = +f.dataset.step || 1;
@@ -9269,6 +9367,153 @@ Object.assign(FORM, {
     if (!u || code !== '123456') return mForgot({ step: 2, login, err: 'Kod geçersiz veya süresi dolmuş. Lütfen yeni kod isteyin.' });
     u.pass = p; save(); toast('Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.'); mLogin(); const i = $('#lg_u'); if (i) i.value = u.name; }
 });
+/* ================== Yang Borsası 0.9: yönetim (demo ve prod ortak ekranlar) ==================
+   Operatör ekranı adım adım (tek uzun sayfa değil):  1 Siparişi seç → 2 Bilgiler → 3 Teslim edildi
+     1: teslim bekleyen / eşleşme bekleyen alımlar kısa kartlar halinde; "Kârsız / eşleşemeyen alım" uyarısı üstte.
+     2: alıcının karakter adı ve teslim bilgileri, eşleşen satıcı(lar) ve oyun hesabı bilgileri, adet, fiyat, kâr.
+     3: her parça için "Teslim edildi" (satıcıya kendi fiyatı × adet geçer, alıcıya bildirim) ya da "Teslim alınamadı" (emir kapanır,
+        kalan yeniden eşleşir). Hepsi teslim edilince sipariş tamamlanır.
+   Fiyat ve ayarlar: kur girilmez; makas, asgari kâr, referans emir sayısı, bölme hakkı, teslimat yeri, serverlar (aç/kapat, birim) ve
+   server başına canlı R / AL / SAT tavanı / açık emir / uyarılar. Demo işleyicileri burada; prod (98p4-actions.js) API ile değiştirir. */
+const xoNeed = o => Math.max(0, o.qty - exMatched(o));
+const xoUnd = o => exOpenSt(o.status) && exUndelivered(o) > 0;
+const xoWaiting = o => exOpenSt(o.status) && xoNeed(o) > 0;
+const XO_WK = { stok: ['Satıcı yok', 'warn'], kar: ['Kârsız', 'bad'], bolme: ['Bölme sınırı', 'warn'], sira: ['Sırada', ''] };
+const xoPct = v => String(Math.round((+v || 0) * 100) / 100).replace('.', ',');
+/** eşleşemeyen alımın nedeni (prod: sunucu o.wait gönderir; demo: tarayıcıdaki kitap) */
+function exWaitReason(o) { if (o.wait) return o.wait; const x = S.exchange.find(e => e.id === o.ex), c = exModel(), mx = exMaxSellK(exK(o.price), c.mp) / 100;
+  const B = x ? exBook(x).filter(of => of.u !== o.u) : [];
+  if (!B.length) return { k: 'stok', x: 'Satışta emir yok; yeni satış emri gelince otomatik eşleşir.', max: mx };
+  if (exK(B[0].price) > exK(mx)) return { k: 'kar', x: `Kârsız: en ucuz satış emri ${TL(B[0].price)}, bu alım için en fazla ${TL(mx)} olmalı (alıcı ${TL(o.price)} ödedi, asgari kâr %${xoPct(c.mp / 100)}).`, max: mx };
+  if (exParts(o) >= c.ms) return { k: 'bolme', x: `Bölme sınırı doldu (${exParts(o)} emir); kalanı tek seferde karşılayan bir emir bekleniyor.`, max: mx };
+  return { k: 'sira', x: 'Sırada; bir sonraki eşleşme turunda karşılanacak.', max: mx }; }
+const xoStepOf = o => (ui.exStep && ui.exStep.id === (o && o.id)) ? ui.exStep.s : 2;
+function xoStepper(cur, o) { const L = [['1', 'Siparişi seç'], ['2', 'Bilgiler'], ['3', 'Teslim edildi']];
+  return `<ol class="xo-steps" aria-label="Teslimat adımları">${L.map(([n, l], i) => { const k = i + 1, st = k < cur ? 'done' : k === cur ? 'cur' : '';
+    const act = k < cur ? (k === 1 ? ' data-act="ex-open" data-id=""' : ` data-act="ex-step" data-s="2" data-id="${esc(o ? o.id : '')}"`) : '';
+    return `<li class="${st}"${k === cur ? ' aria-current="step"' : ''}>${act ? `<button type="button"${act}>` : '<span>'}<i>${n}</i>${l}${act ? '</button>' : '</span>'}</li>`; }).join('')}</ol>`; }
+/** Operatör ekranı (Yönetim › Borsa › Siparişler) */
+function exOpView(P) { const o = P && P.id ? S.exOrders.find(z => z.id === P.id) : null;
+  if (!o) return xoStep1(P || {});
+  const s = xoStepOf(o); return s === 3 && exOpenSt(o.status) ? xoStep3(o) : xoStep2(o); }
+function xoCard(o) { const s = srv(o.server) || { name: '?', c: ['#333', '#666'] }, x = S.exchange.find(e => e.id === o.ex) || { unit: '' }, U = user(o.u) || {}; const [sl, sc] = exStateOf(o);
+  const nu = (o.fills || []).filter(f => (f.paidQty || 0) < f.qty).length, w = xoWaiting(o) ? exWaitReason(o) : null, wk = w ? XO_WK[w.k] || ['Bekliyor', ''] : null;
+  return `<button type="button" class="xo-card${w && w.k === 'kar' ? ' bad' : ''}" data-act="ex-open" data-id="${esc(o.id)}">
+    <span class="xo-c1">${logo(s, 26)}<b class="mono">#${esc(o.id)}</b><span class="xo-sv">${esc(s.name)}</span><span class="muted xo-age">${ago(o.t)}</span></span>
+    <span class="xo-c2"><b>${esc(U.name || '')}</b><span class="muted">${esc(fullName(U))}${o.f && o.f.b1 && o.f.b1 !== '••••••' ? ' · karakter ' + esc(o.f.b1) : ''}</span></span>
+    <span class="xo-c3"><span>${NUM(o.qty)} ${esc(x.unit || 'adet')} × <span class="mono">${TL(o.price)}</span></span><b class="mono">${TL(o.total)}</b></span>
+    <span class="xo-c4"><span class="pill ${sc}">${sl}</span>${nu ? `<span class="chip ok">${nu} parça teslim bekliyor</span>` : ''}${wk ? `<span class="chip ${wk[1]}">${wk[0]}</span>` : ''}</span>
+    ${w && w.k === 'kar' ? `<span class="xo-why">${esc(w.x)}</span>` : ''}<span class="xo-go" aria-hidden="true">Seç ›</span></button>`; }
+function xoStep1(P) { const F = P.f && ['teslim', 'bekleyen', 'tamam', 'iptal', 'hepsi'].includes(P.f) ? P.f : 'teslim', q = sqNorm(P.q || '');
+  const base = S.exOrders.filter(o => !q || sqNorm(o.id).includes(q) || [user(o.u) || {}].some(U => sqNorm(U.name).includes(q) || sqNorm(fullName(U)).includes(q) || sqNorm(U.tel).includes(q)));
+  const inF = (o, f) => f === 'hepsi' || (f === 'teslim' ? xoUnd(o) : f === 'bekleyen' ? xoWaiting(o) : o.status === f);
+  const L = base.filter(o => inF(o, F)).sort((a, b) => exOpenSt(a.status) ? a.t - b.t : b.t - a.t);
+  const W = S.exOrders.filter(xoWaiting), kar = W.filter(o => exWaitReason(o).k === 'kar');
+  const warn = W.length ? `<div class="note ${kar.length ? 'note-bad' : 'note-warn'} xo-warn" role="status"><b>⚠ Kârsız / eşleşemeyen alım: ${W.length}</b><span>${kar.length ? `${kar.length} alım asgari kâr şartı yüzünden eşleşmiyor (satış emirleri pahalı). ` : ''}Bu alımlar bekler; uygun satış emri gelince otomatik eşleşir. Gerekirse “Eşleşmeyi yeniden dene” ya da kalanı iptal edip iade edin.</span>${F !== 'bekleyen' ? '<button type="button" class="btn btn-sm" data-act="xo-f" data-f="bekleyen">Göster</button>' : ''}</div>` : '';
+  const chips = aChips('xo-f', F, [['teslim', 'Teslim bekleyen', base.filter(o => inF(o, 'teslim')).length], ['bekleyen', 'Eşleşme bekleyen', base.filter(o => inF(o, 'bekleyen')).length], ['tamam', 'Tamamlanan', base.filter(o => o.status === 'tamam').length], ['iptal', 'İptal', base.filter(o => o.status === 'iptal').length], ['hepsi', 'Tümü', base.length]]);
+  return `${xoStepper(1)}${warn}<div class="panel xo-list"><div class="panel-h"><h3>${F === 'teslim' ? 'Teslim edilecek alımlar' : F === 'bekleyen' ? 'Eşleşme bekleyen alımlar' : 'Alım siparişleri'}</h3><span class="muted" style="font-size:12px">Eşleşme otomatik; siparişi seçin, bilgiler görünür</span></div>
+    ${aFilter({ q: P.q || '', ph: 'B-no, alıcı adı veya telefon', chips })}
+    <div class="xo-cards">${L.length ? L.slice(0, 200).map(xoCard).join('') : emptyBox(F === 'teslim' ? 'Teslim bekleyen alım yok' : 'Bu filtrede sipariş yok', F === 'teslim' ? 'Yeni alım eşleştiğinde burada görünür.' : '')}</div></div>
+    <details class="panel xo-power"><summary class="panel-h"><h3>Borsayı aç / kapat</h3><span class="muted" style="font-size:12px">${S.set.exOn ? 'Açık' : 'Kapalı'}</span></summary>${exSwitch()}</details>`; }
+function xoBuyer(o) { const U = user(o.u) || {}, x = S.exchange.find(e => e.id === o.ex) || { unit: '' };
+  const bf = (S.exFieldsBuy || []).map(f => `<div class="xo-kv"><span>${esc(f.label)}</span><b class="mono">${esc((o.f || {})[f.id] || '—')}</b></div>`).join('');
+  return `<section class="xo-box"><div class="eyebrow">Alıcı</div><div class="xo-who"><b>${esc(U.name || '')}</b><span>${esc(fullName(U))}${U.tel ? ' · <span class="mono">' + esc(U.tel) + '</span>' : ''}</span></div>
+    <div class="xo-kvs">${bf}<div class="xo-kv"><span>Teslim yeri / kanal</span><b>${esc(o.place || S.set.exPlace || '')}</b></div><div class="xo-kv"><span>Sipariş</span><b class="mono">${NUM(o.qty)} ${esc(x.unit || 'adet')} × ${TL(o.price)}</b></div><div class="xo-kv"><span>Alıcının ödediği</span><b class="mono">${TL(o.total)}</b></div></div>
+    ${exOpenSt(o.status) && o.called ? (o.ready > o.called ? `<span class="chip ok">Alıcı hazır · ${ago(o.ready)}</span>` : `<span class="chip warn">Çağrıldı · ${ago(o.called)}</span>`) : ''}</section>`; }
+function xoPart(o, f, i, mode) { const SU = user(f.u) || {}, of = S.exOffers.find(z => z.id === f.of) || { f: {} }, paid = (f.paidQty || 0) >= f.qty, rest = f.qty - (f.paidQty || 0), pid = f.fid || f.of;
+  const acc = (S.exFields || []).map(fd => { const v = (of.f || {})[fd.id]; const hide = fd.secret && !ui.reveal; return `<div class="xo-kv"><span>${esc(fd.label)}</span><b class="mono">${v ? (hide ? '••••••' : esc(v)) : '—'}</b></div>`; }).join('');
+  const sell = f.sell || o.price, prof = r2(f.qty * (sell - f.price));
+  return `<article class="xo-part${paid ? ' done' : ''}" data-p="${esc(pid)}"><div class="xo-ph"><b>Parça ${i + 1}</b><span class="mono muted">emir #${esc(f.of)}</span><span class="pill ${paid ? 'p-tamam' : 'p-odendi'}">${paid ? 'Teslim edildi' : 'Teslim bekliyor'}</span></div>
+    <div class="xo-who"><b>${esc(SU.name || '')}</b><span>${esc(fullName(SU))}${SU.tel ? ' · <span class="mono">' + esc(SU.tel) + '</span>' : ''}</span></div>
+    <div class="xo-kvs"><div class="xo-kv"><span>Adet</span><b class="mono">${NUM(f.qty)}</b></div><div class="xo-kv"><span>Satıcı fiyatı</span><b class="mono">${TL(f.price)}</b></div><div class="xo-kv"><span>Satıcıya geçecek</span><b class="mono">${TL(r2(f.qty * f.price))}</b></div><div class="xo-kv"><span>Kâr</span><b class="mono pos">${TL(prof)}</b></div></div>
+    ${mode === 2 && !paid ? `<div class="xo-acc"><div class="eyebrow">Satıcının oyun hesabı</div><div class="xo-kvs">${acc}</div></div>` : ''}
+    ${mode === 3 && !paid ? `<div class="xo-pa"><button type="button" class="btn btn-ok btn-block xo-ok" data-act="ex-pdel" data-id="${esc(o.id)}" data-p="${esc(pid)}">Teslim edildi · ${NUM(rest)} adet</button><button type="button" class="btn btn-sm xo-fail" data-act="ex-pfail" data-id="${esc(o.id)}" data-p="${esc(pid)}">Teslim alınamadı</button></div>` : ''}</article>`; }
+function xoHead(o) { const s = srv(o.server) || { name: '?' }; const [sl, sc] = exStateOf(o);
+  return `<div class="xo-head"><button type="button" class="btn btn-sm" data-act="ex-open" data-id="">‹ Siparişler</button><b class="mono">#${esc(o.id)}</b><span>${esc(s.name)}</span><span class="pill ${sc}">${sl}</span></div>`; }
+function xoStep2(o) { const fills = (o.fills || []).slice().sort((a, b) => a.price - b.price), open = exOpenSt(o.status), need = xoNeed(o), und = exUndelivered(o);
+  const cost = r2(fills.reduce((t, f) => t + f.qty * f.price, 0)), val = r2(fills.reduce((t, f) => t + f.qty * (f.sell || o.price), 0)), w = open && need > 0 ? exWaitReason(o) : null;
+  return `${xoStepper(open ? 2 : 3, o)}<div class="panel xo-flow">${xoHead(o)}<div class="panel-b stack">
+    ${xoBuyer(o)}
+    <div class="xo-sum"><div><span>Eşleşen</span><b>${NUM(exMatched(o))} / ${NUM(o.qty)}</b></div><div><span>Teslim edilen</span><b>${NUM(o.delivered || 0)}</b></div><div><span>Satıcılara</span><b class="mono">${TL(cost)}</b></div><div><span>Kâr</span><b class="mono pos">${TL(r2(val - cost))}</b></div></div>
+    ${w ? `<div class="note ${w.k === 'kar' ? 'note-bad' : 'note-warn'}"><b>Kalan ${NUM(need)} adet eşleşme bekliyor${w.k === 'kar' ? ' (kârsız)' : ''}.</b> ${esc(w.x)}<div class="hstack" style="margin-top:8px"><button type="button" class="btn btn-sm" data-act="ex-match" data-id="${esc(o.id)}">Eşleşmeyi yeniden dene</button><button type="button" class="btn btn-sm btn-bad" data-act="ex-crest" data-id="${esc(o.id)}">Kalanı iptal et ve iade</button></div></div>` : ''}
+    <div class="xo-parts-h"><div class="eyebrow">Eşleşen satıcılar (${fills.length})</div>${fills.some(f => (f.paidQty || 0) < f.qty) ? `<button type="button" class="btn btn-sm" data-act="reveal">${ui.reveal ? 'Şifreleri gizle' : 'Şifreleri göster'}</button>` : ''}</div>
+    ${fills.length ? `<div class="xo-parts">${fills.map((f, i) => xoPart(o, f, i, 2)).join('')}</div>` : '<div class="muted" style="font-size:13px">Henüz eşleşen satış emri yok.</div>'}
+    ${open && und > 0 ? `<button type="button" class="btn btn-primary btn-block xo-next" data-act="ex-step" data-s="3" data-id="${esc(o.id)}">Teslimata geç ›</button>` : ''}
+    ${!open ? `<div class="note note-info">${o.status === 'tamam' ? 'Sipariş tamamlandı. Satıcılara ödeme yapıldı, gizli hesap bilgileri silindi.' : 'Sipariş iptal edildi; teslim edilmeyen kısım alıcıya iade edildi.'}</div>` : `
+    <details class="xo-more"${ui.xoMore ? " open" : ""}><summary>Alıcıya haber ver · diğer işlemler</summary><div class="stack">
+      <form class="xo-inl" data-form="excall" data-id="${esc(o.id)}"><label class="vh" for="excall_msg">Alıcıya mesaj</label><input class="inp" id="excall_msg" value="${esc(callMsg(o))}"><button class="btn btn-sm btn-primary">Alıcıyı çağır</button></form>
+      <form class="xo-inl" data-form="exinfo" data-id="${esc(o.id)}"><label class="vh" for="exinfo_msg">Alıcıdan bilgi iste</label><input class="inp" id="exinfo_msg" placeholder="Alıcıdan bilgi iste: ör. karakter bulunamadı"><button class="btn btn-sm">Bilgi iste</button></form>
+      <div class="hstack">${o.staff ? '' : `<button type="button" class="btn btn-sm" data-act="ex-claim" data-id="${esc(o.id)}">İşlemi üstlen</button>`}<button type="button" class="btn btn-sm btn-bad" data-act="ex-cancel" data-id="${esc(o.id)}">${o.delivered ? 'Teslim edilmeyeni iptal et ve iade' : 'Siparişi iptal et ve iade'}</button></div></div></details>`}
+    <details class="exlog"><summary>İşlem geçmişi (${(o.log || []).length})</summary><div class="feed" style="margin-top:8px">${(o.log || []).slice().reverse().map(e => `<div><span>${esc(e.x)}</span><time>${dtstr(e.t)}</time></div>`).join('')}</div></details>
+  </div></div>`; }
+function xoStep3(o) { const fills = (o.fills || []).slice().sort((a, b) => a.price - b.price), U = user(o.u) || {}, und = fills.filter(f => (f.paidQty || 0) < f.qty), done = fills.filter(f => (f.paidQty || 0) >= f.qty);
+  return `${xoStepper(3, o)}<div class="panel xo-flow">${xoHead(o)}<div class="panel-b stack">
+    <div class="xo-recap"><span>Teslim edilecek karakter</span><b>${esc((o.f || {}).b1 || U.name || '')}</b><small>${esc(o.place || S.set.exPlace || '')}</small></div>
+    <p class="muted" style="margin:0;font-size:13px">Satıcının hesabından yangı alıp alıcıya ticaretle verin, sonra parçayı “Teslim edildi” olarak işaretleyin: satıcının bakiyesine kendi fiyatı × adet geçer, alıcıya bildirim gider.</p>
+    <div class="xo-parts">${und.map(f => xoPart(o, f, fills.indexOf(f), 3)).join('')}</div>
+    ${done.length ? `<details class="xo-done"><summary>Teslim edilen parçalar (${done.length})</summary><div class="xo-parts">${done.map(f => xoPart(o, f, fills.indexOf(f), 3)).join('')}</div></details>` : ''}
+    ${xoNeed(o) > 0 ? `<div class="note note-warn">Kalan ${NUM(xoNeed(o))} adet henüz eşleşmedi; eşleşince bu siparişte yeni parça olarak görünür.</div>` : ''}
+    <button type="button" class="btn btn-block" data-act="ex-step" data-s="2" data-id="${esc(o.id)}">‹ Bilgilere dön</button></div></div>`; }
+
+/* ---------- Fiyat ve ayarlar ---------- */
+/** server başına canlı durum: açık satış emri, eşleşme bekleyen alım ve nedenleri, teslim bekleyen (prod: sunucu, P4.mstat) */
+function exMStat(x) { const st = { offers: exBook(x).length, wait: 0, waitQty: 0, kar: 0, stok: 0, bolme: 0, teslim: 0 };
+  S.exOrders.filter(o => o.ex === x.id && exOpenSt(o.status)).forEach(o => { if (exUndelivered(o) > 0) st.teslim++; const n = xoNeed(o); if (n > 0) { st.wait++; st.waitQty += n; const k = exWaitReason(o).k; if (st[k] != null) st[k]++; } }); return st; }
+function exSetView() { exSyncAll(); const c = exModel(), sp = c.sp / 100, mp = c.mp / 100, maxMp = Math.floor(sp / (1 + sp / 100) * 100) / 100;
+  const ex = (() => { const L = [15.27, 16.01, 16.92, 17.05, 17.14].slice(0, c.n), R = exRefK(L.map(exK), c.n), al = exAlK(R, c.sp); return { R: R / 100, al: al / 100, mx: exMaxSellK(al, c.mp) / 100, L }; })();
+  const og = (x, sec) => `<optgroup label="${secName(sec)}">${S.servers.filter(s_ => s_.sec === sec).map(s_ => `<option value="${s_.id}" ${s_.id === x.server ? 'selected' : ''}>${esc(s_.name)}</option>`).join('')}</optgroup>`;
+  const card = x => { const s = srv(x.server) || { name: '?', c: ['#333', '#666'] }, st = exMStat(x), al = exSellPrice(x), cap = exCeil(x);
+    return `<article class="xs-card${x.on ? '' : ' off'}"><div class="xs-h">${logo(s, 28)}<b>${esc(s.name)}</b><label class="chk" for="xr_on_${x.id}"><input type="checkbox" id="xr_on_${x.id}" ${x.on ? 'checked' : ''}> Açık</label></div>
+      <div class="xs-p"><div><span>R (referans)</span><b class="mono">${x.ref ? TL(x.ref) : '—'}</b>${x.ref && x.live === false ? '<small>son bilinen</small>' : ''}</div><div><span>AL (siteden al)</span><b class="mono">${al ? TL(al) : '—'}</b></div><div><span>SAT tavanı</span><b class="mono">${cap ? TL(cap) : 'serbest'}</b></div><div><span>Açık satış emri</span><b>${NUM(st.offers)}</b></div></div>
+      ${!al ? '<div class="note note-info">Fiyat oluşmadı: ilk satış emirleri gelince fiyat kendiliğinden belirlenir. O zamana kadar AL kapalıdır.</div>' : ''}
+      ${st.wait ? `<div class="note ${st.kar ? 'note-bad' : 'note-warn'}">⚠ ${st.wait} alım eşleşme bekliyor (${NUM(st.waitQty)} adet)${st.kar ? ` · <b>${st.kar} kârsız</b>` : ''}${st.stok ? ` · ${st.stok} satıcı yok` : ''}${st.bolme ? ` · ${st.bolme} bölme sınırı` : ''}. <a href="#yonetim/borsa/siparisler?f=bekleyen">Göster</a></div>` : ''}${st.teslim ? `<div class="muted" style="font-size:12.5px">${st.teslim} alım teslim bekliyor.</div>` : ''}
+      <div class="xs-f"><div class="fld"><label for="xr_s_${x.id}">Server</label><select class="inp" id="xr_s_${x.id}">${og(x, 'tr')}${og(x, 'pvp')}</select></div><div class="fld"><label for="xr_u_${x.id}">Birim</label><input class="inp" id="xr_u_${x.id}" value="${esc(x.unit)}"></div></div>
+      <div class="xs-del"><button type="button" class="btn btn-sm btn-bad" data-act="xr-del" data-id="${x.id}">Borsadan kaldır</button></div></article>`; };
+  return `<form class="panel xs-model" data-form="exrates"><div class="panel-h"><h3>Fiyat kuralları</h3><span class="muted" style="font-size:12px">Kur elle girilmez; fiyatlar satış emirlerinden hesaplanır</span></div><div class="panel-b stack">
+      <div class="xs-grid"><div class="fld"><label for="exm_spread">Makas (%)</label><input class="inp mono" id="exm_spread" type="number" inputmode="decimal" step="0.1" min="0.5" max="50" value="${sp}"><span class="muted">Siteden alış fiyatı = R × (1 + makas)</span></div>
+      <div class="fld"><label for="exm_minProfit">Asgari kâr (%)</label><input class="inp mono" id="exm_minProfit" type="number" inputmode="decimal" step="0.1" min="0" max="30" value="${mp}"><span class="muted">Bunun altında kâr bırakan emirle eşleşilmez (en fazla %${xoPct(maxMp)})</span></div>
+      <div class="fld"><label for="exm_refN">Referans emir sayısı</label><input class="inp mono" id="exm_refN" type="number" inputmode="numeric" step="1" min="1" max="20" value="${c.n}"><span class="muted">R = en ucuz bu kadar satış emrinin ortalaması</span></div>
+      <div class="fld"><label for="exm_maxSplit">Bölme hakkı</label><input class="inp mono" id="exm_maxSplit" type="number" inputmode="numeric" step="1" min="1" max="5" value="${c.ms}"><span class="muted">Bir alım en fazla bu kadar satış emrine bölünür</span></div></div>
+      <div class="fld"><label for="ex_pl">Teslimat yeri (tüm serverlarda)</label><input class="inp" id="ex_pl" value="${esc(S.set.exPlace || '')}"></div>
+      <div class="note note-info xs-ex"><b>Örnek:</b> en ucuz ${ex.L.length} emir ${ex.L.map(v => TL(v)).join(' / ')} → R = <b>${TL(ex.R)}</b> · siteden alış = <b>${TL(ex.al)}</b> · siteye satış tavanı = <b>${TL(ex.R)}</b> · %${xoPct(mp)} kâr için satış emri en fazla <b>${TL(ex.mx)}</b> olabilir.</div></div>
+    <div class="panel-h"><h3>Serverlar</h3><button type="button" class="btn btn-sm" data-act="xr-add">+ Server ekle</button></div>
+    <div class="panel-b"><div class="xs-cards">${S.exchange.map(card).join('') || emptyBox('Borsada server yok', 'Aşağıdan server ekleyin.')}</div></div>${aSave('Ayarları kaydet')}</form>
+    <details class="panel adet"><summary class="panel-h"><h3>Borsaya server ekle</h3><span class="muted" style="font-size:12px">Aç / kapat</span></summary><form data-form="xradd"><div class="panel-b stack">${srvPick('xa', null, { req: true, l2: 'Eklenecek server', blank: 'Server seçin', filter: s_ => !S.exchange.some(x => x.server === s_.id) })}<div><button class="btn btn-sm btn-primary">Borsaya ekle</button> <span class="muted" style="font-size:12px">Yeni satır kapalı eklenir; “Açık” işaretleyip kaydedin. Fiyat ilk satış emirlerinden oluşur.</span></div></div></form></details>`; }
+
+/* ---------- Bugün: teslim bekleyen alım + "Kârsız / eşleşemeyen alım" uyarısı ---------- */
+{ const q = admQ('borsa'); if (q) { q.l = 'Teslim bekleyen borsa alımı'; q.h = '#yonetim/borsa/siparisler?f=teslim'; q.L = () => S.exOrders.filter(xoUnd); q.meta = L => `${L.reduce((s, o) => s + (o.fills || []).filter(f => (f.paidQty || 0) < f.qty).length, 0)} parça teslim edilecek`; } }
+ADM_QUEUES.push({ id: 'exwait', warn: true, l: 'Kârsız / eşleşemeyen alım', g: 'Teslimat', p: 'borsa', h: '#yonetim/borsa/siparisler?f=bekleyen', L: () => S.exOrders.filter(xoWaiting),
+  meta: L => { const k = L.filter(o => exWaitReason(o).k === 'kar').length; return `${k ? `<b>${k} kârsız</b> · ` : ''}${NUM(L.reduce((s, o) => s + xoNeed(o), 0))} adet eşleşme bekliyor`; } });
+ADM_OPEN.borsa = ['Teslim bekleyen borsa alımı', 'Teslim et', 'borsa']; ADM_OPEN.exwait = ['Kârsız / eşleşemeyen alım', 'İncele', 'borsa'];
+
+/* ---------- demo işleyicileri (prod: 98p4-actions.js API ile değiştirir) ---------- */
+const xoFind = id => S.exOrders.find(z => z.id === id);
+const xoGuard = o => { if (!can('borsa')) { toast('Bu işlem için yetkiniz yok.', true); return false; }
+  if (o && (o.u === S.cur || (o.fills || []).some(f => f.u === S.cur))) { toast('Kendi borsa işleminizde (alıcı ya da satıcı olarak) operatörlük yapamazsınız; başka bir yetkili ya da yönetici yapmalı.', true); return false; } return true; };
+Object.assign(ACT, {
+  'xo-f': (d) => admSet({ f: d.f, id: null }),
+  'ex-step': (d) => { const id = d.id || ui.exOpen; ui.exStep = { id, s: +d.s || 2 }; render(); try { window.scrollTo(0, 0); } catch (e) { } },
+  'ex-pdel': (d) => { const o = xoFind(d.id); if (!o || !xoGuard(o)) return; const amt = exDeliverPart(o, d.p); if (!amt) return toast('Bu parça zaten teslim edildi.', true);
+    save(); toast(o.status === 'tamam' ? `Teslim edildi; sipariş tamamlandı, satıcıya ${TL(amt)} ödendi.` : `Teslim edildi; satıcıya ${TL(amt)} ödendi.`); if (o.status === 'tamam') ui.exStep = { id: o.id, s: 2 }; render(); },
+  'ex-pfail': (d) => { const o = xoFind(d.id); if (!o || !xoGuard(o)) return;
+    openConfirm({ t: 'Teslim alınamadı mı?', d: 'Satıcının hesabına girilemediyse bu parçayı kapatın: <b>satıcının emri iptal edilir</b> (satıcıya bildirim gider), alımın kalanı başka satış emirleriyle hemen yeniden eşleştirilir.', ok: 'Teslim alınamadı', danger: 1,
+      onOk: () => { const n = exFailPart(o, d.p); save(); toast(n ? `${NUM(n)} adet teslim alınamadı olarak işaretlendi; kalan yeniden eşleştirildi.` : 'Bu parça zaten teslim edildi.', !n); render(); } }); },
+  'ex-match': (d) => { const o = xoFind(d.id); if (!o || !xoGuard(o)) return; const n = exAutoMatch(S.exchange.find(e => e.id === o.ex)); save(); toast(n ? `${NUM(n)} adet uygun satış emirleriyle eşleşti.` : 'Şu an kârlı eşleşecek satış emri yok.', !n); render(); },
+  'xr-add': () => { xrApply(); const f = S.servers.find(s_ => !S.exchange.some(x => x.server === s_.id)); if (!f) return toast('Tüm serverlar zaten borsada.', true); S.exchange.push({ id: uid('x'), server: f.id, unit: f.sec === 'tr' ? '1 Won' : '100M', on: false, refLast: null }); save(); render(); }
+});
+{ const f0 = ACT['ex-cancel']; ACT['ex-cancel'] = (d, e) => { const o = xoFind(d.id); if (o && !xoGuard(o)) return; return f0(d, e); }; }
+FORM.exrates = () => { const v = k => +String(v_(k)).replace(',', '.'); const sp = v('exm_spread'), mp = v('exm_minProfit'), n = v('exm_refN'), ms = v('exm_maxSplit');
+  if (!(sp >= 0.5 && sp <= 50)) return toast('Makas %0,5 ile %50 arasında olmalı.', true);
+  if (!(mp >= 0 && mp <= 30)) return toast('Asgari kâr %0 ile %30 arasında olmalı.', true);
+  if (exK(mp) * (10000 + exK(sp)) >= exK(sp) * 10000) return toast(`Asgari kâr makastan küçük olmalı: makas %${xoPct(sp)} iken en fazla %${xoPct(Math.floor(sp / (1 + sp / 100) * 100) / 100)} olabilir.`, true);
+  if (!(n >= 1 && n <= 20 && n === Math.floor(n))) return toast('Referans için 1 ile 20 arasında emir sayısı girin.', true);
+  if (!(ms >= 1 && ms <= 5 && ms === Math.floor(ms))) return toast('Bölme hakkı 1 ile 5 arasında olmalı.', true);
+  const dup = xrApply(); Object.assign(S.set, { exSpread: sp, exMinProfit: mp, exRefN: n, exMaxSplit: ms }); exSyncAll(); const got = exAutoMatchAll(); save();
+  toast(dup ? 'Kaydedildi. Uyarı: ' + dup + ' borsada birden fazla satırda var.' : 'Borsa ayarları kaydedildi.' + (got ? ` Bekleyen alımlardan ${NUM(got)} adet eşleşti.` : ''), !!dup); render(); };
+/* demo açılışı: 0.9 modeline geçen veride fiyatlar kitaptan hesaplanır, bekleyen alımlar bir kez eşleştirilir (prod: sunucu yapar) */
+if (window.YP_MODE !== 'prod' && S && S.set && Array.isArray(S.exchange) && S.exchange.length && !S.set.bx09m) { S.set.bx09m = 1; exSyncAll(); exAutoMatchAll(); save(); }
+/* "Alıcıya haber ver · diğer işlemler" açık/kapalı durumu yeniden çizimde korunur */
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('xo-more')) ui.xoMore = d.open; }, true);
 /* ================== yönlendirme ================== */
 /* ================== SEO, rehber ve paylaşım ================== */
 const slugify = s => String(s||'').toLocaleLowerCase('tr-TR').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/İ/g,'i').replace(/i\u0307/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/â/g,'a').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'sayfa';

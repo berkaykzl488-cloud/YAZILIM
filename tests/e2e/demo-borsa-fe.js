@@ -128,6 +128,63 @@ const EGP = /e-?\s?gider|gider\s*pusula|pusula|\bVUK\b|ETTN/i;
       ok(`${L} satış emri onayla iptal edildi`, await P.evaluate(id => (S.exOffers.find(o => o.id === id) || {}).status === 'iptal', s2.of.id));
     }
 
+    /* ---- 0.9 borsa modeli: yazılı AL/SAT düğmeleri, otomatik fiyat, kuyruk listesi, kısmi eşleşme + kalanı iptal ---- */
+    await nav('borsa', 500);
+    const bt = await P.evaluate(() => { const C = [...document.querySelectorAll('#bxGrid .bx-card')];
+      return { al: C.every(c => c.querySelector('.bx-row.al .bx-b').textContent.trim() === 'AL'), sat: C.every(c => c.querySelector('.bx-row.sat .bx-b').textContent.trim() === 'SAT'), svg: !!document.querySelector('#bxGrid .bx-b svg'),
+        lbl: C.every(c => /Siteden al/.test(c.querySelector('.bx-row.al').textContent) && /Siteye sat/.test(c.querySelector('.bx-row.sat').textContent)),
+        model: S.exchange.filter(x => x.on && x.ref).every(x => Math.abs(x.buy - Math.round(Math.round(x.ref * 100) * 1.1) / 100) < 0.011 && x.max === x.ref) }; });
+    ok(`${L} kartlarda ok yok; yazılı AL / SAT düğmeleri, "Siteden al" / "Siteye sat"; AL = R × 1,10, SAT tavanı = R`, bt.al && bt.sat && !bt.svg && bt.lbl && bt.model, JSON.stringify(bt));
+    const qx = await P.evaluate(() => { const x = S.exchange.filter(e => e.on && exBook(e).length >= 3)[0]; return { id: x.id, n: exBook(x).length, cap: x.max }; });
+    await click(`#bxGrid .bx-card[data-id="${qx.id}"] [data-act=bx-sat]`); await P.waitForSelector('#modal .bx-sheet.bx-sat'); await P.waitForTimeout(300);
+    await P.evaluate(() => { document.querySelector('#bx_qd').open = true; }); await P.fill('#ex_price', String(qx.cap)); await P.dispatchEvent('#ex_price', 'input'); await P.waitForTimeout(150);
+    const ql = await P.evaluate(() => ({ rows: document.querySelectorAll('#bx_qlist li').length, me: document.querySelectorAll('#bx_qlist li.me').length, pos: document.querySelector('#ex_pos').textContent,
+      names: S.users.filter(u => !u.admin).some(u => u.name && document.querySelector('#bx_qlist').textContent.includes(u.name)), scroll: getComputedStyle(document.querySelector('#bx_qlist')).overflowY }));
+    ok(`${L} SAT "Kuyruk sistemi": diğer satıcıların fiyatları kaydırmalı listede (kimlik yok), yeni emrin yeri işaretli`, ql.rows === qx.n + 1 && ql.me === 1 && /sıradasın/.test(ql.pos) && !ql.names && ql.scroll === 'auto', JSON.stringify(ql));
+    await P.fill('#ex_price', String(+(qx.cap + 1).toFixed(2))); await P.dispatchEvent('#ex_price', 'input'); await P.waitForTimeout(100);
+    ok(`${L} SAT tavanı: R üstü fiyatta uyarı`, /En fazla/.test(await txt('#ex_pos')));
+    await shot('sat-kuyruk', false); await P.evaluate(() => closeModal()); await P.waitForTimeout(250);
+    const big = await P.evaluate(() => { const u = me(); const x = S.exchange.filter(e => e.on && exSellPrice(e) && exStock(e) > 0).sort((a, b) => exStock(a) * a.buy - exStock(b) * b.buy)[0]; if (!x) return null; const need = r2((exStock(x) + 40) * exSellPrice(x) + 10); if (avail(u) < need) { u.bal = r2((u.bal || 0) + need); save(); } return { id: x.id, q: exStock(x) + 40, bal: avail(u), bp: exSellPrice(x) }; });
+    ok(`${L} kısmi eşleşme için uygun server`, !!big, JSON.stringify(big));
+    if (big) {
+      await click(`#bxGrid .bx-card[data-id="${big.id}"] [data-act=bx-al]`); await P.waitForSelector('#modal .bx-sheet.bx-al'); await P.waitForTimeout(300);
+      await P.fill('#ex_qty', String(big.q)); await P.dispatchEvent('#ex_qty', 'input'); await fill('#modal form'); await P.waitForTimeout(100);
+      ok(`${L} AL penceresi: kaçının hemen eşleşeceği yazıyor`, /hemen eşleşir; kalan \d+ adet sırada bekler/.test(await txt('#ex_matchmsg')), await txt('#ex_matchmsg'));
+      await click('#modal button.exgo'); await P.waitForTimeout(500);
+      const o = await P.evaluate(() => { const o = S.exOrders[0]; return { id: o.id, qty: o.qty, m: exMatched(o), parts: exParts(o), st: (document.querySelector(`#app .bx-o[data-id="${o.id}"] .pill`) || {}).textContent || '', steps: !!document.querySelector('#app .bx-steps'), crest: !!document.querySelector(`#app .bx-o[data-id="${o.id}"] [data-act=ex-crest]`) }; });
+      ok(`${L} alım: en fazla 3 parçaya bölünerek eşleşti, kart "Kısmen eşleşti — kalan X bekliyor", eski 4 adımlı çizgi yok, "Kalanı iptal et" var`, o.m > 0 && o.m < o.qty && o.parts <= 3 && /Kısmen eşleşti — kalan/.test(o.st) && !o.steps && o.crest, JSON.stringify(o));
+      await shot('hesabim-kismi', false);
+      const b0 = await P.evaluate(() => avail(me()));
+      await click(`#app .bx-o[data-id="${o.id}"] [data-act=ex-crest]`); await P.waitForSelector('#cfm:not([hidden])'); await click('#cfm_ok'); await P.waitForTimeout(400);
+      const c = await P.evaluate(id => { const x = S.exOrders.find(z => z.id === id); return { qty: x.qty, m: exMatched(x), bal: avail(me()), st: x.status }; }, o.id);
+      ok(`${L} kalanı iptal: eşleşmeyen adedin tutarı bakiyeye döndü, eşleşen teslim edilmeye devam eder`, c.qty === o.m && Math.abs(c.bal - b0 - (o.qty - o.m) * big.bp) < 0.02 && c.st !== 'iptal', JSON.stringify(c));
+    }
+    /* ---- operatör adımları ve fiyat ayarları (yönetici) ---- */
+    await P.evaluate(() => ACT.as({ id: 'admin', ok: 1 })); await P.waitForTimeout(300);
+    await P.evaluate(() => { location.hash = 'yonetim/borsa/siparisler'; }); await P.waitForTimeout(600);
+    const s1 = await P.evaluate(() => ({ steps: document.querySelectorAll('.xo-steps li').length, cur: (document.querySelector('.xo-steps li.cur') || {}).textContent || '', cards: document.querySelectorAll('.xo-cards .xo-card').length, tbl: !!document.querySelector('.apage .pairbox, .apage .exd') }));
+    ok(`${L} operatör adım 1 "Siparişi seç": kısa kartlar, eski eşleme havuzu yok`, s1.steps === 3 && /Siparişi seç/.test(s1.cur) && s1.cards > 0 && !s1.tbl, JSON.stringify(s1));
+    ok(`${L} operatör adım 1: yatay taşma yok`, await noOverflow()); await shot('op-1', false);
+    await click('.xo-cards .xo-card'); await P.waitForTimeout(500);
+    const o2s = await P.evaluate(() => ({ cur: (document.querySelector('.xo-steps li.cur') || {}).textContent || '', parts: document.querySelectorAll('.xo-part').length, buyer: !!document.querySelector('.xo-box .xo-who b'), acc: !!document.querySelector('.xo-part .xo-acc'), next: !!document.querySelector('[data-act=ex-step][data-s="3"]') }));
+    ok(`${L} operatör adım 2 "Bilgiler": alıcı, eşleşen satıcı(lar) ve oyun hesabı bilgileri`, /Bilgiler/.test(o2s.cur) && o2s.parts > 0 && o2s.buyer && o2s.acc && o2s.next, JSON.stringify(o2s));
+    ok(`${L} operatör adım 2: yatay taşma yok`, await noOverflow()); await shot('op-2', true);
+    await click('[data-act=ex-step][data-s="3"]'); await P.waitForTimeout(300);
+    const pd = await P.evaluate(() => { const b = document.querySelector('.xo-part [data-act=ex-pdel]'); const o = S.exOrders.find(z => z.id === b.dataset.id); const f = o.fills.find(x => x.of === b.dataset.p); return { id: o.id, p: b.dataset.p, u: f.u, bal: user(f.u).bal, amt: r2((f.qty - (f.paidQty || 0)) * f.price) }; });
+    ok(`${L} operatör adım 3: "Teslim edildi" ve "Teslim alınamadı"`, await P.isVisible('.xo-part .xo-ok') && await P.isVisible('.xo-part .xo-fail'));
+    await shot('op-3', false);
+    await click('.xo-part .xo-ok'); await P.waitForTimeout(400);
+    const pd2 = await P.evaluate(d => ({ bal: user(d.u).bal, paid: S.exOrders.find(z => z.id === d.id).fills.find(x => x.of === d.p).paidQty }), pd);
+    ok(`${L} teslim edildi → satıcının bakiyesine kendi fiyatı × adet geçti`, Math.abs(pd2.bal - pd.bal - pd.amt) < 0.01 && pd2.paid > 0, JSON.stringify([pd, pd2]));
+    await P.evaluate(() => { location.hash = 'yonetim/borsa/ayarlar'; }); await P.waitForTimeout(600);
+    const st = await P.evaluate(() => ({ sp: (document.querySelector('#exm_spread') || {}).value, mp: (document.querySelector('#exm_minProfit') || {}).value, n: (document.querySelector('#exm_refN') || {}).value, ms: (document.querySelector('#exm_maxSplit') || {}).value,
+      cards: document.querySelectorAll('.xs-card').length, rateInp: document.querySelectorAll('[id^=xr_bp_], [id^=xr_mx_]').length, ex: /16,48/.test((document.querySelector('.xs-ex') || {}).textContent || '') }));
+    ok(`${L} Fiyat ve ayarlar: makas 10, asgari kâr 3, referans 5, bölme 3; kur girişi yok; server kartları; örnek R 16,48`, st.sp === '10' && st.mp === '3' && st.n === '5' && st.ms === '3' && st.cards === await P.evaluate(() => S.exchange.length) && st.rateInp === 0 && st.ex, JSON.stringify(st));
+    ok(`${L} Fiyat ve ayarlar: yatay taşma yok`, await noOverflow()); await shot('ayarlar', true);
+    await P.fill('#exm_minProfit', '9.5'); await click('form[data-form=exrates] .asave button'); await P.waitForTimeout(300);
+    ok(`${L} asgari kâr makastan büyükse kaydedilmez`, await P.evaluate(() => S.set.exMinProfit === 3));
+    await P.evaluate(() => ACT.as({ id: 'u2', ok: 1 })); await P.waitForTimeout(300);
+
     /* ---- Hesabım › Özetim ---- */
     await P.evaluate(() => { ui.tab = 'ozet'; go('hesabim'); }); await P.waitForTimeout(400);
     const oz = await P.evaluate(() => ({ wal: !!document.querySelector('#app .hs-wallet'), kpi: document.querySelectorAll('#app .hs-kpis .hs-kpi').length, kpiVals: [...document.querySelectorAll('#app .hs-kpis .hs-kpi b')].every(b => /₺/.test(b.textContent)),
