@@ -99,7 +99,7 @@ const p4AdmOrder = id => p1AdmLoad('adm:ex:o:' + id, 'admin/ex/orders/' + p4enc(
 const p4AdmOffers = hist => p1AdmLoad('adm:ex:of:' + (hist ? 1 : 0), 'admin/ex/offers' + (hist ? '?hist=1' : ''), x => { p4AdmUp(x); return { n: (x.offers || []).map(o => o.id + ':' + o.left + o.status).join(',') }; }, 15000);
 const p4AdmSet = () => p1AdmLoad('adm:ex:set', 'admin/ex/settings', x => { p4SetApply(x); return x; }, 30000);
 function p4SetApply(x) { if (!x) return; if (Array.isArray(x.markets)) S.exchange = x.markets; if (x.place != null) S.set.exPlace = x.place;
-  if (x.model) Object.assign(S.set, { exSpread: x.model.spread, exMinProfit: x.model.minProfit, exRefN: x.model.refN, exMaxSplit: x.model.maxSplit }); if (x.mstat) P4.mstat = x.mstat;
+  if (x.model) Object.assign(S.set, { exSpread: x.model.spread, exMinProfit: x.model.minProfit, exRefN: x.model.refN, exMaxSplit: x.model.maxSplit, exSellCap: x.model.sellCap != null ? x.model.sellCap : 5 }); if (x.mstat) P4.mstat = x.mstat;
   if (Array.isArray(x.exFields)) S.exFields = x.exFields; if (Array.isArray(x.exFieldsBuy)) S.exFieldsBuy = x.exFieldsBuy; if (typeof x.exRules === 'string') S.exRules = x.exRules;
   // [borsa] yetkisi olmayan ayar çalışanı satış emirlerini göremez: tablodaki "en ucuz emir / stok" sütunları özetten
   if (!can('borsa') && x.stock) { S.exOffers = S.exOffers.filter(o => !String(o.id).startsWith('_s')); Object.entries(x.stock).forEach(([ex, s]) => S.exOffers.push({ id: '_s' + ex, u: '', ex, qty: s.n, left: s.n, price: s.min, t: 0, status: 'aktif', f: {} })); } }

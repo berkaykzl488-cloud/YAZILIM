@@ -32,18 +32,29 @@ final class Ads
     const TZ = 10800000; // +03:00
     const DUR = [1, 7, 30];
     /** Ön yüzdeki AD_SIZE: görsel/video kabul eden alanlar */
-    const MEDIA_TYPES = ['yan', 'slider', 'banner', 'altbanner', 'popup'];
+    const MEDIA_TYPES = ['giris', 'yan', 'slider', 'banner', 'altbanner', 'popup'];
+    /** görsel oranı toleransı (%2): tam ölçü ya da aynı oranda büyük/küçük görsel kabul */
+    const RATIO_TOL = 0.02;
     const MAX_MEDIA = 6;
 
-    /** Ön yüzdeki varsayılan paketler (S.packs). p: [1 gün, 7 gün, 30 gün] TL; cap: aynı anda en fazla */
+    /**
+     * Ön yüzdeki varsayılan paketler (S.packs). p: [1 gün, 7 gün, 30 gün] TL; cap: aynı anda en fazla; on: satışta mı.
+     * 0.9.1 "paket" alanları (fix=1): sabit süre (days) ve tek fiyat (price, yönetimden; 0 = henüz belirlenmedi → satılmaz),
+     * sabit görsel ölçüsü (w × h), cap = dönüşümlü en fazla reklam (her sayfa yenilemede sıradaki), freqH: aynı ziyaretçiye
+     * en sık kaç saatte bir (0: tarayıcı oturumunda bir kez; giriş ve pop-up).
+     */
     const PACKS0 = [
+        'giris' => ['name' => 'Site Giriş Reklamı', 'desc' => 'Siteye giren ziyaretçiye tam ekran açılış reklamı; kapat düğmesi her zaman görünür.', 'p' => [0, 0, 0], 'cap' => 5,
+            'fix' => 1, 'days' => 7, 'price' => 0, 'w' => 960, 'h' => 930, 'freqH' => 0, 'on' => true],
+        'popup' => ['name' => 'Pop-up Reklam', 'desc' => 'Sayfanın ortasında açılan reklam penceresi; aynı ziyaretçiye sınırlı sıklıkta gösterilir.', 'p' => [0, 0, 0], 'cap' => 5,
+            'fix' => 1, 'days' => 7, 'price' => 0, 'w' => 650, 'h' => 450, 'freqH' => 0, 'on' => true],
+        'yan' => ['name' => 'Site Sol/Sağ', 'desc' => 'Geniş ekranlarda sayfanın solunda ve sağında dikey reklam; telefonda ve tablette gösterilmez.', 'p' => [0, 0, 0], 'cap' => 5,
+            'fix' => 1, 'days' => 7, 'price' => 0, 'w' => 230, 'h' => 950, 'freqH' => 0, 'on' => true],
         'slider' => ['name' => 'Ana Sayfa Slider', 'desc' => 'Ana sayfanın en üstünde geniş vitrin, dönüşümlü gösterim.', 'p' => [350, 1500, 4900], 'cap' => 5],
-        'popup' => ['name' => 'Açılış Popup Reklamı', 'desc' => 'Siteye giren her ziyaretçiye oturum başına bir kez tam ekran.', 'p' => [400, 2200, 7500], 'cap' => 2],
         'premium' => ['name' => 'Premium Server Listesi', 'desc' => 'Server listesinde ve sol sütunda altın çerçeveli en üst sıralar.', 'p' => [150, 900, 2900], 'cap' => 6],
         'banner' => ['name' => 'Kenar Banner 300×250', 'desc' => 'Ana sayfa ve ilan sayfalarında sağ sütun.', 'p' => [120, 700, 2400], 'cap' => 3],
         'altbanner' => ['name' => 'Sağ Sütun Alt Banner 300×600', 'desc' => 'Ana sayfa sağ sütunun en altında, büyük görselli dikey alan.', 'p' => [150, 850, 2900], 'cap' => 1],
         'text' => ['name' => 'Metin Reklam (Üst Şerit)', 'desc' => 'Sitenin en üstündeki kayan şeritte tek satır.', 'p' => [60, 350, 1100], 'cap' => 6],
-        'yan' => ['name' => 'Yan Reklam (Sağ + Sol)', 'desc' => 'Geniş ekranlarda sayfanın sağ ve sol boşluğunda, iki taraf birlikte satılır.', 'p' => [250, 1400, 4900], 'cap' => 1],
     ];
 
     /* ---------------- gün / paket yardımcıları ---------------- */
@@ -65,13 +76,20 @@ final class Ads
         if (is_array($s)) {
             foreach ($s as $k => $p) {
                 if (isset($out[$k]) && is_array($p)) {
-                    $out[$k] = array_replace($out[$k], array_intersect_key($p, ['name' => 1, 'desc' => 1, 'p' => 1, 'cap' => 1]));
+                    $out[$k] = array_replace($out[$k], array_intersect_key($p, ['name' => 1, 'desc' => 1, 'p' => 1, 'cap' => 1, 'on' => 1, 'days' => 1, 'price' => 1, 'freqH' => 1]));
                 }
             }
         }
         foreach ($out as &$p) {
             $p['p'] = array_values(array_map('floatval', array_slice(array_pad((array)$p['p'], 3, 0), 0, 3)));
             $p['cap'] = max(1, (int)$p['cap']);
+            $p['on'] = !isset($p['on']) || (bool)$p['on'];
+            $p['fix'] = empty($p['fix']) ? 0 : 1;
+            if ($p['fix']) {
+                $p['days'] = max(1, min(90, (int)$p['days']));
+                $p['price'] = max(0, round((float)$p['price'], 2));
+                $p['freqH'] = max(0, min(720, (int)(isset($p['freqH']) ? $p['freqH'] : 0)));
+            }
         }
         unset($p);
         return $out;
@@ -86,7 +104,7 @@ final class Ads
         return $P[$type];
     }
 
-    /** PUT admin/packs: {k:{p:[a,b,c], cap}} (TL) */
+    /** PUT admin/packs: {k:{p:[a,b,c], cap, on, price, days, freqH}} (TL; price/days/freqH yalnız paket alanlarında) */
     public static function setPacks(Db $db, array $staff, $in)
     {
         if (!is_array($in)) {
@@ -114,6 +132,30 @@ final class Ads
                     throw HttpError::validation(['packs' => $p['name'] . ': aynı anda en fazla 1–50 reklam olabilir.']);
                 }
                 $p['cap'] = (int)$x['cap'];
+            }
+            if (array_key_exists('on', $x)) {
+                $p['on'] = (bool)$x['on'];
+            }
+            if (!empty($p['fix'])) {
+                if (array_key_exists('price', $x)) {
+                    $v = is_scalar($x['price']) ? Text::kurus($x['price']) : null;
+                    if ($v === null || $v < 0 || $v > 100000000) {
+                        throw HttpError::validation(['packs' => $p['name'] . ': fiyatı kontrol edin (0 ya da daha büyük).']);
+                    }
+                    $p['price'] = $v / 100;
+                }
+                if (array_key_exists('days', $x)) {
+                    if (!is_numeric($x['days']) || (int)$x['days'] != $x['days'] || (int)$x['days'] < 1 || (int)$x['days'] > 90) {
+                        throw HttpError::validation(['packs' => $p['name'] . ': süre 1 ile 90 gün arasında olmalı.']);
+                    }
+                    $p['days'] = (int)$x['days'];
+                }
+                if (array_key_exists('freqH', $x)) {
+                    if (!is_numeric($x['freqH']) || (int)$x['freqH'] != $x['freqH'] || (int)$x['freqH'] < 0 || (int)$x['freqH'] > 720) {
+                        throw HttpError::validation(['packs' => $p['name'] . ': gösterim sıklığı 0 ile 720 saat arasında olmalı (0: oturumda bir kez).']);
+                    }
+                    $p['freqH'] = (int)$x['freqH'];
+                }
             }
             foreach (['name' => 60, 'desc' => 200] as $f => $max) {
                 if (isset($x[$f]) && is_string($x[$f]) && trim($x[$f]) !== '') {
@@ -278,15 +320,28 @@ final class Ads
         }
         $type = isset($in['type']) ? (string)$in['type'] : '';
         $P = self::pack($db, $type);
-        if (isset($in['days']) && in_array((int)$in['days'], self::DUR, true)) {
-            $di = array_search((int)$in['days'], self::DUR, true);
+        $free = Perm::has($u, 'reklam');
+        if (empty($P['on']) && !$free) {
+            throw new HttpError(409, $P['name'] . ' şu an satışta değil.', 'ad_off');
+        }
+        if (!empty($P['fix'])) {
+            // paket: süre ve fiyat yönetimin belirlediği (seçilen süre yok sayılır)
+            $di = 1;
+            $days = (int)$P['days'];
+            if (!$free && Rules::k($P['price']) <= 0) {
+                throw new HttpError(409, $P['name'] . ' fiyatı henüz belirlenmedi. Lütfen daha sonra tekrar deneyin.', 'ad_price');
+            }
         } else {
-            $di = isset($in['dur']) && is_numeric($in['dur']) ? (int)$in['dur'] : 1;
+            if (isset($in['days']) && in_array((int)$in['days'], self::DUR, true)) {
+                $di = array_search((int)$in['days'], self::DUR, true);
+            } else {
+                $di = isset($in['dur']) && is_numeric($in['dur']) ? (int)$in['dur'] : 1;
+            }
+            if (!isset(self::DUR[$di])) {
+                throw HttpError::validation(['dur' => 'Süreyi seçin (1, 7 ya da 30 gün).']);
+            }
+            $days = self::DUR[$di];
         }
-        if (!isset(self::DUR[$di])) {
-            throw HttpError::validation(['dur' => 'Süreyi seçin (1, 7 ya da 30 gün).']);
-        }
-        $days = self::DUR[$di];
         $now = yp_now_ms();
         $today = self::dayStart($now);
         $start = isset($in['start']) && is_numeric($in['start']) ? self::dayStart((int)$in['start']) : 0;
@@ -298,8 +353,12 @@ final class Ads
         }
         $text = isset($in['text']) && is_scalar($in['text']) ? trim(preg_replace('/\s+/u', ' ', (string)$in['text'])) : '';
         $title = isset($in['title']) && is_scalar($in['title']) ? trim(preg_replace('/\s+/u', ' ', (string)$in['title'])) : '';
-        if ($type !== 'premium' && $text === '') {
+        if ($type !== 'premium' && empty($P['fix']) && $text === '') {
             throw HttpError::validation(['text' => 'Reklam metnini yazın.']);
+        }
+        $link = isset($in['link']) && is_scalar($in['link']) ? trim((string)$in['link']) : '';
+        if ($link !== '' && (!preg_match('~^https?://[^\s<>"\']{3,}$~i', $link) || strlen($link) > 255)) {
+            throw HttpError::validation(['link' => 'Bağlantı http:// ya da https:// ile başlayan geçerli bir adres olmalı (en fazla 255 karakter).']);
         }
         if (mb_strlen($text, 'UTF-8') > 110 || mb_strlen($title, 'UTF-8') > 60) {
             throw HttpError::validation(['text' => 'Başlık en fazla 60, metin en fazla 110 karakter olabilir.']);
@@ -331,8 +390,13 @@ final class Ads
             }
         }
         $media = in_array($type, self::MEDIA_TYPES, true) ? self::mediaRows($db, isset($in['media']) ? $in['media'] : [], $u['id']) : [];
-        $free = Perm::has($u, 'reklam');
-        $price = $free ? 0 : Rules::k($P['p'][$di]);
+        if (!empty($P['fix'])) {
+            if (!$media && !$free) {
+                throw HttpError::validation(['media' => 'Reklam görselini yükleyin (' . (int)$P['w'] . ' × ' . (int)$P['h'] . ' px).']);
+            }
+            self::checkRatio($P, $media);
+        }
+        $price = $free ? 0 : Rules::k(!empty($P['fix']) ? $P['price'] : $P['p'][$di]);
 
         self::lockSlot($db, $type, $P['cap']);
         $c = self::clash($db, $type, $start, $days, $P['cap']);
@@ -354,7 +418,7 @@ final class Ads
         $id = $db->insert('ads', [
             'owner_id' => (int)$u['id'], 'type' => $type, 'server_id' => $srv ? (int)$srv['id'] : null,
             'new_srv' => $newSrv ? json_encode($newSrv, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
-            'title' => yp_str($title !== '' ? $title : $name, 80), 'text' => yp_str($text, 200), 'link' => $srv ? '' : yp_str(isset($newSrv['url']) ? $newSrv['url'] : '', 255),
+            'title' => yp_str($title !== '' ? $title : $name, 80), 'text' => yp_str($text, 200), 'link' => $link !== '' ? $link : ($srv ? '' : yp_str(isset($newSrv['url']) ? $newSrv['url'] : '', 255)),
             'c1' => $c1, 'c2' => $c2,
             'start_at' => max($start, $now), 'until_at' => $start + $days * self::D, 'days' => $days, 'active' => 1,
             'status' => $free ? 'onayli' : 'onay', 'price' => $price, 'paid_cash' => $split[0], 'paid_credit' => $split[1], 'free' => $free ? 1 : 0,
@@ -386,6 +450,26 @@ final class Ads
             Notify::send($db, $u['id'], 'Reklam rezervasyonunuz alındı (' . self::dstr($a['start_at']) . ' – ' . self::dstr($a['until_at'] - 1) . '). Yönetici onayından sonra yayına girecek.', '#reklam-ver');
         }
         return $a;
+    }
+
+    /** Paket görsel oranı: her görsel w × h ile aynı oranda olmalı (±%2; video ve ölçüsü bilinmeyen dosya denetlenmez) */
+    public static function checkRatio(array $P, array $media)
+    {
+        if (empty($P['w']) || empty($P['h'])) {
+            return;
+        }
+        $want = (int)$P['w'] / (int)$P['h'];
+        foreach ($media as $m) {
+            $w = (int)$m['w'];
+            $h = (int)$m['h'];
+            if (strncmp((string)$m['mime'], 'image/', 6) !== 0 || $w <= 0 || $h <= 0) {
+                continue;
+            }
+            if (abs($w / $h - $want) / $want > self::RATIO_TOL) {
+                throw HttpError::validation(['media' => 'Görselin ölçüsü ' . $w . ' × ' . $h . ' px. ' . $P['name'] . ' için ' . (int)$P['w'] . ' × ' . (int)$P['h']
+                    . ' px (ya da aynı oranda, ör. ' . (2 * (int)$P['w']) . ' × ' . (2 * (int)$P['h']) . ') bir görsel yükleyin; görsel esnetilmez.']);
+            }
+        }
     }
 
     public static function dstr($t)
@@ -567,6 +651,10 @@ final class Ads
         $media = self::mediaRows($db, $raw, null, $a['id']);
         if (!$media) {
             throw HttpError::validation(['media' => 'Dosya seçin.']);
+        }
+        $P = self::pack($db, $a['type']);
+        if (!empty($P['fix'])) {
+            self::checkRatio($P, $media);
         }
         $n = (int)$db->val('SELECT COUNT(*) FROM {ad_media} WHERE ad_id=?', [(int)$a['id']]);
         if ($n + count($media) > self::MAX_MEDIA) {

@@ -90,8 +90,20 @@ function xoStep3(o) { const fills = (o.fills || []).slice().sort((a, b) => a.pri
 /** server başına canlı durum: açık satış emri, eşleşme bekleyen alım ve nedenleri, teslim bekleyen (prod: sunucu, P4.mstat) */
 function exMStat(x) { const st = { offers: exBook(x).length, wait: 0, waitQty: 0, kar: 0, stok: 0, bolme: 0, teslim: 0 };
   S.exOrders.filter(o => o.ex === x.id && exOpenSt(o.status)).forEach(o => { if (exUndelivered(o) > 0) st.teslim++; const n = xoNeed(o); if (n > 0) { st.wait++; st.waitQty += n; const k = exWaitReason(o).k; if (st[k] != null) st[k]++; } }); return st; }
-function exSetView() { exSyncAll(); const c = exModel(), sp = c.sp / 100, mp = c.mp / 100, maxMp = Math.floor(sp / (1 + sp / 100) * 100) / 100;
-  const ex = (() => { const L = [15.27, 16.01, 16.92, 17.05, 17.14].slice(0, c.n), R = exRefK(L.map(exK), c.n), al = exAlK(R, c.sp); return { R: R / 100, al: al / 100, mx: exMaxSellK(al, c.mp) / 100, L }; })();
+/** canlı örnek tablosu (ayar kutuları değiştikçe yeniden çizilir): R, AL, SAT tavanı, tavandaki emirde kalan kâr, izin verilen en yüksek tavan */
+function exSetEx(sp, mp, cp, n) { const L = [15.27, 16.01, 16.92, 17.05, 17.14].slice(0, Math.max(1, n | 0)), spK = exK(sp), mpK = exK(mp), cpK = exK(cp);
+  const R = exRefK(L.map(exK), n), al = exAlK(R, spK), cap = exCapK(R, cpK), mxCap = exMaxCapBp(spK, mpK), atCap = al > 0 ? (al - cap) * 100 / al : 0, bad = cpK > mxCap;
+  return `<div class="note ${bad ? 'note-bad' : 'note-info'} xs-ex" id="xs_ex"><b>Canlı örnek</b> — en ucuz ${L.length} emir ${L.map(v => TL(v)).join(' / ')}
+    <div class="tbl-w"><table class="tbl xs-ext"><tbody>
+      <tr><td>R (referans)</td><td class="num mono"><b>${TL(R / 100)}</b></td></tr>
+      <tr><td>AL — siteden alış (R × ${xoPct(100 + sp)}%)</td><td class="num mono"><b>${TL(al / 100)}</b></td></tr>
+      <tr><td>SAT tavanı (R'nin %${xoPct(cp)} üstü)</td><td class="num mono"><b>${TL(cap / 100)}</b></td></tr>
+      <tr><td>Tavandan satan emirle eşleşince kâr</td><td class="num mono"><b class="${bad ? 'neg' : 'pos'}">%${xoPct(Math.floor(atCap * 100) / 100)}</b></td></tr>
+      <tr><td>Bu makas ve asgari kârla en yüksek tavan</td><td class="num mono">${mxCap >= 0 ? '%' + xoPct(mxCap / 100) : 'yok'}</td></tr></tbody></table></div>
+    ${bad ? `<b>Kaydedilemez:</b> ${mxCap >= 0 ? `tavan en fazla %${xoPct(mxCap / 100)} olabilir.` : 'asgari kâr makasa göre çok yüksek.'}` : `Asgari kâr %${xoPct(mp)} sağlanıyor. Tavan R'nin üstünde olduğu için satıcılar biraz daha yüksek fiyat yazabilir; ucuz emirler satıldıkça R yükselir.`}</div>`; }
+document.addEventListener('input', e => { const t = e.target; if (!t || !/^exm_/.test(t.id || '')) return; const w = $('#xs_ex'); if (!w) return; const v = k => +String(v_(k)).replace(',', '.') || 0;
+  w.outerHTML = exSetEx(v('exm_spread'), v('exm_minProfit'), v('exm_sellCap'), v('exm_refN') || 5); });
+function exSetView() { exSyncAll(); const c = exModel(), sp = c.sp / 100, mp = c.mp / 100, cp = c.cp / 100, maxMp = Math.max(0, Math.floor((1 - (1 + cp / 100) / (1 + sp / 100)) * 10000 - 0.001) / 100);
   const og = (x, sec) => `<optgroup label="${secName(sec)}">${S.servers.filter(s_ => s_.sec === sec).map(s_ => `<option value="${s_.id}" ${s_.id === x.server ? 'selected' : ''}>${esc(s_.name)}</option>`).join('')}</optgroup>`;
   const card = x => { const s = srv(x.server) || { name: '?', c: ['#333', '#666'] }, st = exMStat(x), al = exSellPrice(x), cap = exCeil(x);
     return `<article class="xs-card${x.on ? '' : ' off'}"><div class="xs-h">${logo(s, 28)}<b>${esc(s.name)}</b><label class="chk" for="xr_on_${x.id}"><input type="checkbox" id="xr_on_${x.id}" ${x.on ? 'checked' : ''}> Açık</label></div>
@@ -104,9 +116,11 @@ function exSetView() { exSyncAll(); const c = exModel(), sp = c.sp / 100, mp = c
       <div class="xs-grid"><div class="fld"><label for="exm_spread">Makas (%)</label><input class="inp mono" id="exm_spread" type="number" inputmode="decimal" step="0.1" min="0.5" max="50" value="${sp}"><span class="muted">Siteden alış fiyatı = R × (1 + makas)</span></div>
       <div class="fld"><label for="exm_minProfit">Asgari kâr (%)</label><input class="inp mono" id="exm_minProfit" type="number" inputmode="decimal" step="0.1" min="0" max="30" value="${mp}"><span class="muted">Bunun altında kâr bırakan emirle eşleşilmez (en fazla %${xoPct(maxMp)})</span></div>
       <div class="fld"><label for="exm_refN">Referans emir sayısı</label><input class="inp mono" id="exm_refN" type="number" inputmode="numeric" step="1" min="1" max="20" value="${c.n}"><span class="muted">R = en ucuz bu kadar satış emrinin ortalaması</span></div>
-      <div class="fld"><label for="exm_maxSplit">Bölme hakkı</label><input class="inp mono" id="exm_maxSplit" type="number" inputmode="numeric" step="1" min="1" max="5" value="${c.ms}"><span class="muted">Bir alım en fazla bu kadar satış emrine bölünür</span></div></div>
+      <div class="fld"><label for="exm_maxSplit">Bölme hakkı</label><input class="inp mono" id="exm_maxSplit" type="number" inputmode="numeric" step="1" min="1" max="5" value="${c.ms}"><span class="muted">Bir alım en fazla bu kadar satış emrine bölünür</span></div>
+      <div class="fld"><label for="exm_sellCap">SAT tavanı: referansın % kaç üstü</label><input class="inp mono" id="exm_sellCap" type="number" inputmode="decimal" step="0.1" min="0" max="50" value="${cp}"><span class="muted">Satıcı en fazla R × (1 + bu oran) yazabilir (şu an en fazla %${xoPct(Math.max(0, exMaxCapBp(c.sp, c.mp)) / 100)})</span></div></div>
       <div class="fld"><label for="ex_pl">Teslimat yeri (tüm serverlarda)</label><input class="inp" id="ex_pl" value="${esc(S.set.exPlace || '')}"></div>
-      <div class="note note-info xs-ex"><b>Örnek:</b> en ucuz ${ex.L.length} emir ${ex.L.map(v => TL(v)).join(' / ')} → R = <b>${TL(ex.R)}</b> · siteden alış = <b>${TL(ex.al)}</b> · siteye satış tavanı = <b>${TL(ex.R)}</b> · %${xoPct(mp)} kâr için satış emri en fazla <b>${TL(ex.mx)}</b> olabilir.</div></div>
+      ${exSetEx(sp, mp, cp, c.n)}
+      <p class="muted" style="font-size:12.5px;margin:0">R hesaplanırken yalnız satışta olan (açık, kalanı olan) emirler sayılır; en ucuz ${c.n} emrin ortancasının yarısından ucuz bir emir (ör. biri çok ucuza bırakmışsa) ortalamaya katılmaz, fiyatı aşağı çekemez.</p></div>
     <div class="panel-h"><h3>Serverlar</h3><button type="button" class="btn btn-sm" data-act="xr-add">+ Server ekle</button></div>
     <div class="panel-b"><div class="xs-cards">${S.exchange.map(card).join('') || emptyBox('Borsada server yok', 'Aşağıdan server ekleyin.')}</div></div>${aSave('Ayarları kaydet')}</form>
     <details class="panel adet"><summary class="panel-h"><h3>Borsaya server ekle</h3><span class="muted" style="font-size:12px">Aç / kapat</span></summary><form data-form="xradd"><div class="panel-b stack">${srvPick('xa', null, { req: true, l2: 'Eklenecek server', blank: 'Server seçin', filter: s_ => !S.exchange.some(x => x.server === s_.id) })}<div><button class="btn btn-sm btn-primary">Borsaya ekle</button> <span class="muted" style="font-size:12px">Yeni satır kapalı eklenir; “Açık” işaretleyip kaydedin. Fiyat ilk satış emirlerinden oluşur.</span></div></div></form></details>`; }
@@ -133,13 +147,15 @@ Object.assign(ACT, {
   'xr-add': () => { xrApply(); const f = S.servers.find(s_ => !S.exchange.some(x => x.server === s_.id)); if (!f) return toast('Tüm serverlar zaten borsada.', true); S.exchange.push({ id: uid('x'), server: f.id, unit: f.sec === 'tr' ? '1 Won' : '100M', on: false, refLast: null }); save(); render(); }
 });
 { const f0 = ACT['ex-cancel']; ACT['ex-cancel'] = (d, e) => { const o = xoFind(d.id); if (o && !xoGuard(o)) return; return f0(d, e); }; }
-FORM.exrates = () => { const v = k => +String(v_(k)).replace(',', '.'); const sp = v('exm_spread'), mp = v('exm_minProfit'), n = v('exm_refN'), ms = v('exm_maxSplit');
+FORM.exrates = () => { const v = k => +String(v_(k)).replace(',', '.'); const sp = v('exm_spread'), mp = v('exm_minProfit'), n = v('exm_refN'), ms = v('exm_maxSplit'), cp = $('#exm_sellCap') ? v('exm_sellCap') : +(S.set.exSellCap != null ? S.set.exSellCap : 5);
   if (!(sp >= 0.5 && sp <= 50)) return toast('Makas %0,5 ile %50 arasında olmalı.', true);
   if (!(mp >= 0 && mp <= 30)) return toast('Asgari kâr %0 ile %30 arasında olmalı.', true);
   if (exK(mp) * (10000 + exK(sp)) >= exK(sp) * 10000) return toast(`Asgari kâr makastan küçük olmalı: makas %${xoPct(sp)} iken en fazla %${xoPct(Math.floor(sp / (1 + sp / 100) * 100) / 100)} olabilir.`, true);
+  if (!(cp >= 0 && cp <= 50)) return toast('SAT tavanı %0 ile %50 arasında olmalı.', true);
+  { const mx = exMaxCapBp(exK(sp), exK(mp)); if (exK(cp) > mx) return toast(`SAT tavanı çok yüksek: makas %${xoPct(sp)} ve asgari kâr %${xoPct(mp)} iken tavan en fazla %${xoPct(mx / 100)} olabilir (yoksa tavandan satan emirle eşleşince %${xoPct(mp)} kâr kalmaz).`, true); }
   if (!(n >= 1 && n <= 20 && n === Math.floor(n))) return toast('Referans için 1 ile 20 arasında emir sayısı girin.', true);
   if (!(ms >= 1 && ms <= 5 && ms === Math.floor(ms))) return toast('Bölme hakkı 1 ile 5 arasında olmalı.', true);
-  const dup = xrApply(); Object.assign(S.set, { exSpread: sp, exMinProfit: mp, exRefN: n, exMaxSplit: ms }); exSyncAll(); const got = exAutoMatchAll(); save();
+  const dup = xrApply(); Object.assign(S.set, { exSpread: sp, exMinProfit: mp, exRefN: n, exMaxSplit: ms, exSellCap: cp }); exSyncAll(); const got = exAutoMatchAll(); save();
   toast(dup ? 'Kaydedildi. Uyarı: ' + dup + ' borsada birden fazla satırda var.' : 'Borsa ayarları kaydedildi.' + (got ? ` Bekleyen alımlardan ${NUM(got)} adet eşleşti.` : ''), !!dup); render(); };
 /* demo açılışı: 0.9 modeline geçen veride fiyatlar kitaptan hesaplanır, bekleyen alımlar bir kez eşleştirilir (prod: sunucu yapar) */
 if (window.YP_MODE !== 'prod' && S && S.set && Array.isArray(S.exchange) && S.exchange.length && !S.set.bx09m) { S.set.bx09m = 1; exSyncAll(); exAutoMatchAll(); save(); }

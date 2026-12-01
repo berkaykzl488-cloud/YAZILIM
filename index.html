@@ -2516,6 +2516,85 @@ div.hs-ti{cursor:default}.hs-ti:hover{background:var(--surface-2)}div.hs-ti:hove
 @media (min-width:761px){.xo-cards{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.xo-parts{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.xo-kvs{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
  .xo-sum{grid-template-columns:repeat(4,minmax(0,1fr))}.xs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.xs-cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.xs-p{grid-template-columns:repeat(4,minmax(0,1fr))}.xo-flow .xo-next{max-width:360px;margin-left:auto}}
 /* ==== /borsa 0.9 ==== */
+/* ==== reklam paketleri 0.9.1 ==== (src/js/97-reklam091.js) Site Giriş Reklamı 960×930, Pop-up 650×450, Site Sol/Sağ 230×950.
+   Her alan oranını korur (aspect-ratio), küçük ekranda küçülür, asla esnemez (object-fit:cover; görsel aynı oranda yüklenir). */
+.adhero2{grid-template-columns:1fr}
+.adpk3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:4px}
+.adpk{display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r,10px);padding:16px}
+.adpk.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.adpk h3{font-size:18px;margin:0;text-transform:none}
+.adpk-l{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.adpk-l li{padding-left:16px;position:relative;overflow-wrap:anywhere}
+.adpk-l li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.adpk-st{font-size:12.5px;color:var(--ok);font-weight:600}
+.adpk-st.full{color:var(--bad)}
+.adpk-p{font-family:var(--f-mono);font-weight:700;font-size:18px;color:var(--accent);margin-top:auto}
+.adpk-p small{font-family:var(--f-body);font-size:12px;font-weight:500;color:var(--muted)}
+.adpk-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adpk-b .btn{justify-content:center;white-space:nowrap}
+.adpk-art{position:relative;height:120px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.adpk-art .pg{position:absolute;left:22%;right:22%;top:10px;bottom:0;background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--fg) 9%,transparent) 0 6px,transparent 6px 14px);border-radius:4px 4px 0 0}
+.adpk-art .ad{position:absolute;background:var(--accent);opacity:.9;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.adpk-art.giris .ad{left:50%;top:50%;height:86%;aspect-ratio:960/930;transform:translate(-50%,-50%)}
+.adpk-art.giris::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.adpk-art.giris .ad{z-index:1}
+.adpk-art.popup .ad{left:50%;top:50%;height:52%;aspect-ratio:650/450;transform:translate(-50%,-50%)}
+.adpk-art.yan .ad{top:10px;height:calc(100% - 16px);aspect-ratio:230/950}
+.adpk-art.yan .ad.l{left:calc(22% - 30px)} .adpk-art.yan .ad.r{right:calc(22% - 30px)}
+.adpk-sum{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.adoth>summary{cursor:pointer;list-style:none}
+.adoth>summary::-webkit-details-marker{display:none}
+.admchk{display:flex;flex-direction:column;gap:6px}
+.admchk .note{margin:0;font-size:12.5px}
+/* yer tutucu (önizleme): tam ölçü kutu */
+.adph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;color:#fff;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 12px,transparent 12px 24px),linear-gradient(140deg,#1d6fa5,#11141b);border:2px dashed rgba(255,255,255,.55);border-radius:inherit}
+.adph b{font-family:var(--f-mono);font-size:clamp(15px,3.2vw,30px)}
+.adph span{font-size:clamp(11px,1.6vw,15px);opacity:.9}
+/* Site Giriş Reklamı */
+body.ygr-on{overflow:hidden}
+.ygr{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:60px 12px 16px;background:rgba(8,10,14,.86);backdrop-filter:blur(3px)}
+.ygr-box{position:relative;width:min(960px,calc(100vw - 24px),calc((100dvh - 80px) * 960 / 930));aspect-ratio:960/930;border-radius:12px;overflow:hidden;color:#fff;
+  background:linear-gradient(150deg,var(--c1,#1d6fa5),var(--c2,#11141b));box-shadow:0 30px 80px rgba(0,0,0,.6)}
+@supports not (height:100dvh){.ygr-box{width:min(960px,calc(100vw - 24px),calc((100vh - 80px) * 960 / 930))}}
+.ygr-a{position:absolute;inset:0;display:block;color:inherit;text-decoration:none}
+.ygr-box .admedia,.pimg .admedia,.sa-img .admedia{position:absolute;inset:0}
+.ygr-box .admedia img,.ygr-box .admedia video,.pimg .admedia img,.pimg .admedia video,.sa-img .admedia img,.sa-img .admedia video{width:100%;height:100%;object-fit:cover;display:block}
+.ygr-fb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:8%;text-align:center}
+.ygr-fb h2{font-size:clamp(24px,5vw,52px);font-weight:800;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.ygr-fb p{margin:0;max-width:40ch;font-size:clamp(13px,1.8vw,18px)}
+.ygr-box .sponsor,.pimg .sponsor{position:absolute;z-index:3;top:10px;left:10px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:rgba(17,20,27,.72);padding:3px 8px;border-radius:6px}
+.ygr-x{position:fixed;z-index:1201;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));min-height:40px;padding:0 14px;border-radius:20px;border:0;background:#fff;color:#111;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.ygr-x:focus-visible{outline:3px solid var(--focus,#ffbf47);outline-offset:2px}
+/* Pop-up Reklam (görselli): 650 × 450 oranında */
+.pop.pimg{width:min(650px,calc(100vw - 24px),calc((100dvh - 40px) * 650 / 450));aspect-ratio:650/450;padding:0}
+.pop.pimg::before{display:none}
+.pimg-a{position:absolute;inset:0;display:block}
+/* Site Sol/Sağ: yalnız ≥ 1700 px, içerikle çakışmaz; yükseklik yetmezse oranı korunarak küçülür */
+@media (max-width:1699.98px){.sidead{display:none!important}}
+@media (min-width:1700px){
+ .sidead{display:block;position:fixed;top:var(--side-top,154px);z-index:24;--sw:min(230px,calc((100vw - 1260px) / 2 - 28px),calc((100vh - var(--side-top,154px) - 14px) * 230 / 950));width:var(--sw);left:max(8px,calc(50% - 630px - var(--sw) - 14px))}
+ .sidead.r{left:auto;right:max(8px,calc(50% - 630px - var(--sw) - 14px))}
+}
+.sidead-in{height:auto!important;aspect-ratio:230/950}
+.sidead-in.sa-img{padding:0;display:block;border:1px solid var(--line)}
+.sidead-in.sa-img::before{display:none}
+.sidead-in.sa-prev .adph{border-radius:14px}
+/* "Sitede Göster" — Site Sol/Sağ küçük önizleme (dar ekran) */
+.adprv{width:min(620px,100%)}
+.adprv-m{display:grid;grid-template-columns:1fr 4.2fr 1fr;gap:4%;align-items:start;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.adprv-m .sd{aspect-ratio:230/950;background:var(--accent);border-radius:4px;display:grid;place-items:center;color:var(--accent-ink);font:700 10px/1.2 var(--f-mono);writing-mode:vertical-rl}
+.adprv-m .pg{display:flex;flex-direction:column;gap:6px}
+.adprv-m .pg i{display:block;border-radius:4px;background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.adprv-m .hd{height:18px} .adprv-m .ct{height:48px} .adprv-m .ct.s{height:120px}
+/* Yönetim › Paketler */
+.pkadm .pkrow{display:grid;grid-template-columns:1.5fr repeat(4,minmax(0,1fr));gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.pkadm .pkrow:last-of-type{border-bottom:0}
+.pkadm .pkn{display:flex;flex-direction:column;gap:4px;min-width:0}
+@media (max-width:760px){.pkadm .pkrow{grid-template-columns:1fr 1fr}.pkadm .pkn{grid-column:1/-1}}
+.sidead-in.sa-prev>.adph{position:absolute;z-index:1}
+.sidead-in.sa-prev>.sa-x,.sidead-in.sa-prev>.sponsor{position:absolute;z-index:3}
+.sidead .adph b{font-size:15px} .sidead .adph span{font-size:12px}
 </style>
 </head><body>
 <div id="strip"></div>
@@ -2726,7 +2805,7 @@ function seed(){
 function load(){try{const s=localStorage.getItem(KEY); if(s){const o=JSON.parse(s); if(o&&o.v===3) return o;}}catch(e){} return seed();}
 function save(){ if(window.__noSave) return; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(!BKNOW&&S&&S.set&&+S.set.autoBk===-1&&typeof bkPut==='function'){ clearTimeout(BKT); BKT=setTimeout(()=>{ bkPut('Anlık').catch(()=>{}); },8000); }}
 let S;
-const ui = {tab:'ozet', atab:'panel', f:{}, ls:false, slide:0, popupDone:false, adType:'slider', tk:null, q:'', rot:0, spinning:false, preset:null};
+const ui = {tab:'ozet', atab:'panel', f:{}, ls:false, slide:0, popupDone:false, adType:'giris', tk:null, q:'', rot:0, spinning:false, preset:null};
 try{ ui.popupDone = sessionStorage.getItem(KEY+'_pop')==='1'; }catch(e){}
 
 const me = () => S.users.find(u=>u.id===S.cur) || null;
@@ -2789,11 +2868,16 @@ function refundPart(u,o,amt){ if(amt<=0) return; const p=o.paid||{nw:0,w:o.total
 const maintOn = () => !!(S.set.maint&&S.set.maint.on&&(!S.set.maint.until||S.set.maint.until>now()));
 /* ================== v8: reklam rezervasyonu, 2 adımlı doğrulama, borsa çağrı ================== */
 /* reklam görsel ölçüleri (0.9): her alan her ekranda aynı oranda gösterilir; görsel kutuya kırpılarak sığar, asla esnemez. m: telefonda nasıl görünür */
-const AD_SIZE={yan:{w:160,h:600,r:'4:15',m:'Telefonda gösterilmez (yalnız geniş ekran, 1600 px ve üstü)'},slider:{w:1200,h:400,r:'3:1',m:'Telefonda görsel üstte aynı oranda (yaklaşık 360 × 120), yazılar altında'},banner:{w:300,h:250,r:'6:5',m:'Telefonda 300 × 250 aynen, ilanların arasında kaydırmalı şerit'},altbanner:{w:300,h:600,r:'1:2',m:'Telefonda gösterilmez (yalnız bilgisayar ve tablet)'},popup:{w:600,h:600,r:'1:1',m:'Telefonda ekran genişliğine sığan kare'},premium:null,text:null};
+const AD_SIZE={giris:{w:960,h:930,r:'32:31',m:'Telefonda ekrana sığacak kadar küçülür, oranı korunur; kapat düğmesi her zaman görünür'},popup:{w:650,h:450,r:'13:9',m:'Telefonda ekran genişliğine sığacak kadar küçülür, oranı korunur'},yan:{w:230,h:950,r:'23:95',m:'Telefonda ve tablette gösterilmez (yalnız geniş ekran, 1700 px ve üstü)'},slider:{w:1200,h:400,r:'3:1',m:'Telefonda görsel üstte aynı oranda (yaklaşık 360 × 120), yazılar altında'},banner:{w:300,h:250,r:'6:5',m:'Telefonda 300 × 250 aynen, ilanların arasında kaydırmalı şerit'},altbanner:{w:300,h:600,r:'1:2',m:'Telefonda gösterilmez (yalnız bilgisayar ve tablet)'},premium:null,text:null};
+/* 0.9.1 reklam paketleri: fix = sabit süreli tek fiyatlı dönüşümlü paket (giriş / pop-up / sol-sağ). Fiyat yönetimden; 0 = belirlenmedi (satılmaz) */
+const adFix = t => !!(S.packs[t]&&S.packs[t].fix);
+const adDaysOf = (t,di) => adFix(t) ? (+S.packs[t].days||7) : [1,7,30][di??1];
+const adPriceOf = (t,di) => { const P=S.packs[t]||{}; return adFix(t) ? (+P.price||0) : (+(P.p||[])[di??1]||0); };
+const adPriceTxt = (t,di) => adPriceOf(t,di)>0 ? TL(adPriceOf(t,di)) : 'Fiyat yönetimden belirlenir';
 const adSt = a => a.status||'onayli';
 const dayStart = t => { const d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
 function adBooked(type,ds){ const de=ds+D; return S.ads.filter(a=>a.type===type&&adSt(a)!=='red'&&a.active!==false&&(a.start||0)<de&&a.until>ds).length; }
-function adRangeFree(type,start,days){ const cap=S.packs[type].cap||1; const d0=dayStart(start); for(let i=0;i<days;i++){ if(adBooked(type,d0+i*D)>=cap) return d0+i*D; } return 0; }
+function adRangeFree(type,start,days){ const cap=(S.packs[type]||{}).cap||1; const d0=dayStart(start); for(let i=0;i<days;i++){ if(adBooked(type,d0+i*D)>=cap) return d0+i*D; } return 0; }
 function adPill(a){ const st=adSt(a); if(st==='onay') return '<span class="pill p-bekliyor">Onay bekliyor</span>'; if(st==='red') return `<span class="pill p-iade">Reddedildi</span>${a.reason?`<div class="muted" style="font-size:11.5px">${esc(a.reason)}</div>`:''}`; if(a.until<=now()) return '<span class="pill p-iade">Bitti</span>'; if(!a.active) return '<span class="pill p-itiraz">Durduruldu</span>'; if((a.start||0)>now()) return `<span class="pill p-odendi">Planlandı · ${dstr(a.start)}</span>`; return '<span class="pill p-tamam">Yayında</span>'; }
 const needTfa = u => !!(S.set.tfaOn && u && u.tfa);
 const maskTel = t => { const s=String(t||'').replace(/\D/g,''); return s.length>=4?'0••• ••• '+s.slice(-4,-2)+' '+s.slice(-2):'—'; };
@@ -2905,7 +2989,7 @@ function myAdsCards(L){ if(!L.length) return emptyBox('Henüz reklamınız yok',
       ${p.k==='bitti'||p.k==='red'?`<div><a class="btn btn-sm btn-primary" href="#reklam-ver" data-act="pick-ad" data-type="${a.type}">Tekrar reklam ver</a></div>`:p.k==='yayin'&&p.warn?`<div><a class="btn btn-sm btn-primary" href="#reklam-ver" data-act="pick-ad" data-type="${a.type}">Süreyi uzat</a></div>`:''}
     </div>`}).join('')}</div>`; }
 function adList(){ const f=ui.adf||'hepsi'; const ord=a=>{const st=adSt(a); return st==='onay'?0:(a.until>now()&&a.active&&st!=='red')?((a.start||0)>now()?2:1):3;}; return S.ads.filter(a=>f==='hepsi'||a.type===f).slice().sort((a,b)=>ord(a)-ord(b)||(a.type===b.type?0:a.type<b.type?-1:1)||(b.start||0)-(a.start||0)); }
-function myAdsTable(L,staff){ return `<div class="tbl-w"><table class="tbl"><thead><tr><th>Alan</th><th>Server</th><th>Tarih</th><th>Durum</th><th class="num">Ücret</th></tr></thead><tbody>${L.map(a=>`<tr><td>${S.packs[a.type].name}</td><td>${esc((srv(a.server)||{}).name||a.title||'-')}</td><td style="white-space:nowrap">${dstr(a.start||a.until-7*D)} – ${dstr(a.until-1)}</td><td>${adPill(a)}</td><td class="num">${TL(a.price||0)}</td></tr>`).join('')}</tbody></table></div>`; }
+function myAdsTable(L,staff){ return `<div class="tbl-w"><table class="tbl"><thead><tr><th>Alan</th><th>Server</th><th>Tarih</th><th>Durum</th><th class="num">Gösterim</th><th class="num">Ücret</th></tr></thead><tbody>${L.map(a=>`<tr><td>${esc((S.packs[a.type]||{}).name||a.type)}</td><td>${esc((srv(a.server)||{}).name||a.title||'-')}</td><td style="white-space:nowrap">${dstr(a.start||a.until-7*D)} – ${dstr(a.until-1)}</td><td>${adPill(a)}</td><td class="num mono">${NUM(a.views||0)}</td><td class="num">${TL(a.price||0)}</td></tr>`).join('')}</tbody></table></div>`; }
 function mAdDetail(id){ const a=S.ads.find(x=>x.id===id); if(!a) return; const u=me(); if(!can('reklam')) return; const s=srv(a.server)||{name:a.title||'-'}; const O=a.owner?user(a.owner):null;
   const st=a.st||{}; const d0=dayStart(Math.max(a.start||a.until-7*D, now()-13*D)); const d1=Math.min(dayStart(now()),dayStart(a.until-1)); const days=[]; for(let d=d0; d<=d1; d+=D) days.push(dkey(d+3*H)); const vals=days.map(k=>st[k]||[0,0]); const mx=Math.max(1,...vals.map(v=>v[0]));
   const live=Math.max(1,Math.ceil((Math.min(now(),a.until)-(a.start||now()))/D));
@@ -3368,13 +3452,7 @@ function sItem(s,prem){
   const right = s.sec==='tr' ? `<span class="o" style="color:var(--muted)">${cnt} ilan</span>` : `<span class="o">${open?'<span style="color:var(--warn)">'+left(s.open)+'</span>':'<span style="color:var(--muted)">'+cnt+' ilan</span>'}</span>`;
   return `<a href="#server-${s.id}"${prem?premAttr(s.id):''} class="sitem ${prem?'prem':''}">${logo(s,34)}<div style="min-width:0"><div class="n">${esc(s.name)}</div><div class="m">${s.sec==='tr'?'Resmi · Won, item, karakter':esc(s.lv)+' · '+esc(s.type)}</div></div>${right}</a>`;
 }
-function renderSide(r){ let L=$('#sideL'), R=$('#sideR'); if(!L){ document.body.insertAdjacentHTML('beforeend','<aside id="sideL" class="sidead l" aria-label="Reklam"></aside><aside id="sideR" class="sidead r" aria-label="Reklam"></aside>'); L=$('#sideL'); R=$('#sideR'); }
-  if(window.YANGPAZAR_API||(r||'').startsWith('widget-')||(maintOn()&&!isPanel())||!S.packs.yan){ L.innerHTML=R.innerHTML=''; return; }
-  const P=S.packs.yan, a=liveAds('yan')[0];
-  if(!a){ const e=`<a href="#reklam-ver" class="sidead-in sa-empty" data-act="pick-ad" data-type="yan"><span class="sponsor">160 × 600</span><b>Reklam alanı</b><small>Sağ ve sol birlikte</small><span class="sa-p">Haftalık<br><b>${TL(P.p[1])}</b></span><span class="btn btn-sm btn-primary">Reklam Ver</span></a>`; L.innerHTML=e; R.innerHTML=e; return; }
-  const s=srv(a.server)||{name:a.title||'Reklam',c:['#333','#777'],id:''}; adImp(a);
-  const h=`<a href="${s.id?'#server-'+s.id:'#home'}" data-adc="${a.id}" class="sidead-in" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}<span class="sponsor">Reklam</span>${logo(s,46)}<b>${esc(a.title||s.name)}</b><p>${esc(a.text||'')}</p><span class="sa-cta">İncele →</span></a>`;
-  L.innerHTML=h; R.innerHTML=h; }
+/* renderSide (Site Sol/Sağ, dönüşümlü): 0.9.1'den beri src/js/97-reklam091.js */
 function altBannerHtml(a){const s=srv(a.server)||{name:a.title,c:['#333','#777'],id:''}; adImp(a); return `<a href="#server-${s.id}" data-adc="${a.id}" class="ban altban" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,76)}<span class="sponsor">Reklam</span>${s.type||s.lv?`<div class="altban-m">${s.type?`<span>${esc(s.type)}</span>`:''}${s.lv?`<span>${esc(s.lv)}</span>`:''}</div>`:''}<h3>${esc(a.title||s.name)}</h3><p>${esc(a.text)}</p><span class="altban-go">Server'a git →</span></a>`}
 function bannerHtml(a){const s=srv(a.server)||{name:a.title,c:['#333','#777'],id:''}; adImp(a); return `<a href="#server-${s.id}" data-adc="${a.id}" class="ban" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,54)}<span class="sponsor">Reklam</span><h3>${esc(a.title||s.name)}</h3><p>${esc(a.text)}</p></a>`}
 
@@ -3540,7 +3618,7 @@ async function hydrateMedia(){
     for(const id of ids){ try{ const m=await mediaGet(id); if(m) items.push(m);}catch(e){} }
     if(!items.length){ el.remove(); continue; }
     el.innerHTML=items.map((m,i)=>m.video?`<video src="${m.url}" muted loop playsinline autoplay ${i?'hidden':''}></video>`:`<img src="${m.url}" alt="" ${i?'hidden':''}>`).join('');
-    el.closest('.slide,.ban,.pop')?.classList.add('has-media');
+    el.closest('.slide,.ban,.pop,.sidead-in,.ygr-box')?.classList.add('has-media');
   }
 }
 setInterval(()=>{ document.querySelectorAll('.admedia[data-ok]').forEach(el=>{ const k=[...el.children]; if(k.length<2) return; const i=k.findIndex(c=>!c.hidden); k[i].hidden=true; const n=k[(i+1)%k.length]; n.hidden=false; if(n.tagName==='VIDEO'){try{n.currentTime=0;n.play()}catch(e){}} }); },5000);
@@ -3570,6 +3648,7 @@ function migrate(o){
   if(!o.set.tc) o.set.tc={req:true,url:'/kimlik/dogrula.php'};
   if(!o.set.tc23){ o.set.tc23=1; (o.users||[]).forEach(u=>{ if(!u.admin&&!u.staff&&u.id!=='u2'&&u.verified&&!u.tc) u.tc={ok:true,t:Date.now()-20*86400000,mask:'1'+String(10+(u.id.length*7)%89)+'******'+String(10+(u.id.charCodeAt(1)*3)%89),yil:1990+(u.id.length%9),by:'nvi'}; }); }
 
+  if(o.set.exSellCap==null) o.set.exSellCap=5; // 0.9.1: SAT tavanı R × 1,05
   if(!o.set.bx09){ o.set.bx09=1; Object.assign(o.set,{exSpread:10,exMinProfit:3,exRefN:5,exMaxSplit:3}); (o.exchange||[]).forEach(x=>{ if(x.refLast==null) x.refLast=x.max>0?x.max:(x.buy>0?Math.round(x.buy/1.1*100)/100:null); }); } // 0.9 borsa: kur yok, son bilinen R = eski tavan
   if(!o.paytr) o.paytr={test:true,maxInst:0,okUrl:'',failUrl:''};
   if(!o.support) o.support={mode:'auto',hours:{0:['10:00','22:00',true],1:['09:00','24:00',true],2:['09:00','24:00',true],3:['09:00','24:00',true],4:['09:00','24:00',true],5:['09:00','24:00',true],6:['10:00','24:00',true]},ai:true,aiName:'Han Asistan',wait:'2 dk',offline:'Şu an temsilcilerimiz çevrimdışı. Yapay zeka asistanımız sorularınızı yanıtlamaya devam ediyor.',canned:[['Selamlama','Merhaba, ben {temsilci}. Size nasıl yardımcı olabilirim?'],['Sipariş kontrol','Siparişinizi kontrol ediyorum, bir dakika lütfen.'],['Teslim garantisi','Satıcı süresinde teslim etmezse sipariş sayfasındaki “Anında iade al” butonuyla tutarınız hemen bakiyenize döner.'],['Çekim süresi','Para çekme talepleri mesai saatlerinde 2-6 saat içinde IBAN’ınıza gönderilir.'],['Güvenlik','Ekibimiz sizden asla şifre, SMS kodu veya kart bilgisi istemez. Böyle bir mesaj alırsanız bize bildirin.'],['Kapanış','Başka bir konuda yardımcı olabilir miyim? İyi oyunlar dileriz.']]};
@@ -3802,6 +3881,15 @@ function migrate(o){
   { const P=o.paytr||{}; o.paytr={test:P.test!==false,maxInst:+P.maxInst||0,okUrl:String(P.okUrl||''),failUrl:String(P.failUrl||'')}; }
   if(!o.set.ent33){ o.set.ent33=1; const sb=String(o.set.siteUrl||'https://www.yangpazar.com').replace(/\/+$/,''); if(!o.paytr.okUrl||/siteniz\.com/i.test(o.paytr.okUrl)) o.paytr.okUrl=sb+'/?odeme=basarili'; if(!o.paytr.failUrl||/siteniz\.com/i.test(o.paytr.failUrl)) o.paytr.failUrl=sb+'/?odeme=hata'; }
   if(!o.set.apiBase) o.set.apiBase='/api/';
+  /* 0.9.1 reklam paketleri: Site Giriş Reklamı / Pop-up Reklam / Site Sol/Sağ (sabit ölçü, 7 gün, dönüşümlü en fazla 5 reklam).
+     Demo fiyatları örnektir; Yönetim › Reklam › Paket fiyatları'ndan değiştirilir. Diğer alanlar "satışta" olarak kalır. */
+  if(o.packs&&!o.set.ad091){ o.set.ad091=1; const F=(name,desc,w,h,price)=>({name,desc,p:[0,0,0],cap:5,fix:1,days:7,price,w,h,freqH:0,on:true});
+    const N={giris:F('Site Giriş Reklamı','Siteye giren ziyaretçiye tam ekran açılış reklamı; kapat düğmesi her zaman görünür.',960,930,1500),
+      popup:F('Pop-up Reklam','Sayfanın ortasında açılan reklam penceresi; aynı ziyaretçiye sınırlı sıklıkta gösterilir.',650,450,900),
+      yan:F('Site Sol/Sağ','Geniş ekranlarda sayfanın solunda ve sağında dikey reklam; telefonda ve tablette gösterilmez.',230,950,1200)};
+    Object.entries(o.packs).forEach(([k,v])=>{ if(!N[k]) N[k]=Object.assign({on:true},v); }); o.packs=N;
+    if(!o.ads.some(a=>a.type==='yan')){ const ds=dayStart(Date.now()); o.ads.push({id:'ay1',type:'yan',server:'s1',title:'Sol/Sağ demo 1',text:'Açılışa özel başlangıç paketi.',start:ds-D,until:ds+6*D,days:7,active:true,price:1200,paid:{nw:0,w:1200},owner:'u1',media:[],status:'onayli',bookedAt:ds-2*D},
+      {id:'ay2',type:'yan',server:'s3',title:'Sol/Sağ demo 2',text:'Her akşam boss etkinliği.',start:ds-D,until:ds+6*D,days:7,active:true,price:1200,paid:{nw:0,w:1200},owner:'u4',media:[],status:'onayli',bookedAt:ds-2*D}); } }
   return o;
 }
 /* ================== v3: tohum verisi ek ================== */
@@ -4253,35 +4341,52 @@ function vNotFound(){return `<div class="wrap">${emptyBox('Sayfa bulunamadı','A
 S = migrate(load()); VIP = S.vip; setTimeout(()=>tcHashFill().catch(()=>{}),0);
 if(window.__r9Save){ delete window.__r9Save; save(); } // R9: temizlenmiş üye metinleri hemen kalıcı olsun
 /* ================== reklam ver (görsel / video) ================== */
+/* 0.9.1: sayfa üç paketle başlar (Site Giriş Reklamı / Pop-up Reklam / Site Sol/Sağ — sabit ölçü, sabit süre, yönetimin belirlediği fiyat,
+   dönüşümlü). "Sitede Göster" canlı önizleme (97-reklam091.js), "Paketi Seç" aşağıdaki satın alma formuna götürür. Eski alanlar (slider, banner …)
+   yönetim kapatmadıkça "Diğer reklam alanları" altında satılmaya devam eder. */
+function adNextFree(k){ const P=S.packs[k]||{}, days=adDaysOf(k,ui.adDur), today=dayStart(now()); for(let i=0;i<42;i++){ const ds=dayStart(today+i*D+3*H); if(!adRangeFree(k,ds,days)) return ds; } return 0; }
+function adPkCard(k,p){ const z=AD_SIZE[k]||{w:p.w,h:p.h}, cap=p.cap||1, days=adDaysOf(k), today=dayStart(now()), used=Math.min(cap,adBooked(k,today)), nx=adNextFree(k), full=nx!==today, pr=adPriceOf(k);
+  return `<article class="adpk${k===ui.adType?' on':''}" data-k="${esc(k)}" aria-label="${esc(p.name)}">
+    <div class="adpk-art ${esc(k)}" aria-hidden="true"><i class="pg"></i>${k==='yan'?'<i class="ad l"></i><i class="ad r"></i>':'<i class="ad"></i>'}</div>
+    <h3>${esc(p.name)}</h3>
+    <ul class="adpk-l">${k==='yan'?'<li><b>Sol / Sağ</b></li>':''}<li>Dönüşümlü · her yenilemede farklı reklam · en fazla ${cap} reklam</li><li>${days} gün</li><li>Genişlik ${z.w}px, Yükseklik ${z.h}px</li></ul>
+    <div class="adpk-st${full?' full':''}">${full?`<b>Dolu</b> · ${nx?'en erken '+dstr(nx):'önümüzdeki 6 hafta dolu'}`:`${cap-used}/${cap} yer boş`}</div>
+    <div class="adpk-p">${pr>0?`${TL(pr)} <small>/ ${days} gün</small>`:'<span class="muted">Fiyat yönetimden belirlenir</span>'}</div>
+    <div class="adpk-b"><button type="button" class="btn" data-act="ad-show" data-type="${esc(k)}">Sitede Göster</button><button type="button" class="btn btn-primary" data-act="ad-pick" data-type="${esc(k)}">Paketi Seç</button></div></article>`; }
 function vAds(){
-  const u=me(); const t=ui.adType; const P=S.packs[t]; const SZ=AD_SIZE[t]; const free=can('reklam');
-  const zones=['text','slider','premium','banner','altbanner','popup']; if(ui.adDur==null) ui.adDur=1;
+  const u=me(), free=can('reklam'), on=([k,p])=>p.on!==false||free;
+  const FIX=Object.entries(S.packs).filter(([k,p])=>p.fix&&on([k,p])), OTH=Object.entries(S.packs).filter(([k,p])=>!p.fix&&on([k,p]));
+  if(!S.packs[ui.adType]||!on([ui.adType,S.packs[ui.adType]])) ui.adType=(FIX[0]||OTH[0]||[Object.keys(S.packs)[0]])[0];
+  const t=ui.adType; const P=S.packs[t]||{name:'',p:[0,0,0]}; const SZ=AD_SIZE[t]; const fix=adFix(t); if(ui.adDur==null) ui.adDur=1;
+  const days=adDaysOf(t,ui.adDur), pr=adPriceOf(t,ui.adDur), noPrice=fix&&!(pr>0)&&!free;
   const mine=u?S.ads.filter(a=>a.owner===u.id).sort((a,b)=>(b.bookedAt||b.start||0)-(a.bookedAt||a.start||0)):[];
   return `<div class="wrap">
-  <div class="adhero"><div><div class="eyebrow" style="color:var(--accent-hi)">Server sahipleri için</div><h1>Server'ını binlerce oyuncuya göster</h1>
-    <p>Takvimden boş tarihi seç, görselini yükle, bakiyenden öde. Reklamın ekibimiz tarafından kontrol edilip onaylandıktan sonra seçtiğin tarihte yayına girer.</p>
-    <div class="stats"><div><b>Rezervasyonlu</b><span>Boş tarihi seç</span></div><div><b>Onaylı yayın</b><span>Red olursa iade</span></div><div><b>Görsel + video</b><span>Dönüşümlü gösterim</span></div></div></div>
-    <div class="mock" aria-label="Reklam alanlarının sayfadaki yeri">${zones.map(z=>`<div class="z-${z} ${z===t?'on':''}">${{text:'Üst şerit',slider:'Slider',premium:'Premium',banner:'Banner',altbanner:'Alt banner',popup:'Popup'}[z]}</div>`).join('')}<div class="z-yan l ${t==='yan'?'on':''}"></div><div class="z-yan r ${t==='yan'?'on':''}"></div><div class="z-list">İlanlar</div></div></div>
-  <div class="packs">${Object.entries(S.packs).map(([k,p])=>`<button class="pack ${k===t?'on':''}" data-act="pick-ad" data-type="${k}"><span class="eyebrow">Bugün ${adBooked(k,dayStart(now()))}/${p.cap||1} alan dolu</span><h3>${p.name}</h3><p>${p.desc}</p><span class="szchip">${AD_SIZE[k]?`Görsel ${AD_SIZE[k].w} × ${AD_SIZE[k].h} px`:k==='premium'?'Görsel gerekmez':'Sadece metin'}</span><span class="from">${TL(p.p[0])}<span class="muted" style="font-size:12px;font-weight:500"> / gün'den</span></span></button>`).join('')}</div>
-  <div class="panel" style="margin-top:20px"><div class="panel-h"><h3>Görsel ölçüleri</h3><span class="muted" style="font-size:12px">Yüklemeden önce görselinizi bu ölçülerde hazırlayın</span></div><div class="tbl-w"><table class="tbl adsz mcards"><thead><tr><th>Reklam alanı</th><th>Görsel ölçüsü (piksel)</th><th>Oran</th><th>Telefonda</th><th>Dosya</th></tr></thead><tbody>${Object.entries(S.packs).map(([k,p])=>{const z=AD_SIZE[k]; return `<tr class="${k===t?'mine':''}"><td><b>${p.name}</b></td><td class="mono"><b>${z?z.w+' × '+z.h:'—'}</b></td><td>${z?z.r:'—'}</td><td>${z?z.m:k==='premium'?'Listede üst sıra':'Üst şeritte kayan yazı'}</td><td>${z?'JPG, PNG, WebP veya MP4/WebM video · en fazla 15 MB':k==='premium'?'Görsel yok · server adı ve renkleri kullanılır':'Görsel yok · en fazla 110 karakter metin'}</td></tr>`}).join('')}</tbody></table></div><div class="panel-b"><span class="muted" style="font-size:12px">Görsel, alanın kutusuna oranı korunarak yerleşir; farklı oranda bir görsel esnetilmez, kenarlarından kırpılır. Yazıları ve logoyu görselin ortasına yakın koyun. Daha net görünüm için iki katı ölçü de yükleyebilirsiniz (ör. ${SZ?SZ.w*2+' × '+SZ.h*2:'2400 × 800'}).</span></div></div>
-  <div class="panel"><div class="panel-h"><h2>${P.name} rezervasyonu</h2><span class="muted" style="font-size:12px">Aynı anda en fazla ${P.cap||1} reklam</span></div>
+  <div class="adhero adhero2"><div><div class="eyebrow" style="color:var(--accent-hi)">Server sahipleri için</div><h1>Server'ını binlerce oyuncuya göster</h1>
+    <p>Paketini seç, boş tarihi belirle, görselini yükle, bakiyenden öde. Reklamın ekibimiz onayladıktan sonra seçtiğin tarihte yayına girer. Paketler dönüşümlü: sayfa her yenilendiğinde sıradaki reklam gösterilir.</p></div></div>
+  ${FIX.length?`<section class="adpk3" aria-label="Reklam paketleri">${FIX.map(([k,p])=>adPkCard(k,p)).join('')}</section>`:''}
+  ${OTH.length?`<details class="panel adoth"${!fix?' open':''}><summary class="panel-h"><h3>Diğer reklam alanları</h3><span class="muted" style="font-size:12px">Slider, banner, premium liste, metin şeridi</span></summary><div class="panel-b">
+    <div class="packs">${OTH.map(([k,p])=>`<button class="pack ${k===t?'on':''}" data-act="ad-pick" data-type="${k}"><span class="eyebrow">Bugün ${adBooked(k,dayStart(now()))}/${p.cap||1} alan dolu</span><h3>${esc(p.name)}</h3><p>${esc(p.desc||'')}</p><span class="szchip">${AD_SIZE[k]?`Görsel ${AD_SIZE[k].w} × ${AD_SIZE[k].h} px`:k==='premium'?'Görsel gerekmez':'Sadece metin'}</span><span class="from">${TL((p.p||[])[0]||0)}<span class="muted" style="font-size:12px;font-weight:500"> / gün'den</span></span></button>`).join('')}</div></div></details>`:''}
+  <div class="panel" style="margin-top:20px"><div class="panel-h"><h3>Görsel ölçüleri</h3><span class="muted" style="font-size:12px">Yüklemeden önce görselinizi bu ölçülerde hazırlayın</span></div><div class="tbl-w"><table class="tbl adsz mcards"><thead><tr><th>Reklam alanı</th><th>Görsel ölçüsü (piksel)</th><th>Oran</th><th>Telefonda</th><th>Dosya</th></tr></thead><tbody>${[...FIX,...OTH].map(([k,p])=>{const z=AD_SIZE[k]; return `<tr class="${k===t?'mine':''}"><td><b>${esc(p.name)}</b></td><td class="mono"><b>${z?z.w+' × '+z.h:'—'}</b></td><td>${z?z.r:'—'}</td><td>${z?z.m:k==='premium'?'Listede üst sıra':'Üst şeritte kayan yazı'}</td><td>${z?'JPG, PNG, WebP veya MP4/WebM video · en fazla 15 MB':k==='premium'?'Görsel yok · server adı ve renkleri kullanılır':'Görsel yok · en fazla 110 karakter metin'}</td></tr>`}).join('')}</tbody></table></div><div class="panel-b"><span class="muted" style="font-size:12px">Görsel, alanın kutusuna oranı korunarak yerleşir; farklı oranda bir görsel esnetilmez, kenarlarından kırpılır. Yazıları ve logoyu görselin ortasına yakın koyun. Daha net görünüm için iki katı ölçü de yükleyebilirsiniz (ör. ${SZ?SZ.w*2+' × '+SZ.h*2:'2400 × 800'}).</span></div></div>
+  <div class="panel" id="adForm"><div class="panel-h"><h2>${esc(P.name)} ${fix?'· paketi satın al':'rezervasyonu'}</h2><span class="muted" style="font-size:12px">${fix?`Dönüşümlü · en fazla ${P.cap||1} reklam`:`Aynı anda en fazla ${P.cap||1} reklam`}</span></div>
     <form class="panel-b stack" data-form="buyad">
-      <div class="fld"><span class="lbl">1 · Süre</span><div class="dur">${[1,7,30].map((d,i)=>`<label for="dur${i}"><input type="radio" name="dur" id="dur${i}" value="${i}" ${i===ui.adDur?'checked':''} data-change="addur">${d} gün<b>${TL(P.p[i])}</b></label>`).join('')}</div></div>
+      ${fix?`<div class="fld"><span class="lbl">1 · Paket</span><div class="adpk-sum"><b>${days} gün</b><span>${pr>0?`<b class="mono">${TL(pr)}</b>`:'<b>Fiyat yönetimden belirlenir</b>'}</span><span>${SZ?`${SZ.w} × ${SZ.h} px`:''}</span><span>Dönüşümlü · her yenilemede farklı reklam</span></div></div>`
+        :`<div class="fld"><span class="lbl">1 · Süre</span><div class="dur">${[1,7,30].map((d,i)=>`<label for="dur${i}"><input type="radio" name="dur" id="dur${i}" value="${i}" ${i===ui.adDur?'checked':''} data-change="addur">${d} gün<b>${TL((P.p||[])[i]||0)}</b></label>`).join('')}</div></div>`}
       <div class="fld"><span class="lbl">2 · Başlangıç tarihi</span><div id="adCal">${adCalHtml()}</div></div>
       <div class="fld"><label for="ad_server">3 · Server</label><select class="inp" id="ad_server" data-change="adsrv">${S.servers.filter(s=>s.sec==='pvp').map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}<option value="_new">+ Listede yok, yeni server ekle</option></select></div>
       <div class="stack" id="newSrv" hidden><div class="row3"><div class="fld"><label for="ns_name">Server adı</label><input class="inp" id="ns_name" placeholder="Örn: Göktürk2"></div><div class="fld"><label for="ns_lv">Level aralığı</label><input class="inp" id="ns_lv" placeholder="1-120"></div><div class="fld"><label for="ns_type">Tür</label><select class="inp" id="ns_type">${['Emek','Orta Emek','Farm','Hard','Oldschool','PVM','Full PVP'].map(x=>`<option>${x}</option>`).join('')}</select></div></div>
         <div class="row3"><div class="fld"><label for="ns_url">Web sitesi</label><input class="inp" id="ns_url" placeholder="https://"></div><div class="fld"><label for="ns_c1">Renk 1</label><input class="inp" id="ns_c1" type="color" value="#1d6fa5" style="height:40px;padding:3px"></div><div class="fld"><label for="ns_c2">Renk 2</label><input class="inp" id="ns_c2" type="color" value="#e0a020" style="height:40px;padding:3px"></div></div>
         <div class="fld"><label for="ns_open">Açılış tarihi</label><input class="inp" id="ns_open" type="datetime-local"></div></div>
-      ${t==='premium'?'':`${t==='text'?'':`<div class="fld"><label for="ad_title">Başlık</label><input class="inp" id="ad_title" maxlength="60" placeholder="Örn: Büyük açılış bu cuma!"></div>`}
-      <div class="fld"><label for="ad_text">${t==='text'?'Şeritte görünecek metin':'Reklam metni'}</label><input class="inp" id="ad_text" maxlength="110" required placeholder="1-120 Orta Emek · Açılışa özel başlangıç paketi"></div>`}
-      ${SZ?`<div class="fld"><label for="ad_media">4 · Görseller ve videolar</label><div class="note note-info"><b>Gerekli ölçü: ${SZ.w} × ${SZ.h} piksel (${SZ.r} oran)</b> · ${SZ.m} · JPG, PNG, WebP ya da MP4/WebM video, dosya başına en fazla 15 MB. Birden fazla dosya seçerseniz 5 saniyede bir dönüşümlü gösterilir.</div><input class="inp" id="ad_media" type="file" accept="image/*,video/mp4,video/webm" multiple data-change="admediaprev"><div id="adMediaPrev" class="adprevs"></div></div>`:''}
-      <div class="note note-warn">Ödeme bakiyenizden alınır ve reklamınız <b>yönetici onayına</b> düşer. Onaylanınca seçtiğiniz tarihte yayına girer; onaylanmazsa ücret bakiyenize iade edilir.</div>
-      <div class="hstack"><button class="btn btn-primary" style="padding:12px 22px">${!u?'Giriş yap ve rezervasyon yap':free?'Yönetici olarak ekle (ücretsiz, onaylı)':'Bakiyeden öde ve onaya gönder'}</button><span id="adSum" class="muted" style="font-size:12.5px">${adSumTxt()}</span></div>
+      ${t==='premium'?'':`${t==='text'?'':`<div class="fld"><label for="ad_title">Başlık${fix?' (isteğe bağlı)':''}</label><input class="inp" id="ad_title" maxlength="60" placeholder="Örn: Büyük açılış bu cuma!"></div>`}
+      <div class="fld"><label for="ad_text">${t==='text'?'Şeritte görünecek metin':fix?'Reklam metni (isteğe bağlı)':'Reklam metni'}</label><input class="inp" id="ad_text" maxlength="110"${fix?'':' required'} placeholder="1-120 Orta Emek · Açılışa özel başlangıç paketi"></div>`}
+      ${fix?`<div class="fld"><label for="ad_link">Bağlantı (isteğe bağlı)</label><input class="inp" id="ad_link" type="url" inputmode="url" maxlength="255" placeholder="https://serveriniz.com"><span class="muted" style="font-size:12px">Reklama tıklayan ziyaretçi bu adrese gider. Boş bırakırsanız sitemizdeki server sayfanız açılır.</span></div>`:''}
+      ${SZ?`<div class="fld"><label for="ad_media">4 · Görsel${fix?'':'ler ve videolar'}</label><div class="note note-info"><b>Gerekli ölçü: ${SZ.w} × ${SZ.h} piksel (${SZ.r} oran)</b> · ${SZ.m} · JPG, PNG, WebP ya da MP4/WebM video, dosya başına en fazla 15 MB.${fix?' Aynı oranda büyük görsel de olur (ör. '+SZ.w*2+' × '+SZ.h*2+').':' Birden fazla dosya seçerseniz 5 saniyede bir dönüşümlü gösterilir.'}</div><input class="inp" id="ad_media" type="file" accept="image/*,video/mp4,video/webm" multiple${fix&&!free?' required':''} data-change="admediaprev"><div id="adMediaChk" class="admchk" aria-live="polite"></div><div id="adMediaPrev" class="adprevs"></div></div>`:''}
+      ${noPrice?'<div class="note note-bad"><b>Bu paketin fiyatı henüz belirlenmedi.</b> Yönetim fiyatı girince satın alabilirsiniz.</div>':'<div class="note note-warn">Ödeme bakiyenizden alınır ve reklamınız <b>yönetici onayına</b> düşer. Onaylanınca seçtiğiniz tarihte yayına girer; onaylanmazsa ücret bakiyenize iade edilir.</div>'}
+      <div class="hstack"><button class="btn btn-primary" style="padding:12px 22px"${noPrice?' disabled':''}>${!u?'Giriş yap ve rezervasyon yap':free?'Yönetici olarak ekle (ücretsiz, onaylı)':noPrice?'Fiyat henüz belirlenmedi':'Bakiyeden öde ve onaya gönder'}</button>${fix?`<button type="button" class="btn" data-act="ad-show" data-type="${esc(t)}">Sitede Göster</button>`:''}<span id="adSum" class="muted" style="font-size:12.5px">${adSumTxt()}</span></div>
     </form></div>
-  ${mine.length?`<div class="panel"><div class="panel-h"><h3>Rezervasyonlarım</h3><span class="muted" style="font-size:12px">Başvurularınız ve yayın tarihleri</span></div>${myAdsTable(mine)}</div>`:''}</div>`;
+  ${mine.length?`<div class="panel"><div class="panel-h"><h3>Rezervasyonlarım</h3><span class="muted" style="font-size:12px">Başvurularınız, yayın tarihleri ve gösterim sayıları</span></div>${myAdsTable(mine)}</div>`:''}</div>`;
 }
-function adSumTxt(){ const u=me(); const P=S.packs[ui.adType]; const di=ui.adDur??1; return `${ui.adStart?'<b>'+dstr(ui.adStart)+'</b> başlangıç · ':'Tarih seçilmedi · '}${[1,7,30][di]} gün · ${can('reklam')?'ücretsiz (yönetici)':TL(P.p[di])}${u?' · Bakiyeniz '+TL(avail(u)):''}`; }
-function adCalHtml(){ const t=ui.adType, cap=S.packs[t].cap||1, days=[1,7,30][ui.adDur??1]; const today=dayStart(now()); const sel=ui.adStart&&ui.adStart>=today?ui.adStart:null;
+function adSumTxt(){ const u=me(); const t=ui.adType; const di=ui.adDur??1; return `${ui.adStart?'<b>'+dstr(ui.adStart)+'</b> başlangıç · ':'Tarih seçilmedi · '}${adDaysOf(t,di)} gün · ${can('reklam')?'ücretsiz (yönetici)':adPriceTxt(t,di)}${u?' · Bakiyeniz '+TL(avail(u)):''}`; }
+function adCalHtml(){ const t=ui.adType, cap=(S.packs[t]||{}).cap||1, days=adDaysOf(t,ui.adDur??1); const today=dayStart(now()); const sel=ui.adStart&&ui.adStart>=today?ui.adStart:null;
   const cells=[]; const pad=(new Date(today).getDay()+6)%7; for(let i=0;i<pad;i++) cells.push('<span class="cal-e"></span>');
   for(let i=0;i<42;i++){ const ds=dayStart(today+i*D+3*H); const n=adBooked(t,ds); const full=n>=cap; const inSel=sel&&ds>=sel&&ds<sel+days*D; const dd=new Date(ds);
     cells.push(`<button type="button" class="cal-d ${full?'full':n?'part':'free'} ${inSel?'sel':''}" data-act="ad-day" data-k="${ds}" ${full?'disabled':''} aria-label="${dstr(ds)}: ${full?'dolu':(cap-n)+' boş yer'}">${dd.getDate()===1||i===0?`<em>${dd.toLocaleDateString('tr-TR',{month:'short'})}</em>`:''}<b>${dd.getDate()}</b><small>${full?'Dolu':(cap-n)+'/'+cap+' boş'}</small></button>`); }
@@ -4690,9 +4795,10 @@ function hsShell(h) { const u = me(); if (!u || !/class="acc"/.test(h)) return h
 { const v0 = vAccount; vAccount = function () { return hsShell(v0.apply(this, arguments)); }; }
 /* ================== yang borsası (0.9 modeli — docs/BORSA-MODEL-0.9.md) ==================
    Kur elle girilmez. R = en ucuz N açık satış emrinin birim fiyat ortalaması; AL = R × (1 + makas) (alıcı öder, sipariş anında sabit);
-   SAT tavanı = R. Eşleşme otomatik: kalanın tamamını karşılayan en ucuz tek emir; yoksa en fazla "bölme hakkı" kadar emirle tamamlayan
+   SAT tavanı = R × (1 + tavan payı, varsayılan %5) — fiyat yukarı da gidebilsin. R'de aşırı ucuz emir (en ucuz N'in ortancasının yarısından ucuz)
+   sayılmaz; o emir satışta kalır, ilk o eşleşir. Eşleşme otomatik: kalanın tamamını karşılayan en ucuz tek emir; yoksa en fazla "bölme hakkı" kadar emirle tamamlayan
    en ucuz birleşim; o da yoksa en ucuz emirlerden doldurulur, kalan bekler. Asgari kârı sağlamayan emirle eşleşilmez.
-   exRefK / exAlK / exOkK / exPlanK: kuruş üzerinde saf işlevler (sunucudaki YP\Exchange\Engine ile birebir; tests/http/p4-parity.php).
+   exRefK / exAlK / exCapK / exMaxCapBp / exOkK / exPlanK: kuruş üzerinde saf işlevler (sunucudaki YP\Exchange\Engine ile birebir; tests/http/p4-parity.php).
    exSyncAll / exAutoMatch / exDeliverPart / exFailPart / exCancelRest: demo durumunda (tarayıcı) aynı kurallar; prod sunucudan alır. */
 const EXS={bekliyor:'Eşleşme bekleniyor',islemde:'Teslim ediliyor',bilgi:'Bilgi istendi',kismen:'Kısmen teslim edildi',tamam:'Tamamlandı',iptal:'İptal edildi'};
 const EXP={bekliyor:'p-bekliyor',islemde:'p-odendi',bilgi:'p-itiraz',kismen:'p-teslim',tamam:'p-tamam',iptal:'p-iade'};
@@ -4708,7 +4814,11 @@ const exOpenSt = st => ['bekliyor','islemde','bilgi','kismen'].includes(st);
 const exGroup = st => st==='tamam'?'tamam':st==='iptal'?'iptal':st==='kismen'?'kismen':'bekliyor';
 /* ---------- saf işlevler (kuruş) ---------- */
 const exK = v => Math.round((+v||0)*100);
-function exRefK(prices,n){ const L=prices.slice(0,Math.max(1,n|0)); if(!L.length) return null; const s=L.reduce((a,b)=>a+b,0), c=L.length; return Math.floor((2*s+c)/(2*c)); }
+function exRefK(prices,n){ let L=prices.slice(0,Math.max(1,n|0)).map(v=>v|0); if(!L.length) return null; if(L.length>=3){ const med=L[(L.length-1)>>1]; L=L.filter(p=>2*p>=med); }
+  const s=L.reduce((a,b)=>a+b,0), c=L.length; return Math.floor((2*s+c)/(2*c)); }
+function exCapK(r,cp){ return r==null?null:Math.floor(r*(10000+Math.max(0,cp))/10000); }
+/** izin verilen en yüksek SAT tavanı payı (baz puan): (1 + tavan) < (1 + makas)(1 − asgari kâr) */
+function exMaxCapBp(sp,mp){ const x=(10000+sp)*(10000-mp); return Math.ceil(x/10000)-10000-1; }
 function exAlK(r,sp){ return r==null?null:Math.floor((2*r*(10000+Math.max(0,sp))+10000)/20000); }
 function exOkK(b,s,mp){ return b>0&&(b-s)*10000>=Math.max(0,mp)*b; }
 function exMaxSellK(b,mp){ return Math.floor(b*(10000-Math.max(0,mp))/10000); }
@@ -4727,10 +4837,10 @@ function exPlanK(E,need,partsLeft){ need=need|0; if(need<=0||!E.length) return [
   if(best!==null) return fill(best)[1];
   return fill([...Array(K).keys()])[1]; }
 /* ---------- ayarlar ve fiyatlar ---------- */
-const exModel = () => ({ sp:exK(S.set.exSpread!=null?S.set.exSpread:10), mp:exK(S.set.exMinProfit!=null?S.set.exMinProfit:3), n:Math.max(1,+S.set.exRefN||5), ms:Math.max(1,+S.set.exMaxSplit||3) });
+const exModel = () => ({ sp:exK(S.set.exSpread!=null?S.set.exSpread:10), mp:exK(S.set.exMinProfit!=null?S.set.exMinProfit:3), n:Math.max(1,+S.set.exRefN||5), ms:Math.max(1,+S.set.exMaxSplit||3), cp:exK(S.set.exSellCap!=null?S.set.exSellCap:5) });
 /** demo: pazarın R / AL / tavan değerleri kitaptan (kitap boşsa son bilinen R: x.refLast) */
 function exPriceOf(x){ const c=exModel(), B=exBook(x); let r=exRefK(B.map(o=>exK(o.price)),c.n), live=r!=null; if(!live&&x.refLast>0) r=exK(x.refLast);
-  return {ref:r==null?null:r/100, al:r==null?null:exAlK(r,c.sp)/100, cap:r==null?null:r/100, live, n:B.length}; }
+  return {ref:r==null?null:r/100, al:r==null?null:exAlK(r,c.sp)/100, cap:r==null?null:exCapK(r,c.cp)/100, live, n:B.length}; }
 /** demo: tüm pazarlarda buy (AL) / max (SAT tavanı) / ref alanlarını kitaba göre günceller. Prod (97p4) sunucu değerlerini kullanır. */
 function exSyncAll(){ (S.exchange||[]).forEach(x=>{ const p=exPriceOf(x); if(p.live) x.refLast=p.ref; x.ref=p.ref; x.buy=p.al; x.max=p.cap; x.live=p.live; x.n=p.n; }); }
 /** sipariş için uygun emirler (kâr şartı, kendi emri hariç) kuruşla */
@@ -4830,7 +4940,7 @@ const exSet = dir => dir==='al' ? S.exFieldsBuy : S.exFields;
 (function(){ try{ const q=new URLSearchParams(location.search).get('odeme'); if(q) setTimeout(()=>toast(q==='basarili'?'Ödemeniz alındı, bakiyeniz yüklendi.':'Ödeme tamamlanamadı. Kartınızdan çekim yapıldıysa canlı destekle görüşün.',q!=='basarili'),600); }catch(e){} })();
 /* ================== Yang Borsası: kart ızgarası, AL / SAT pencereleri, bekleyen işlem kartları (demo ve prod ortak) ==================
    0.9: fiyat satış emirlerinden otomatik (50-exchange.js). Her kartta iki satır, sağda yazılı düğme: "AL" (siteden satın al, R × makas
-   fiyatından; "Satışta N") ve "SAT" (siteye sat, en fazla R; "Sıra başı"). Fiyat oluşmadıysa AL kapalı ("Fiyat oluşmadı"), SAT serbest.
+   fiyatından; "Satışta N") ve "SAT" (siteye sat, en fazla R × (1 + tavan payı); "Sıra başı"). Fiyat oluşmadıysa AL kapalı ("Fiyat oluşmadı"), SAT serbest.
    AL penceresi tek adım (hemen eşleşecek adet bilgisiyle), SAT penceresi iki adım; SAT'ta "Kuyruk sistemi" açılır listesinde diğer
    satıcıların fiyatları (sıra, fiyat, adet — kimlik yok) ve yeni emrin gireceği sıra. Bekleyen alım kartında sade durum:
    "Eşleşti — teslim ediliyor" / "Kısmen eşleşti — kalan X bekliyor" / "Tamamlandı" + eşleşmeyen kalan için "Kalanı iptal et".
@@ -4856,11 +4966,11 @@ const BXD = {
     const got = exAutoMatch(x, o);
     if (!got) notify(u.id, `Borsa siparişiniz #${o.id} alındı. Şu an uygun satış emri yok; gelince otomatik eşleşir. Beklemek istemezseniz dilediğiniz an iptal edip paranızı geri alabilirsiniz.`, '#hesabim', 'borsa', { no: o.id, durum: 'Eşleşme bekliyor' });
     save(); return { msg: got >= q ? `#${o.id} eşleşti, teslim ediliyor.` : got ? `#${o.id}: ${NUM(got)} adet eşleşti, kalan ${NUM(q - got)} adet bekliyor.` : `#${o.id} alındı; uygun satış emri gelince otomatik eşleşecek.` }; },
-  /** SAT: satış emri (en fazla R). Başarıda {msg}; hata: {msg, fields?} fırlatır. */
+  /** SAT: satış emri (en fazla SAT tavanı). Başarıda {msg}; hata: {msg, fields?} fırlatır. */
   async sat(f, x, q) { const u = me(); if (exClosed('sat')) throw { msg: 'Satış emri verme şu an kapalı. ' + (S.set.exOffMsg || '') };
     exSyncAll(); const p = r2(+String(v_('ex_price')).replace(',', '.')), cap = exCeil(x);
     if (!(p > 0)) throw { msg: 'Geçerli bir fiyat girin.', fields: { ex_price: 1 } };
-    if (cap && p > cap) throw { msg: `Bu server için en fazla ${TL(cap)} girebilirsiniz (en ucuz satış emirlerinin ortalaması).`, fields: { ex_price: 1 } };
+    if (cap && p > cap) throw { msg: `Bu server için en fazla ${TL(cap)} girebilirsiniz (${exCapWhy(x)}).`, fields: { ex_price: 1 } };
     const fl = {}; S.exFields.forEach(z => { fl[z.id] = v_('exf_' + z.id); });
     const of = { id: 'E' + (++S.ofSeq), u: u.id, ex: x.id, qty: q, left: q, price: p, t: now(), status: 'aktif', f: fl }; S.exOffers.unshift(of);
     const rank = exBook(x).findIndex(z => z.id === of.id) + 1;
@@ -4868,6 +4978,8 @@ const BXD = {
     exAutoMatch(x); const got = q - of.left;
     save(); return { msg: `Emriniz yayında, fiyat sıralamasında ${rank}. sıradasınız.${got ? ` ${NUM(got)} adet hemen bir alımla eşleşti.` : ''}` }; }
 };
+/** tavanın açıklaması: "referans fiyat ₺R'nin %5 üstü" */
+const exCapWhy = x => { const cp = +(S.set.exSellCap != null ? S.set.exSellCap : 5); return x && x.ref > 0 ? (cp > 0 ? `referans fiyat ${TL(x.ref)}'nin %${String(cp).replace('.', ',')} üstü` : `referans fiyat ${TL(x.ref)}`) : 'en ucuz satış emirlerine göre'; };
 const bxNet = x => Math.max(0, +BXD.net(x) || 0);
 const bxTop = x => exBook(x)[0] || null;
 const bxSrv = x => srv(x.server) || { name: '?', c: ['#3a4252', '#59627a'], sec: 'tr' };
@@ -4979,7 +5091,7 @@ function bxSatSheet(x) { exSyncAll(); const s = bxSrv(x), unit = x.unit || 'adet
       <div class="bx-sh-h">${logo(s, 36)}<div>${cap ? `En fazla <b class="mono bx-sh-p">${TL(cap)}</b> <span class="muted">/ ${esc(unit)}</span>` : `<b>Fiyatı sen belirle</b> <span class="muted">/ ${esc(unit)}</span>`}<div class="bx-s">${top ? 'Sıra başı <b class="mono">' + TL(top.price) + '</b>' : 'Henüz emir yok'}</div></div></div>
       ${exClosed('sat') ? `<div class="note note-bad"><b>Siteye satış emri verme şu an kapalı.</b> ${esc(S.set.exOffMsg || '')}</div>` : ''}
       ${bxQtyRow(unit, false).replace('__X__', esc(x.id)).replace('__D__', 'sat').replace('Kaç adet?', 'Kaç adet satıyorsun?')}
-      <div class="fld"><label for="ex_price">Birim fiyatın (TL)</label><input class="inp mono" id="ex_price" type="number" inputmode="decimal" min="0.01"${cap ? ` max="${esc(cap)}"` : ''} step="0.01" value="${p0}" required data-change="ex-calc" data-x="${esc(x.id)}" data-dir="sat"><span class="muted" style="font-size:12px">${cap ? `En fazla ${TL(cap)} (en ucuz satış emirlerinin ortalaması). ` : 'Bu serverda henüz fiyat yok; ilk emirler fiyatı belirler. '}Satılınca birim başına bu tutar bakiyene geçer.</span></div>
+      <div class="fld"><label for="ex_price">Birim fiyatın (TL)</label><input class="inp mono" id="ex_price" type="number" inputmode="decimal" min="0.01"${cap ? ` max="${esc(cap)}"` : ''} step="0.01" value="${p0}" required data-change="ex-calc" data-x="${esc(x.id)}" data-dir="sat"><span class="muted" style="font-size:12px">${cap ? `<b>En fazla ${TL(cap)} girebilirsiniz</b> (${exCapWhy(x)}). ` : 'Bu serverda henüz fiyat yok; ilk emirler fiyatı belirler. '}Satılınca birim başına bu tutar bakiyene geçer.</span></div>
       <div class="expos" id="ex_pos">${qu.rank ? `Bu fiyatla ${qu.rank}. sıradasın.` : ''}</div>
       <details class="exq bx-qd" id="bx_qd"><summary>Kuyruk sistemi · diğer satıcıların fiyatları (${qu.n})</summary><p class="muted">Alımlar en düşük fiyattan başlayarak otomatik eşleşir. Aşağıda satıştaki emirlerin fiyatları ve senin gireceğin yer var (satıcı adları gizli).</p><div id="bx_qwrap">${qu.html}</div></details></section>
     <section data-step="2" class="stack" hidden>
@@ -5368,7 +5480,7 @@ function vAdmin(P){
     actions=`<button type="button" class="btn btn-primary" data-act="egp-find">Belgeyi aç</button>`;
     B.talepler=admWdTalepler(P_); } // 0.9: liste → İncele → adım adım (96-arayuz09.js)
   if(t==='reklam'){ const AL=adList().filter(a=>!q||[(srv(a.server)||{}).name,a.title,a.text,a.owner?(user(a.owner)||{}).name:''].some(v=>String(v||'').toLocaleLowerCase('tr-TR').includes(q)));
-    B.fiyatlar=`<div class="panel"><div class="panel-h"><h3>Paket fiyatları</h3><span class="muted" style="font-size:12px">1 gün / 7 gün / 30 gün</span></div><form class="panel-b stack" data-form="packs">${Object.entries(S.packs).map(([k,p])=>`<div class="row3" style="grid-template-columns:1.4fr repeat(4,1fr);align-items:end"><span><b>${p.name}</b><small class="muted adsz-n">${AD_SIZE[k]?'Görsel '+AD_SIZE[k].w+' × '+AD_SIZE[k].h+' px ('+AD_SIZE[k].r+')':k==='premium'?'Görsel yok':'Yalnız metin'}</small></span><div class="fld"><label for="pk_${k}_cap">Aynı anda en fazla</label><input class="inp" type="number" id="pk_${k}_cap" value="${p.cap||1}" min="1"></div>${p.p.map((v,i)=>`<div class="fld"><label for="pk_${k}_${i}">${[1,7,30][i]} gün</label><input class="inp" type="number" id="pk_${k}_${i}" value="${v}" min="0"></div>`).join('')}</div>`).join('')}<div class="panel-f"><button class="btn btn-primary btn-sm">Fiyatları kaydet</button></div></form></div><div class="panel panel-b note-row"><span class="muted">Popup reklam ayarları (açık/kapalı, gecikme): <a href="#yonetim/ayar/genel">Site ayarları › Genel</a></span></div>`;
+    B.fiyatlar=packsAdminHtml();
     actions=`<button class="btn" data-act="preview-pop">Popup'ı önizle</button><a class="btn btn-primary" href="#reklam-ver">+ Reklam ekle</a>`;
     B.tum=`<div class="panel">${aFilter({q:ui.aq,ph:'Server, başlık veya yayınlayan'})}<div class="afbar"><div class="afchips">${[['hepsi','Tümü',S.ads.length],...Object.entries(S.packs).map(([k,p])=>[k,p.name.replace(/ \(.*\)| \d+×\d+| Reklamı/g,''),S.ads.filter(a=>a.type===k).length])].map(([k,v,n])=>`<button type="button" class="afchip ${(ui.adf||'hepsi')===k?'on':''}" data-act="adf" data-t="${k}">${v} <b>${n}</b></button>`).join('')}</div><div class="afbar-r"><span class="muted" style="font-size:12.5px">${AL.length} reklam</span></div></div>${AL.length?'':emptyBox('Bu türde reklam yok','')}<div class="tbl-w" ${AL.length?'':'hidden'}><table class="tbl adtbl mcards"><thead><tr><th>Reklam</th><th>Yayınlayan</th><th>Yayın</th><th class="num" style="white-space:normal">Gösterim / tıklama</th><th></th></tr></thead><tbody>${AL.map(a=>`<tr><td><b>${S.packs[a.type].name}</b> · ${esc((srv(a.server)||{}).name||'-')}<div class="muted" style="font-size:12px">${esc(a.text||a.title||'')}</div>${['slider','banner','altbanner','popup'].includes(a.type)?`<div class="admed"><span class="muted">${(a.media||[]).length} medya</span><label class="lnk" for="am_${a.id}">Ekle</label><input type="file" id="am_${a.id}" accept="image/*,video/mp4,video/webm" multiple hidden data-change="admediaadd" data-id="${a.id}">${(a.media||[]).length?`<button class="lnk" data-act="ad-media-clear" data-id="${a.id}">Temizle</button>`:''}</div>`:''}</td><td>${a.owner?uCellS(user(a.owner))+`<div class="muted mono" style="font-size:11px">${esc(user(a.owner).tel||'')}</div>`:'<span class="muted">Site / yönetici</span>'}</td><td>${adPill(a)}<div class="muted" style="font-size:11.5px;margin-top:3px">${dstr(a.start||a.until-7*D)} – ${dstr(a.until-1)} · ${a.until>now()?left(a.until)+' kaldı':'bitti'}</div><div class="mono" style="font-size:12px">${TL(a.price||0)}</div></td><td class="num">${NUM(a.views||0)} / ${NUM(a.clicks||0)}<div class="muted" style="font-size:11px">${adCtr(a)}</div></td><td><div class="adact"><button class="btn btn-sm" data-act="ad-detail" data-id="${a.id}">Detay</button><button class="btn btn-sm" data-act="ad-toggle" data-id="${a.id}">${a.active?'Durdur':'Başlat'}</button><button class="btn btn-sm" data-act="ad-ext" data-id="${a.id}">+7 gün</button><button class="btn btn-sm btn-bad" data-act="ad-del" data-id="${a.id}">Sil</button></div></td></tr>`).join('')}</tbody></table></div></div>`;
     B.onay=adPending(); B.gorseller=slidesAdmin(); }
@@ -5891,7 +6003,7 @@ function botReply(x){
   if(/yükle|bakiye|kart|papara|havale|eft|ödeme/.test(s)) return pick([`Üstteki bakiye kutusuna dokunun. Kart, Havale/EFT, mobil ödeme ve cüzdan seçenekleri ayrı sekmelerde. PayTR Havale/EFT 7/24 kendiliğinden eşleşir.`,`Bakiye yüklemenin en hızlı yolu kart veya PayTR Havale/EFT. Manuel havalede açıklamaya kullanıcı adınızı yazmayı unutmayın.`,`Bakiye Yükle penceresinde yöntemi seçip tutarı girmeniz yeterli. Kupon kodunuz varsa aynı ekranda bonus kazanırsınız.`]);
   if(/çekilemez|çekemiyorum|kart bakiye/.test(s)) return 'Kart, mobil ödeme ve cüzdanla yüklenen bakiye ile hediye ve bonuslar sadece alışverişte kullanılır, çekilemez. Satış gelirleriniz ve Havale/EFT ile yüklediğiniz tutar çekilebilir.';
   if(/çek|iban/.test(s)) return pick([`Para çekme talepleri mesai saatlerinde 2-6 saat içinde IBAN’ınıza gönderilir. En az ${TL(S.set.minWithdraw)} çekebilirsiniz.`,`Hesabım › Para çek bölümünden talep oluşturun. IBAN sizin adınıza kayıtlı olmalı; ortalama 2-6 saatte hesabınızda olur.`]);
-  if(/reklam|popup|banner/.test(s)) return pick([`Reklam paketlerimiz: slider (haftalık ${TL(S.packs.slider.p[1])}), popup (haftalık ${TL(S.packs.popup.p[1])}), premium liste (haftalık ${TL(S.packs.premium.p[1])}).`,`“Reklam Ver” sayfasından paketi seçip görsel veya videonuzu yükleyebilirsiniz; ödeme bakiyeden alınır, reklam hemen yayına girer.`]);
+  if(/reklam|popup|banner/.test(s)) return pick([`Reklam paketlerimiz: slider (haftalık ${TL(S.packs.slider.p[1])}), pop-up (${S.packs.popup?adDaysOf('popup')+' gün '+adPriceTxt('popup'):'—'}), premium liste (haftalık ${TL(S.packs.premium.p[1])}).`,`“Reklam Ver” sayfasından paketi seçip görsel veya videonuzu yükleyebilirsiniz; ödeme bakiyeden alınır, reklam hemen yayına girer.`]);
   if(/komisyon|kesinti/.test(s)) return pick([`Komisyon %${S.set.commission} ve satıcıdan kesilir. VIP seviyeniz yükseldikçe oran düşer.`,`Alıcı yalnızca ilan fiyatını öder; satıcıdan %${S.set.commission} komisyon alınır, VIP üyelerde daha az.`]);
   if(/won/.test(s)) return 'Metin2 TR sunucularında 1 Won = 100M yang. İlan fiyatları 1 Won içindir.';
   if(/\bep\b|ejderha/.test(s)) return pick([`Metin2 EP'yi yalnızca ${S.set.siteName} satar; ödeme anında kodunuz ekrana gelir ve Hesabım › EP kodlarım'da saklanır.${hhOn()?' Şu an Happy Hour aktif: aynı fiyata %'+S.set.hh.pct+' fazla EP!':''}`,`EP kodları tüm TR serverlarında geçerli ve otomatik teslim edilir. Menüdeki “Metin2 EP” bölümünden hemen alabilirsiniz.`]);
@@ -9133,18 +9245,7 @@ function mUser(id){ const U=user(id); const ords=S.orders.filter(o=>o.buyer===id
     <details class="faq"><summary>Tüm bakiye hareketleri (${tx.length})</summary>${tx.length?`<div class="tbl-w"><table class="tbl"><thead><tr><th>Tarih</th><th>İşlem</th><th class="num">Tutar</th></tr></thead><tbody>${tx.slice(0,80).map(t=>`<tr><td style="white-space:nowrap">${dtstr(t.t)}</td><td>${esc(t.l)}</td><td class="num ${t.a<0?'neg':'pos'}">${t.a>0?'+':''}${TL(t.a)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Hareket yok.</p>'}</details>
     <div class="eyebrow">Siparişleri (${ords.length})</div><div class="feed">${ords.slice(0,8).map(o=>`<div><span><a href="#siparis-${o.id}" data-act="close" style="text-decoration:underline">#${o.id}</a> · ${o.buyer===id?'Aldı':'Sattı'} · ${esc(o.title)}</span><span class="pill p-${o.status}">${ST[o.status]}</span></div>`).join('')||'<div><span class="muted">Sipariş yok</span></div>'}</div></div></div>`); }
 function mExFix(id){ const o=S.exOrders.find(x=>x.id===id); modal(mWrap(`Borsa #${id} · bilgileri güncelle`,`<form class="stack" data-form="exfix" data-id="${id}"><div class="note note-warn">${esc(o.note||'Operatör bilgilerinizi kontrol etmenizi istedi.')}</div>${exFieldsHtml(o.f,'fx_',exSet(o.dir))}<button class="btn btn-primary">Güncelle ve tekrar sıraya al</button></form>`)); }
-function showPopup(force){
-  const ads=liveAds('popup'); if(!ads.length){ if(force) toast('Yayında popup reklam yok.',true); return; }
-  const a=ads[Math.floor(Math.random()*ads.length)], s=srv(a.server)||{name:a.title,c:['#333','#777'],id:''}; if(!force){ adImp(a); save(); }
-  let n=3;
-  modal(`<div class="pop" data-adc="${force?'':a.id}" style="--c1:${s.c[0]};--c2:${s.c[1]}" role="dialog" aria-label="Reklam">${adMedia(a)}<span class="sponsor">Sponsorlu</span><button type="button" class="pop-x" data-act="pop-x" id="popX" disabled aria-label="Kapat">${n} sn</button>
-    <div class="pop-in">${logo(s,96)}<div class="chips" style="justify-content:center"><span class="chip" style="background:rgba(0,0,0,.28);color:#fff">${esc(s.lv||'')}</span><span class="chip" style="background:rgba(0,0,0,.28);color:#fff">${esc(s.type||'')}</span></div><h2>${esc(s.name)}</h2><p><b>${esc(a.title)}</b><br>${esc(a.text)}</p>
-    <div class="hstack" style="justify-content:center;margin-top:6px"><a class="btn btn-primary" href="#server-${s.id}" data-act="close">Hemen İncele</a><a class="btn" style="background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.5)" href="${esc(safeUrl(s.url||'#'))}" target="_blank" rel="noopener">Web sitesi ↗</a></div></div></div>`,true);
-  if(popTimer) clearInterval(popTimer);
-  popTimer=setInterval(()=>{ n--; const x=$('#popX'); if(!x){clearInterval(popTimer);popTimer=null;return;}
-    if(n<=0){ x.disabled=false; x.textContent='×'; const mb=$('.mb'); if(mb) mb.dataset.lock='0'; clearInterval(popTimer); popTimer=null; x.focus(); }
-    else x.textContent=n+' sn'; },1000);
-}
+/* showPopup (Pop-up Reklam 650 × 450, dönüşümlü): 0.9.1'den beri src/js/97-reklam091.js */
 
 /* ================== işlemler ================== */
 const DPLACE=['Mavi bayrak gardiyanı','Pazar alanı depocu'];
@@ -9536,25 +9637,30 @@ const FORM={
   xradd:()=>{ xrApply(); const id=v_('xa_srv'), s_=srv(id); if(!s_) return toast('Önce server seçin.',true); if(S.exchange.some(x=>x.server===id)) return toast(s_.name+' zaten borsada.',true); S.exchange.push({id:uid('x'),server:id,unit:s_.sec==='tr'?'1 Won':'100M',max:10,buy:null,margin:null,on:false}); save(); toast(s_.name+' borsaya eklendi. Fiyatını girip açın ve kaydedin.'); render(); },
   exfields:(f)=>{const k=f.dataset.set; S[k].forEach((x,i)=>{x.label=v_(k+'_l_'+i)||x.label; x.type=v_(k+'_t_'+i); x.opts=v_(k+'_o_'+i); x.note=v_(k+'_n_'+i); x.req=$('#'+k+'_r_'+i).checked; x.secret=$('#'+k+'_s_'+i).checked;}); if(k==='exFields') S.exRules=v_('ex_rules'); save(); toast('Bilgi alanları kaydedildi.'); render();},
   buyad:async()=>{
-    const u=me(); if(!u) return mLogin(); const t=ui.adType, di=+((document.querySelector('input[name=dur]:checked')||{}).value??1), days=[1,7,30][di], free=can('reklam'), price=free?0:S.packs[t].p[di];
+    const u=me(); if(!u) return mLogin(); const t=ui.adType, di=+((document.querySelector('input[name=dur]:checked')||{}).value??1), days=adDaysOf(t,di), free=can('reklam'), price=free?0:adPriceOf(t,di), fix=adFix(t);
+    if(S.packs[t]&&S.packs[t].on===false&&!free) return toast(S.packs[t].name+' şu an satışta değil.',true);
+    if(fix&&!free&&!(price>0)) return toast(S.packs[t].name+' fiyatı henüz belirlenmedi. Lütfen daha sonra tekrar deneyin.',true);
     if(!ui.adStart||ui.adStart<dayStart(now())){ toast('Takvimden bir başlangıç tarihi seçin.',true); const c=$('#adCal'); if(c) c.scrollIntoView({block:'center'}); return; }
     const clash=adRangeFree(t,ui.adStart,days); if(clash) return toast(`${dstr(clash)} tarihi dolu. Başka bir başlangıç günü seçin.`,true);
     if(avail(u)<price) return toast(`Bakiye yetersiz. ${TL(price-avail(u))} daha yükleyin.`,true);
-    if(t!=='premium'&&!(($('#ad_text')||{}).value||'').trim()) return toast('Reklam metnini yazın.',true);
+    if(t!=='premium'&&!fix&&!(($('#ad_text')||{}).value||'').trim()) return toast('Reklam metnini yazın.',true);
+    const link=(($('#ad_link')||{}).value||'').trim(); if(link&&!/^https?:\/\/\S{3,}$/i.test(link)) return toast('Bağlantı http:// ya da https:// ile başlayan geçerli bir adres olmalı.',true);
+    if(fix&&!free&&!((($('#ad_media')||{}).files)||[]).length) return toast(`Reklam görselini yükleyin (${S.packs[t].w||AD_SIZE[t].w} × ${S.packs[t].h||AD_SIZE[t].h} px).`,true);
+    if(fix&&ui.adMediaBad) return toast(ui.adMediaBad,true);
     let sid=$('#ad_server').value;
     if(sid==='_new'){const nm=$('#ns_name').value.trim(); if(!nm) return toast('Server adını yazın.',true); const op=$('#ns_open').value; sid=uid('s'); S.servers.push({id:sid,sec:'pvp',name:nm,type:$('#ns_type').value,lv:$('#ns_lv').value.trim()||'1-99',c:[$('#ns_c1').value,$('#ns_c2').value],online:0,open:op?new Date(op).getTime():now(),desc:'',url:$('#ns_url').value.trim()});}
     const files=[...((($('#ad_media')||{}).files)||[])]; const media=[];
     for(const f of files){ if(f.size>15*1024*1024){toast(f.name+' 15 MB sınırını aşıyor.',true); continue;} try{ media.push(await mediaPut(f)); }catch(e){ toast('Medya kaydedilemedi: '+f.name,true); } }
     const s=srv(sid); const start=Math.max(ui.adStart,now()); const paid=price?spend(u,price):null;
     if(price) addTx(u.id,`Reklam rezervasyonu: ${S.packs[t].name} (${days} gün) · onay bekliyor`,-price);
-    const ad={id:uid('a'),type:t,server:sid,title:($('#ad_title')||{}).value||s.name,text:($('#ad_text')||{}).value||'',start,until:ui.adStart+days*D,days,active:true,price,paid,owner:u.id,media,status:free?'onayli':'onay',bookedAt:now()};
+    const ad={id:uid('a'),type:t,server:sid,title:($('#ad_title')||{}).value||s.name,text:($('#ad_text')||{}).value||'',link,start,until:ui.adStart+days*D,days,active:true,price,paid,owner:u.id,media,status:free?'onayli':'onay',bookedAt:now()};
     S.ads.unshift(ad); ui.adStart=null;
     if(free){ toast('Reklam eklendi ve onaylandı.'); }
     else { S.users.filter(x=>x.admin||(x.staff&&(x.perms||[]).includes('reklam'))).forEach(x=>notify(x.id,`Yeni reklam onay bekliyor: ${S.packs[t].name} · ${s.name} · ${dstr(start)}`,'#yonetim/reklam/onay')); notify(u.id,`Reklam rezervasyonunuz alındı (${dstr(start)} – ${dstr(ad.until-1)}). Yönetici onayından sonra yayına girecek.`,'#reklam-ver'); toast('Rezervasyon alındı, yönetici onayına gönderildi.'); }
     save(); render(); window.scrollTo(0,0);
   },
   adrej:(f)=>{const a=S.ads.find(x=>x.id===f.dataset.id); if(!a||adSt(a)!=='onay') return; const r=v_('adr_'+a.id).trim()||'Reklam içeriği kurallarımıza uygun bulunmadı.'; a.status='red'; a.reason=r; a.active=false; if(a.price&&a.owner){ const U=user(a.owner); refundPart(U,a,a.price); addTx(U.id,`Reklam iadesi: ${S.packs[a.type].name}`,a.price); } notify(a.owner,`Reklam başvurunuz onaylanmadı: ${r}${a.price?' · '+TL(a.price)+' bakiyenize iade edildi.':''}`,'#reklam-ver','ad'); save(); toast('Reklam reddedildi'+(a.price?', ücret iade edildi.':'.')); render();},
-  packs:()=>{Object.keys(S.packs).forEach(k=>{S.packs[k].p=[0,1,2].map(i=>Math.max(0,+$('#pk_'+k+'_'+i).value||0)); S.packs[k].cap=Math.max(1,parseInt(v_('pk_'+k+'_cap'))||1);}); save(); toast('Paket fiyatları güncellendi.'); render();},
+  packs:()=>{ const P=packsRead(); if(P.err) return toast(P.err,true); Object.entries(P.packs).forEach(([k,x])=>Object.assign(S.packs[k],x)); save(); toast('Reklam paketleri güncellendi.'); render();},
   gws:()=>{
     S.gws.forEach(g=>{g.fee=Math.max(0,+$('#gw_fee_'+g.id).value||0); if(g.id!=='paytr'&&g.id!=='paytr_eft') Object.keys(g.keys).forEach((k,i)=>{const el=$('#gw_k_'+g.id+'_'+i); if(el) g.keys[k]=el.value.trim();});}); save(); toast('Ödeme ayarları kaydedildi.'); render();},
   bank:()=>{S.banks.push({b:$('#bk_b').value.trim(),n:$('#bk_n').value.trim(),i:$('#bk_i').value.trim()}); save(); render();},
@@ -9848,8 +9954,20 @@ function xoStep3(o) { const fills = (o.fills || []).slice().sort((a, b) => a.pri
 /** server başına canlı durum: açık satış emri, eşleşme bekleyen alım ve nedenleri, teslim bekleyen (prod: sunucu, P4.mstat) */
 function exMStat(x) { const st = { offers: exBook(x).length, wait: 0, waitQty: 0, kar: 0, stok: 0, bolme: 0, teslim: 0 };
   S.exOrders.filter(o => o.ex === x.id && exOpenSt(o.status)).forEach(o => { if (exUndelivered(o) > 0) st.teslim++; const n = xoNeed(o); if (n > 0) { st.wait++; st.waitQty += n; const k = exWaitReason(o).k; if (st[k] != null) st[k]++; } }); return st; }
-function exSetView() { exSyncAll(); const c = exModel(), sp = c.sp / 100, mp = c.mp / 100, maxMp = Math.floor(sp / (1 + sp / 100) * 100) / 100;
-  const ex = (() => { const L = [15.27, 16.01, 16.92, 17.05, 17.14].slice(0, c.n), R = exRefK(L.map(exK), c.n), al = exAlK(R, c.sp); return { R: R / 100, al: al / 100, mx: exMaxSellK(al, c.mp) / 100, L }; })();
+/** canlı örnek tablosu (ayar kutuları değiştikçe yeniden çizilir): R, AL, SAT tavanı, tavandaki emirde kalan kâr, izin verilen en yüksek tavan */
+function exSetEx(sp, mp, cp, n) { const L = [15.27, 16.01, 16.92, 17.05, 17.14].slice(0, Math.max(1, n | 0)), spK = exK(sp), mpK = exK(mp), cpK = exK(cp);
+  const R = exRefK(L.map(exK), n), al = exAlK(R, spK), cap = exCapK(R, cpK), mxCap = exMaxCapBp(spK, mpK), atCap = al > 0 ? (al - cap) * 100 / al : 0, bad = cpK > mxCap;
+  return `<div class="note ${bad ? 'note-bad' : 'note-info'} xs-ex" id="xs_ex"><b>Canlı örnek</b> — en ucuz ${L.length} emir ${L.map(v => TL(v)).join(' / ')}
+    <div class="tbl-w"><table class="tbl xs-ext"><tbody>
+      <tr><td>R (referans)</td><td class="num mono"><b>${TL(R / 100)}</b></td></tr>
+      <tr><td>AL — siteden alış (R × ${xoPct(100 + sp)}%)</td><td class="num mono"><b>${TL(al / 100)}</b></td></tr>
+      <tr><td>SAT tavanı (R'nin %${xoPct(cp)} üstü)</td><td class="num mono"><b>${TL(cap / 100)}</b></td></tr>
+      <tr><td>Tavandan satan emirle eşleşince kâr</td><td class="num mono"><b class="${bad ? 'neg' : 'pos'}">%${xoPct(Math.floor(atCap * 100) / 100)}</b></td></tr>
+      <tr><td>Bu makas ve asgari kârla en yüksek tavan</td><td class="num mono">${mxCap >= 0 ? '%' + xoPct(mxCap / 100) : 'yok'}</td></tr></tbody></table></div>
+    ${bad ? `<b>Kaydedilemez:</b> ${mxCap >= 0 ? `tavan en fazla %${xoPct(mxCap / 100)} olabilir.` : 'asgari kâr makasa göre çok yüksek.'}` : `Asgari kâr %${xoPct(mp)} sağlanıyor. Tavan R'nin üstünde olduğu için satıcılar biraz daha yüksek fiyat yazabilir; ucuz emirler satıldıkça R yükselir.`}</div>`; }
+document.addEventListener('input', e => { const t = e.target; if (!t || !/^exm_/.test(t.id || '')) return; const w = $('#xs_ex'); if (!w) return; const v = k => +String(v_(k)).replace(',', '.') || 0;
+  w.outerHTML = exSetEx(v('exm_spread'), v('exm_minProfit'), v('exm_sellCap'), v('exm_refN') || 5); });
+function exSetView() { exSyncAll(); const c = exModel(), sp = c.sp / 100, mp = c.mp / 100, cp = c.cp / 100, maxMp = Math.max(0, Math.floor((1 - (1 + cp / 100) / (1 + sp / 100)) * 10000 - 0.001) / 100);
   const og = (x, sec) => `<optgroup label="${secName(sec)}">${S.servers.filter(s_ => s_.sec === sec).map(s_ => `<option value="${s_.id}" ${s_.id === x.server ? 'selected' : ''}>${esc(s_.name)}</option>`).join('')}</optgroup>`;
   const card = x => { const s = srv(x.server) || { name: '?', c: ['#333', '#666'] }, st = exMStat(x), al = exSellPrice(x), cap = exCeil(x);
     return `<article class="xs-card${x.on ? '' : ' off'}"><div class="xs-h">${logo(s, 28)}<b>${esc(s.name)}</b><label class="chk" for="xr_on_${x.id}"><input type="checkbox" id="xr_on_${x.id}" ${x.on ? 'checked' : ''}> Açık</label></div>
@@ -9862,9 +9980,11 @@ function exSetView() { exSyncAll(); const c = exModel(), sp = c.sp / 100, mp = c
       <div class="xs-grid"><div class="fld"><label for="exm_spread">Makas (%)</label><input class="inp mono" id="exm_spread" type="number" inputmode="decimal" step="0.1" min="0.5" max="50" value="${sp}"><span class="muted">Siteden alış fiyatı = R × (1 + makas)</span></div>
       <div class="fld"><label for="exm_minProfit">Asgari kâr (%)</label><input class="inp mono" id="exm_minProfit" type="number" inputmode="decimal" step="0.1" min="0" max="30" value="${mp}"><span class="muted">Bunun altında kâr bırakan emirle eşleşilmez (en fazla %${xoPct(maxMp)})</span></div>
       <div class="fld"><label for="exm_refN">Referans emir sayısı</label><input class="inp mono" id="exm_refN" type="number" inputmode="numeric" step="1" min="1" max="20" value="${c.n}"><span class="muted">R = en ucuz bu kadar satış emrinin ortalaması</span></div>
-      <div class="fld"><label for="exm_maxSplit">Bölme hakkı</label><input class="inp mono" id="exm_maxSplit" type="number" inputmode="numeric" step="1" min="1" max="5" value="${c.ms}"><span class="muted">Bir alım en fazla bu kadar satış emrine bölünür</span></div></div>
+      <div class="fld"><label for="exm_maxSplit">Bölme hakkı</label><input class="inp mono" id="exm_maxSplit" type="number" inputmode="numeric" step="1" min="1" max="5" value="${c.ms}"><span class="muted">Bir alım en fazla bu kadar satış emrine bölünür</span></div>
+      <div class="fld"><label for="exm_sellCap">SAT tavanı: referansın % kaç üstü</label><input class="inp mono" id="exm_sellCap" type="number" inputmode="decimal" step="0.1" min="0" max="50" value="${cp}"><span class="muted">Satıcı en fazla R × (1 + bu oran) yazabilir (şu an en fazla %${xoPct(Math.max(0, exMaxCapBp(c.sp, c.mp)) / 100)})</span></div></div>
       <div class="fld"><label for="ex_pl">Teslimat yeri (tüm serverlarda)</label><input class="inp" id="ex_pl" value="${esc(S.set.exPlace || '')}"></div>
-      <div class="note note-info xs-ex"><b>Örnek:</b> en ucuz ${ex.L.length} emir ${ex.L.map(v => TL(v)).join(' / ')} → R = <b>${TL(ex.R)}</b> · siteden alış = <b>${TL(ex.al)}</b> · siteye satış tavanı = <b>${TL(ex.R)}</b> · %${xoPct(mp)} kâr için satış emri en fazla <b>${TL(ex.mx)}</b> olabilir.</div></div>
+      ${exSetEx(sp, mp, cp, c.n)}
+      <p class="muted" style="font-size:12.5px;margin:0">R hesaplanırken yalnız satışta olan (açık, kalanı olan) emirler sayılır; en ucuz ${c.n} emrin ortancasının yarısından ucuz bir emir (ör. biri çok ucuza bırakmışsa) ortalamaya katılmaz, fiyatı aşağı çekemez.</p></div>
     <div class="panel-h"><h3>Serverlar</h3><button type="button" class="btn btn-sm" data-act="xr-add">+ Server ekle</button></div>
     <div class="panel-b"><div class="xs-cards">${S.exchange.map(card).join('') || emptyBox('Borsada server yok', 'Aşağıdan server ekleyin.')}</div></div>${aSave('Ayarları kaydet')}</form>
     <details class="panel adet"><summary class="panel-h"><h3>Borsaya server ekle</h3><span class="muted" style="font-size:12px">Aç / kapat</span></summary><form data-form="xradd"><div class="panel-b stack">${srvPick('xa', null, { req: true, l2: 'Eklenecek server', blank: 'Server seçin', filter: s_ => !S.exchange.some(x => x.server === s_.id) })}<div><button class="btn btn-sm btn-primary">Borsaya ekle</button> <span class="muted" style="font-size:12px">Yeni satır kapalı eklenir; “Açık” işaretleyip kaydedin. Fiyat ilk satış emirlerinden oluşur.</span></div></div></form></details>`; }
@@ -9891,13 +10011,15 @@ Object.assign(ACT, {
   'xr-add': () => { xrApply(); const f = S.servers.find(s_ => !S.exchange.some(x => x.server === s_.id)); if (!f) return toast('Tüm serverlar zaten borsada.', true); S.exchange.push({ id: uid('x'), server: f.id, unit: f.sec === 'tr' ? '1 Won' : '100M', on: false, refLast: null }); save(); render(); }
 });
 { const f0 = ACT['ex-cancel']; ACT['ex-cancel'] = (d, e) => { const o = xoFind(d.id); if (o && !xoGuard(o)) return; return f0(d, e); }; }
-FORM.exrates = () => { const v = k => +String(v_(k)).replace(',', '.'); const sp = v('exm_spread'), mp = v('exm_minProfit'), n = v('exm_refN'), ms = v('exm_maxSplit');
+FORM.exrates = () => { const v = k => +String(v_(k)).replace(',', '.'); const sp = v('exm_spread'), mp = v('exm_minProfit'), n = v('exm_refN'), ms = v('exm_maxSplit'), cp = $('#exm_sellCap') ? v('exm_sellCap') : +(S.set.exSellCap != null ? S.set.exSellCap : 5);
   if (!(sp >= 0.5 && sp <= 50)) return toast('Makas %0,5 ile %50 arasında olmalı.', true);
   if (!(mp >= 0 && mp <= 30)) return toast('Asgari kâr %0 ile %30 arasında olmalı.', true);
   if (exK(mp) * (10000 + exK(sp)) >= exK(sp) * 10000) return toast(`Asgari kâr makastan küçük olmalı: makas %${xoPct(sp)} iken en fazla %${xoPct(Math.floor(sp / (1 + sp / 100) * 100) / 100)} olabilir.`, true);
+  if (!(cp >= 0 && cp <= 50)) return toast('SAT tavanı %0 ile %50 arasında olmalı.', true);
+  { const mx = exMaxCapBp(exK(sp), exK(mp)); if (exK(cp) > mx) return toast(`SAT tavanı çok yüksek: makas %${xoPct(sp)} ve asgari kâr %${xoPct(mp)} iken tavan en fazla %${xoPct(mx / 100)} olabilir (yoksa tavandan satan emirle eşleşince %${xoPct(mp)} kâr kalmaz).`, true); }
   if (!(n >= 1 && n <= 20 && n === Math.floor(n))) return toast('Referans için 1 ile 20 arasında emir sayısı girin.', true);
   if (!(ms >= 1 && ms <= 5 && ms === Math.floor(ms))) return toast('Bölme hakkı 1 ile 5 arasında olmalı.', true);
-  const dup = xrApply(); Object.assign(S.set, { exSpread: sp, exMinProfit: mp, exRefN: n, exMaxSplit: ms }); exSyncAll(); const got = exAutoMatchAll(); save();
+  const dup = xrApply(); Object.assign(S.set, { exSpread: sp, exMinProfit: mp, exRefN: n, exMaxSplit: ms, exSellCap: cp }); exSyncAll(); const got = exAutoMatchAll(); save();
   toast(dup ? 'Kaydedildi. Uyarı: ' + dup + ' borsada birden fazla satırda var.' : 'Borsa ayarları kaydedildi.' + (got ? ` Bekleyen alımlardan ${NUM(got)} adet eşleşti.` : ''), !!dup); render(); };
 /* demo açılışı: 0.9 modeline geçen veride fiyatlar kitaptan hesaplanır, bekleyen alımlar bir kez eşleştirilir (prod: sunucu yapar) */
 if (window.YP_MODE !== 'prod' && S && S.set && Array.isArray(S.exchange) && S.exchange.length && !S.set.bx09m) { S.set.bx09m = 1; exSyncAll(); exAutoMatchAll(); save(); }
@@ -10890,6 +11012,126 @@ FORM.social = (f) => { const body = {}; Object.keys(SOC).forEach(k => { const e 
 ACT['home-vit-all'] = () => { ui.homeVitAll = true; render(); };
 /* sihirbaz alanları her değişiklikte saklanır: arka plandaki yükleme sayfayı yeniden çizse de yazılanlar ve adım kaybolmaz */
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { const f = e.target && e.target.closest && e.target.closest('form.wdf'); if (f && me()) wdSave(f); }, true));
+/* ================== 0.9.1 reklam paketleri (demo ve prod ortak) ==================
+   Site Giriş Reklamı (960 × 930, tam ekran açılış), Pop-up Reklam (650 × 450), Site Sol/Sağ (230 × 950, yalnız ≥ 1700 px).
+   Dönüşüm: aynı alanda yayında en fazla N reklam (paket "cap"); sayfa her yenilendiğinde (sol/sağda her sayfa geçişinde de) sıradaki
+   reklam gösterilir — ziyaretçi başına sayaç localStorage'da (yoksa rastgele). Gösterimler adImp ile sayılır (prod: ads/events).
+   Giriş reklamı: oturumda bir kez ya da yönetimin girdiği saatte bir; yöneticiye/çalışana, arama motoru botlarına, bakımda ve
+   widget sayfalarında gösterilmez; kapat düğmesi her ekranda görünür, görsel oranı korunarak küçülür (asla esnemez).
+   "Sitede Göster": yerinde canlı önizleme (tam ölçü yer tutucu). Yönetim › Reklam › Paket fiyatları: packsAdminHtml / packsRead. */
+const AD_BOT = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|lighthouse|prerender|yandex|baidu/i;
+/** yayındaki reklamlar sabit sırada (başlangıç, kimlik) — dönüşüm sırası her ziyaretçide aynı */
+const adLiveSorted = t => liveAds(t).slice().sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id), 'en', { numeric: true }));
+/** sıradaki reklamın sırası: ziyaretçi sayacı her çağrıda bir ilerler (localStorage yoksa rastgele) */
+function adRotNext(t, n) { if (n <= 1) return 0; try { const k = 'yp_rot_' + t, i = parseInt(localStorage.getItem(k), 10) || 0; localStorage.setItem(k, String((i + 1) % 1e6)); return i % n; } catch (e) { return Math.floor(Math.random() * n); } }
+/** sıklık sınırı: freqH > 0 ise son gösterimden bu yana o kadar saat geçmiş olmalı; 0 ise tarayıcı oturumunda bir kez */
+function adFreqOk(t) { const h = +((S.packs[t] || {}).freqH) || 0;
+  try { if (!h) return sessionStorage.getItem('yp_adf_' + t) !== '1'; return now() - (+localStorage.getItem('yp_adf_' + t) || 0) >= h * 3600000; } catch (e) { return true; } }
+function adFreqMark(t) { try { sessionStorage.setItem('yp_adf_' + t, '1'); localStorage.setItem('yp_adf_' + t, String(now())); } catch (e) { } }
+const adHref = (a, s) => a && a.link ? safeUrl(a.link) : (s && s.id ? '#server-' + s.id : '#home');
+const adTgt = a => a && a.link ? ' target="_blank" rel="noopener sponsored"' : '';
+const adSrvOf = a => srv(a.server) || { name: a.title || 'Reklam', c: ['#333', '#777'], id: '', lv: '', type: '' };
+/** tam ölçü yer tutucu (önizleme): "960 × 930 px · Reklam görseliniz" */
+const adPh = t => { const z = AD_SIZE[t] || { w: 0, h: 0 }; return `<div class="adph"><b>${z.w} × ${z.h} px</b><span>Reklam görseliniz burada görünür</span></div>`; };
+
+/* ---------- Site Sol/Sağ: iki yanda dönüşümlü kule reklam ---------- */
+function sideHtml(a) { if (!a) return ''; if (a.prev) return `<div class="sidead-in sa-img sa-prev">${adPh('yan')}<span class="sponsor">Önizleme</span><button type="button" class="sa-x" data-act="side-prev-x" aria-label="Önizlemeyi kapat">×</button></div>`;
+  const s = adSrvOf(a); adImp(a); const img = a.media && a.media.length;
+  return img ? `<a href="${esc(adHref(a, s))}"${adTgt(a)} data-adc="${esc(a.id)}" class="sidead-in sa-img" style="--c1:${esc(s.c[0])};--c2:${esc(s.c[1])}" aria-label="Reklam: ${esc(a.title || s.name)}">${adMedia(a)}<span class="sponsor">Reklam</span></a>`
+    : `<a href="${esc(adHref(a, s))}"${adTgt(a)} data-adc="${esc(a.id)}" class="sidead-in" style="--c1:${esc(s.c[0])};--c2:${esc(s.c[1])}"><span class="sponsor">Reklam</span>${logo(s, 46)}<b>${esc(a.title || s.name)}</b><p>${esc(a.text || '')}</p><span class="sa-cta">İncele →</span></a>`; }
+function renderSide(r) { let EL = $('#sideL'), ER = $('#sideR'); if (!EL) { document.body.insertAdjacentHTML('beforeend', '<aside id="sideL" class="sidead l" aria-label="Reklam"></aside><aside id="sideR" class="sidead r" aria-label="Reklam"></aside>'); EL = $('#sideL'); ER = $('#sideR'); }
+  if (window.YANGPAZAR_API || (r || '').startsWith('widget-') || (maintOn() && !isPanel()) || !S.packs.yan) { EL.innerHTML = ER.innerHTML = ''; return; }
+  if (ui.sidePrev) { EL.innerHTML = ER.innerHTML = sideHtml({ prev: 1 }); return; }
+  const P = S.packs.yan, L = adLiveSorted('yan'), n = L.length;
+  if (!n) { if (P.on === false) { EL.innerHTML = ER.innerHTML = ''; return; } const z = AD_SIZE.yan, pr = adPriceOf('yan');
+    const e = `<a href="#reklam-ver" class="sidead-in sa-empty" data-act="ad-pick" data-type="yan"><span class="sponsor">${z.w} × ${z.h}</span><b>Reklam alanı</b><small>Sol / Sağ · dönüşümlü</small><span class="sa-p">${pr > 0 ? `${adDaysOf('yan')} gün<br><b>${TL(pr)}</b>` : 'Fiyat için<br><b>Reklam Ver</b>'}</span><span class="btn btn-sm btn-primary">Reklam Ver</span></a>`; EL.innerHTML = e; ER.innerHTML = e; return; }
+  // her sayfa açılışında ve sayfa geçişinde sıradaki reklam; aynı sayfada yeniden çizimde değişmez
+  if (ui.sideR !== r || ui.sideI == null) { ui.sideR = r; ui.sideI = adRotNext('yan', n); }
+  const i = ui.sideI % n; EL.innerHTML = sideHtml(L[i]); ER.innerHTML = sideHtml(L[n > 1 ? (i + 1) % n : i]); hydrateMedia(); }
+
+/* ---------- Pop-up Reklam (650 × 450) ---------- */
+function popHtml(a, force) { const s = adSrvOf(a), img = a.prev || (a.media && a.media.length);
+  if (img) return `<div class="pop pimg" style="--c1:${esc(s.c[0])};--c2:${esc(s.c[1])}" role="dialog" aria-label="Reklam">${a.prev ? adPh('popup') : `<a class="pimg-a" href="${esc(adHref(a, s))}"${adTgt(a)} data-adc="${force ? '' : esc(a.id)}"${a.link ? '' : ' data-act="close"'}>${adMedia(a)}</a>`}<span class="sponsor">${a.prev ? 'Önizleme' : 'Sponsorlu'}</span><button type="button" class="pop-x" data-act="pop-x" id="popX"${a.prev ? '' : ' disabled'} aria-label="Kapat">${a.prev ? '×' : '3 sn'}</button></div>`;
+  return `<div class="pop" data-adc="${force ? '' : esc(a.id)}" style="--c1:${esc(s.c[0])};--c2:${esc(s.c[1])}" role="dialog" aria-label="Reklam"><span class="sponsor">Sponsorlu</span><button type="button" class="pop-x" data-act="pop-x" id="popX" disabled aria-label="Kapat">3 sn</button>
+    <div class="pop-in">${logo(s, 96)}<div class="chips" style="justify-content:center"><span class="chip" style="background:rgba(0,0,0,.28);color:#fff">${esc(s.lv || '')}</span><span class="chip" style="background:rgba(0,0,0,.28);color:#fff">${esc(s.type || '')}</span></div><h2>${esc(s.name)}</h2><p><b>${esc(a.title)}</b><br>${esc(a.text)}</p>
+    <div class="hstack" style="justify-content:center;margin-top:6px"><a class="btn btn-primary" href="${esc(adHref(a, s))}"${adTgt(a)} data-act="close">Hemen İncele</a><a class="btn" style="background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.5)" href="${esc(safeUrl(s.url || '#'))}" target="_blank" rel="noopener">Web sitesi ↗</a></div></div></div>`; }
+function showPopup(force) {
+  const ads = adLiveSorted('popup'); if (!ads.length) { if (force) toast('Yayında popup reklam yok.', true); return; }
+  if (!force && $('#ygiris')) { ui.popAfter = 1; return; } // giriş reklamı açıkken sıraya alınır, kapanınca gösterilir
+  if (!force && +((S.packs.popup || {}).freqH) > 0 && !adFreqOk('popup')) return;
+  const a = ads[adRotNext('popup', ads.length)]; if (!force) { adImp(a); adFreqMark('popup'); save(); }
+  modal(popHtml(a, force), true); let n = 3;
+  if (popTimer) clearInterval(popTimer);
+  popTimer = setInterval(() => { n--; const x = $('#popX'); if (!x) { clearInterval(popTimer); popTimer = null; return; }
+    if (n <= 0) { x.disabled = false; x.textContent = '×'; const mb = $('.mb'); if (mb) mb.dataset.lock = '0'; clearInterval(popTimer); popTimer = null; x.focus(); }
+    else x.textContent = n + ' sn'; }, 1000); }
+
+/* ---------- Site Giriş Reklamı (960 × 930, tam ekran) ---------- */
+function girisShow(a) { girisClose(true); const s = adSrvOf(a), img = a.prev || (a.media && a.media.length);
+  const inner = a.prev ? adPh('giris') : img ? adMedia(a) : `<div class="ygr-fb">${logo(s, 110)}<h2>${esc(a.title || s.name)}</h2>${a.text ? `<p>${esc(a.text)}</p>` : ''}<span class="btn btn-primary">Hemen İncele</span></div>`;
+  document.body.insertAdjacentHTML('beforeend', `<div id="ygiris" class="ygr${a.prev ? ' prev' : ''}" role="dialog" aria-modal="true" aria-label="${a.prev ? 'Site giriş reklamı önizlemesi' : 'Site giriş reklamı'}">
+    <div class="ygr-box${img ? ' img' : ''}" style="--c1:${esc(s.c[0])};--c2:${esc(s.c[1])}">${a.prev ? inner : `<a class="ygr-a" href="${esc(adHref(a, s))}"${adTgt(a)} data-adc="${esc(a.id)}"${a.link ? '' : ' data-act="ygr-x"'}>${inner}</a>`}<span class="sponsor">${a.prev ? 'Önizleme · Site Giriş Reklamı' : 'Reklam'}</span></div>
+    <button type="button" class="ygr-x" data-act="ygr-x" aria-label="Reklamı kapat">Kapat <span aria-hidden="true">✕</span></button></div>`);
+  document.body.classList.add('ygr-on'); hydrateMedia(); const x = $('.ygr-x'); if (x) try { x.focus({ preventScroll: true }); } catch (e) { } }
+function girisClose(quiet) { const g = $('#ygiris'); if (!g) return; g.remove(); document.body.classList.remove('ygr-on'); if (!quiet && ui.popAfter) { ui.popAfter = 0; setTimeout(() => { if (!$('.mb')) showPopup(); }, 300); } }
+function girisMaybe(r) { if (ui.girisDone) return; if (typeof API !== 'undefined' && API.booting) return; ui.girisDone = true;
+  if (window.YANGPAZAR_API || (r || '').startsWith('widget-') || maintOn() || isPanel() || AD_BOT.test(navigator.userAgent || '') || ui.noGiris) return;
+  const L = adLiveSorted('giris'); if (!L.length || !adFreqOk('giris')) return;
+  const a = L[adRotNext('giris', L.length)]; adFreqMark('giris');
+  setTimeout(() => { if ($('#ygiris')) return; adImp(a); save(); girisShow(a); }, 500); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ygiris')) girisClose(); });
+document.addEventListener('click', e => { const g = e.target && e.target.closest && e.target.closest('#ygiris'); if (g && !e.target.closest('.ygr-box') && !e.target.closest('.ygr-x')) girisClose(); });
+{ const f = renderSide; renderSide = function (r) { f.apply(this, arguments); try { girisMaybe(r); } catch (e) { } }; }
+
+/* ---------- "Sitede Göster" önizleme ve "Paketi Seç" ---------- */
+function adShow(t) { if (t === 'giris') return girisShow({ prev: 1 });
+  if (t === 'popup') { modal(popHtml({ prev: 1, server: '', title: '' }, true)); return; }
+  if (t === 'yan') { const z = AD_SIZE.yan;
+    if (window.innerWidth >= 1700) { ui.sidePrev = true; renderSide(route()); toast('Sol ve sağ sütunda önizleme gösteriliyor (230 × 950 px). Kapatmak için ✕.'); return; }
+    modal(`<div class="md adprv" role="dialog" aria-label="Site Sol/Sağ önizleme"><div class="md-h"><h3>Site Sol/Sağ · önizleme</h3><button class="md-x" data-act="close" aria-label="Kapat">×</button></div><div class="md-b stack">
+      <div class="adprv-m" aria-hidden="true"><i class="sd l"><span>${z.w} × ${z.h}</span></i><i class="pg"><i class="hd"></i><i class="ct"></i><i class="ct"></i><i class="ct s"></i></i><i class="sd r"><span>${z.w} × ${z.h}</span></i></div>
+      <p class="muted" style="margin:0;font-size:13px">Reklamınız geniş ekranlarda (1700 px ve üstü) sayfanın solunda ve sağında, içeriğin dışında sabit durur; sayfa kaydırılsa da görünür kalır. Telefonda ve tablette gösterilmez. Ekranın yüksekliği yetmezse oranı korunarak küçülür.</p></div></div>`); return; } }
+Object.assign(ACT, {
+  'ad-show': (d) => adShow(d.type),
+  'ad-pick': (d, e) => { if (e && e.preventDefault) e.preventDefault(); ui.adType = d.type; ui.adStart = null; ui.adMediaBad = '';
+    const go_ = () => { const f = $('#adForm'); if (f) try { f.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { f.scrollIntoView(); } };
+    if (route() !== 'reklam-ver') { go('reklam-ver'); setTimeout(go_, 350); } else { render(); setTimeout(go_, 30); } },
+  'ygr-x': () => girisClose(),
+  'side-prev-x': () => { ui.sidePrev = false; renderSide(route()); }
+});
+/* görsel seçilince oran denetimi: paketin ölçüsüyle aynı oranda değilse açık uyarı ve gönderim engeli */
+{ const f0 = CHG.admediaprev; CHG.admediaprev = (el) => { if (f0) f0(el); ui.adMediaBad = ''; const t = ui.adType, z = AD_SIZE[t], box = $('#adMediaChk'); if (!z || !box) return; box.innerHTML = '';
+  [...(el.files || [])].filter(f => /^image\//.test(f.type)).forEach(f => { const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, ok = Math.abs(w / h - z.w / z.h) / (z.w / z.h) <= 0.02; URL.revokeObjectURL(url);
+      const msg = ok ? `${esc(f.name)}: ${w} × ${h} px — ölçü uygun.` : `${esc(f.name)}: ${w} × ${h} px. Bu alan için ${z.w} × ${z.h} px (ya da aynı oranda, ör. ${z.w * 2} × ${z.h * 2}) olmalı; görsel esnetilmez.`;
+      if (!ok && adFix(t)) ui.adMediaBad = `Görsel ölçüsü uygun değil: ${w} × ${h} px. ${S.packs[t].name} için ${z.w} × ${z.h} px (ya da aynı oranda) bir görsel seçin.`;
+      box.insertAdjacentHTML('beforeend', `<div class="note ${ok ? 'note-ok' : adFix(t) ? 'note-bad' : 'note-warn'}">${msg}</div>`); };
+    im.src = url; }); }; }
+
+/* ---------- Yönetim › Reklam › Paketler ---------- */
+function packsAdminHtml() { const E = Object.entries(S.packs), FIX = E.filter(([k, p]) => p.fix), OTH = E.filter(([k, p]) => !p.fix);
+  const sz = k => AD_SIZE[k] ? `Görsel ${AD_SIZE[k].w} × ${AD_SIZE[k].h} px (${AD_SIZE[k].r})` : k === 'premium' ? 'Görsel yok' : 'Yalnız metin';
+  const onB = (k, p) => `<label class="chk" for="pk_${k}_on"><input type="checkbox" id="pk_${k}_on" ${p.on !== false ? 'checked' : ''}> Satışta</label>`;
+  return `<form class="panel pkadm" data-form="packs"><div class="panel-h"><h3>Reklam paketleri</h3><span class="muted" style="font-size:12px">Fiyatları siz belirlersiniz · fiyatı 0 olan paket satılmaz</span></div><div class="panel-b stack">
+    ${FIX.map(([k, p]) => `<div class="pkrow fix"><div class="pkn"><b>${esc(p.name)}</b><small class="muted adsz-n">${sz(k)} · dönüşümlü</small>${onB(k, p)}</div>
+      <div class="fld"><label for="pk_${k}_price">Fiyat (TL)</label><input class="inp mono" type="number" id="pk_${k}_price" value="${+p.price || 0}" min="0" step="0.01" inputmode="decimal"></div>
+      <div class="fld"><label for="pk_${k}_days">Süre (gün)</label><input class="inp mono" type="number" id="pk_${k}_days" value="${+p.days || 7}" min="1" max="90" step="1"></div>
+      <div class="fld"><label for="pk_${k}_cap">En fazla reklam (dönüşümlü)</label><input class="inp mono" type="number" id="pk_${k}_cap" value="${p.cap || 5}" min="1" max="50" step="1"></div>
+      ${k === 'yan' ? '<div class="fld"><span class="lbl">Gösterim</span><span class="muted" style="font-size:12.5px">Her sayfada, 1700 px ve üstü ekranlarda</span></div>' : `<div class="fld"><label for="pk_${k}_freq">Aynı kişiye en sık (saat)</label><input class="inp mono" type="number" id="pk_${k}_freq" value="${+p.freqH || 0}" min="0" max="720" step="1"><span class="muted" style="font-size:11.5px">0 = tarayıcı oturumunda bir kez</span></div>`}</div>`).join('')}
+    ${OTH.length ? `<div class="eyebrow" style="margin-top:6px">Diğer reklam alanları · 1 gün / 7 gün / 30 gün</div>${OTH.map(([k, p]) => `<div class="pkrow"><div class="pkn"><b>${esc(p.name)}</b><small class="muted adsz-n">${sz(k)}</small>${onB(k, p)}</div><div class="fld"><label for="pk_${k}_cap">Aynı anda en fazla</label><input class="inp mono" type="number" id="pk_${k}_cap" value="${p.cap || 1}" min="1" max="50"></div>${(p.p || [0, 0, 0]).map((v, i) => `<div class="fld"><label for="pk_${k}_${i}">${[1, 7, 30][i]} gün</label><input class="inp mono" type="number" id="pk_${k}_${i}" value="${v}" min="0" step="0.01"></div>`).join('')}</div>`).join('')}` : ''}
+    <div class="note note-info" style="font-size:12.5px">Dönüşümlü paketlerde sayfa her yenilendiğinde sıradaki reklam gösterilir; "en fazla reklam" kadar reklamveren aynı alanı paylaşır, hepsi doluysa paket "Dolu" görünür ve ilk boş tarih yazar. Satıştan kaldırdığınız alan Reklam Ver sayfasında görünmez; yayındaki reklamlar süresi bitene kadar gösterilmeye devam eder.</div></div>
+    <div class="panel-f"><button class="btn btn-primary btn-sm">Paketleri kaydet</button></div></form>`; }
+function packsRead() { const num = id => { const el = $('#' + id); return el ? +String(el.value).replace(',', '.') : NaN; }; const out = {};
+  for (const [k, p] of Object.entries(S.packs)) { const x = { on: !!($('#pk_' + k + '_on') || {}).checked }, cap = num('pk_' + k + '_cap');
+    if (!(cap >= 1 && cap <= 50 && cap === Math.floor(cap))) return { err: `${p.name}: en fazla reklam sayısı 1 ile 50 arasında olmalı.` }; x.cap = cap;
+    if (p.fix) { const pr = num('pk_' + k + '_price'), dy = num('pk_' + k + '_days'), fq = $('#pk_' + k + '_freq') ? num('pk_' + k + '_freq') : 0;
+      if (!(pr >= 0)) return { err: `${p.name}: fiyatı kontrol edin (0 ya da daha büyük).` };
+      if (!(dy >= 1 && dy <= 90 && dy === Math.floor(dy))) return { err: `${p.name}: süre 1 ile 90 gün arasında olmalı.` };
+      if (!(fq >= 0 && fq <= 720 && fq === Math.floor(fq))) return { err: `${p.name}: gösterim sıklığı 0 ile 720 saat arasında olmalı.` };
+      Object.assign(x, { price: Math.round(pr * 100) / 100, days: dy, freqH: fq }); }
+    else { const pp = [0, 1, 2].map(i => num('pk_' + k + '_' + i)); if (pp.some(v => !(v >= 0))) return { err: `${p.name}: fiyatları kontrol edin.` }; x.p = pp; }
+    out[k] = x; }
+  return { packs: out }; }
 /* ================== 0.9: e-Gider Pusulası ayar kartı (Yönetim › Para çekme › Ayarlar) — YALNIZ YÖNETİM ==================
    Pusulaya girecek bütün bilgiler tek kartta, gruplu ve sade Türkçe: 1) şirket (düzenleyen) bilgileri — yasal sayfalardaki şirket
    bilgisiyle aynı kayıt, 2) belge numarası, 3) tutar / kesinti / açıklama, 4) alıcı (üye) bilgileri — otomatik, 5) e-Belge entegratörü

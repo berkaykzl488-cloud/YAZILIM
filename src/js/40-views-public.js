@@ -147,13 +147,7 @@ function sItem(s,prem){
   const right = s.sec==='tr' ? `<span class="o" style="color:var(--muted)">${cnt} ilan</span>` : `<span class="o">${open?'<span style="color:var(--warn)">'+left(s.open)+'</span>':'<span style="color:var(--muted)">'+cnt+' ilan</span>'}</span>`;
   return `<a href="#server-${s.id}"${prem?premAttr(s.id):''} class="sitem ${prem?'prem':''}">${logo(s,34)}<div style="min-width:0"><div class="n">${esc(s.name)}</div><div class="m">${s.sec==='tr'?'Resmi · Won, item, karakter':esc(s.lv)+' · '+esc(s.type)}</div></div>${right}</a>`;
 }
-function renderSide(r){ let L=$('#sideL'), R=$('#sideR'); if(!L){ document.body.insertAdjacentHTML('beforeend','<aside id="sideL" class="sidead l" aria-label="Reklam"></aside><aside id="sideR" class="sidead r" aria-label="Reklam"></aside>'); L=$('#sideL'); R=$('#sideR'); }
-  if(window.YANGPAZAR_API||(r||'').startsWith('widget-')||(maintOn()&&!isPanel())||!S.packs.yan){ L.innerHTML=R.innerHTML=''; return; }
-  const P=S.packs.yan, a=liveAds('yan')[0];
-  if(!a){ const e=`<a href="#reklam-ver" class="sidead-in sa-empty" data-act="pick-ad" data-type="yan"><span class="sponsor">160 × 600</span><b>Reklam alanı</b><small>Sağ ve sol birlikte</small><span class="sa-p">Haftalık<br><b>${TL(P.p[1])}</b></span><span class="btn btn-sm btn-primary">Reklam Ver</span></a>`; L.innerHTML=e; R.innerHTML=e; return; }
-  const s=srv(a.server)||{name:a.title||'Reklam',c:['#333','#777'],id:''}; adImp(a);
-  const h=`<a href="${s.id?'#server-'+s.id:'#home'}" data-adc="${a.id}" class="sidead-in" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}<span class="sponsor">Reklam</span>${logo(s,46)}<b>${esc(a.title||s.name)}</b><p>${esc(a.text||'')}</p><span class="sa-cta">İncele →</span></a>`;
-  L.innerHTML=h; R.innerHTML=h; }
+/* renderSide (Site Sol/Sağ, dönüşümlü): 0.9.1'den beri src/js/97-reklam091.js */
 function altBannerHtml(a){const s=srv(a.server)||{name:a.title,c:['#333','#777'],id:''}; adImp(a); return `<a href="#server-${s.id}" data-adc="${a.id}" class="ban altban" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,76)}<span class="sponsor">Reklam</span>${s.type||s.lv?`<div class="altban-m">${s.type?`<span>${esc(s.type)}</span>`:''}${s.lv?`<span>${esc(s.lv)}</span>`:''}</div>`:''}<h3>${esc(a.title||s.name)}</h3><p>${esc(a.text)}</p><span class="altban-go">Server'a git →</span></a>`}
 function bannerHtml(a){const s=srv(a.server)||{name:a.title,c:['#333','#777'],id:''}; adImp(a); return `<a href="#server-${s.id}" data-adc="${a.id}" class="ban" style="--c1:${s.c[0]};--c2:${s.c[1]}">${adMedia(a)}${logo(s,54)}<span class="sponsor">Reklam</span><h3>${esc(a.title||s.name)}</h3><p>${esc(a.text)}</p></a>`}
 
@@ -319,7 +313,7 @@ async function hydrateMedia(){
     for(const id of ids){ try{ const m=await mediaGet(id); if(m) items.push(m);}catch(e){} }
     if(!items.length){ el.remove(); continue; }
     el.innerHTML=items.map((m,i)=>m.video?`<video src="${m.url}" muted loop playsinline autoplay ${i?'hidden':''}></video>`:`<img src="${m.url}" alt="" ${i?'hidden':''}>`).join('');
-    el.closest('.slide,.ban,.pop')?.classList.add('has-media');
+    el.closest('.slide,.ban,.pop,.sidead-in,.ygr-box')?.classList.add('has-media');
   }
 }
 setInterval(()=>{ document.querySelectorAll('.admedia[data-ok]').forEach(el=>{ const k=[...el.children]; if(k.length<2) return; const i=k.findIndex(c=>!c.hidden); k[i].hidden=true; const n=k[(i+1)%k.length]; n.hidden=false; if(n.tagName==='VIDEO'){try{n.currentTime=0;n.play()}catch(e){}} }); },5000);

@@ -110,7 +110,7 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     const up = await pcall(M, 'PUT', 'admin/ex/markets', { place: 'CH2 · Mavi bayrak · Gardiyan yanı', markets: [{ id: X1, on: true, server: SV, unit: '100M', buy: 12.5, max: 10 }, { id: X2, on: true, server: ST, unit: '1 Won', buy: 1299.9, max: 1180 }] });
     // 0.9: kur elle girilmez; "son bilinen R" ile başlangıç fiyatı (PVP R 11,36 → AL 12,50; TR R 1.181,73 → AL 1.299,90)
     sq(`UPDATE yp_ex_markets SET ref=1136 WHERE id=${X1.slice(1)}`); sq(`UPDATE yp_ex_markets SET ref=118173 WHERE id=${X2.slice(1)}`);
-    ok('iki pazar açık: PVP 12,50 / en fazla 11,36; TR 1.299,90 / en fazla 1.181,73', !a1.err && !a2.err && !up.err && sq(`SELECT COUNT(*) FROM yp_ex_markets WHERE is_on=1`) === '2', JSON.stringify([a1.err, a2.err, up.err, up.fields, XS]));
+    ok('iki pazar açık: PVP 12,50 / en fazla 11,92; TR 1.299,90 / en fazla 1.240,81', !a1.err && !a2.err && !up.err && sq(`SELECT COUNT(*) FROM yp_ex_markets WHERE is_on=1`) === '2', JSON.stringify([a1.err, a2.err, up.err, up.fields, XS]));
     const st = await pcall(M, 'POST', 'admin/staff', { name: 'Operator', email: 'op@yangpazar.com', ad: 'Oper', soyad: 'Atör', password: 'Calisan-Sifre-9', perms: ['borsa'] });
     ok('[borsa] operatör oluşturuldu', !st.err, JSON.stringify(st));
 
@@ -159,8 +159,8 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     const card = (p, x) => p.evaluate(x => { const c = document.querySelector(`#bxGrid .bx-card[data-id="${x}"]`); if (!c) return null; const r = s => (c.querySelector(s) || {}).textContent || '';
       return { sat: r('.bx-row.sat .bx-p'), satS: r('.bx-row.sat .bx-s'), al: r('.bx-row.al .bx-p'), alS: r('.bx-row.al .bx-s'), satL: c.querySelector('.bx-row.sat').getAttribute('aria-label'), alL: c.querySelector('.bx-row.al').getAttribute('aria-label'), alDis: c.querySelector('.bx-row.al').disabled }; }, x);
     let c1 = await card(V, X1), c2 = await card(V, X2);
-    ok('PVP kart: SAT en fazla ₺11,36, AL ₺12,50; satıcı yokken fiyat görünür + "Şu an satıcı yok", AL açık', c1 && c1.sat === TLs(11.36) && c1.al === TLs(12.5) && /Şu an satıcı yok/.test(c1.alS) && !c1.alDis && /İlk fiyatı sen belirle/.test(c1.satS), JSON.stringify(c1));
-    ok('TR kart: SAT ₺1.181,73 / AL ₺1.299,90 (uzun fiyat küçük yazı)', c2 && c2.sat === TLs(1181.73) && c2.al === TLs(1299.9) && await V.evaluate(x => !!document.querySelector(`#bxGrid .bx-card[data-id="${x}"] .bx-p.long`), X2), JSON.stringify(c2));
+    ok('PVP kart: SAT en fazla ₺11,92 (R 11,36 × 1,05), AL ₺12,50; satıcı yokken fiyat görünür + "Şu an satıcı yok", AL açık', c1 && c1.sat === TLs(11.92) && c1.al === TLs(12.5) && /Şu an satıcı yok/.test(c1.alS) && !c1.alDis && /İlk fiyatı sen belirle/.test(c1.satS), JSON.stringify(c1));
+    ok('TR kart: SAT ₺1.240,81 (R × 1,05) / AL ₺1.299,90 (uzun fiyat küçük yazı)', c2 && c2.sat === TLs(1240.81) && c2.al === TLs(1299.9) && await V.evaluate(x => !!document.querySelector(`#bxGrid .bx-card[data-id="${x}"] .bx-p.long`), X2), JSON.stringify(c2));
     ok('erişilebilir etiket: "siteye sat: birim başına en fazla … bakiyene", "al: birim fiyat …"', /siteye sat, birim başına en fazla/.test(c1.satL) && /satın al, birim fiyat ₺12,50/.test(c1.alL), c1.satL + ' | ' + c1.alL);
     ok('"stokta" / "hemen" ifadesi yok', !/stokta|hemen/i.test(await txt(V, '#app .bxv')));
     await chk(V, 'borsa-ziyaretci'); await shot(V, '04-borsa-izgara-ziyaretci', true);
@@ -213,7 +213,7 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
         return document.documentElement.scrollWidth <= innerWidth && r.right <= innerWidth && r.left >= 0 && r.bottom <= b.bottom && r.top >= b.top; })); }
     await C.fill('#ex_qty', '20'); await C.fill('#ex_price', '12'); await C.dispatchEvent('#ex_price', 'input');
     await C.click('#modal [data-foot="1"] [data-act=bx-step]'); await C.waitForTimeout(200);
-    ok('tavan üstü fiyat (12 > 11,36): adım 1\'de kalır', (await txt(C, '#bx_stp')) === '1/2' && !await C.isVisible('#exf_f1'));
+    ok('tavan üstü fiyat (12 > 11,92): adım 1\'de kalır', (await txt(C, '#bx_stp')) === '1/2' && !await C.isVisible('#exf_f1'));
     await C.fill('#ex_price', '9'); await C.dispatchEvent('#ex_price', 'input');
     ok('satılırsa bakiyene: 20 × 9 = 180', (await txt(C, '#ex_tot')).replace(/\s/g, '') === TLs(180).replace(/\s/g, '') && /20 × ₺9,00/.test(await txt(C, '#bx_sum')));
     await shot(C, '07-sat-adim1');

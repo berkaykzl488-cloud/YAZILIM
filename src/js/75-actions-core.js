@@ -42,18 +42,7 @@ function mUser(id){ const U=user(id); const ords=S.orders.filter(o=>o.buyer===id
     <details class="faq"><summary>Tüm bakiye hareketleri (${tx.length})</summary>${tx.length?`<div class="tbl-w"><table class="tbl"><thead><tr><th>Tarih</th><th>İşlem</th><th class="num">Tutar</th></tr></thead><tbody>${tx.slice(0,80).map(t=>`<tr><td style="white-space:nowrap">${dtstr(t.t)}</td><td>${esc(t.l)}</td><td class="num ${t.a<0?'neg':'pos'}">${t.a>0?'+':''}${TL(t.a)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Hareket yok.</p>'}</details>
     <div class="eyebrow">Siparişleri (${ords.length})</div><div class="feed">${ords.slice(0,8).map(o=>`<div><span><a href="#siparis-${o.id}" data-act="close" style="text-decoration:underline">#${o.id}</a> · ${o.buyer===id?'Aldı':'Sattı'} · ${esc(o.title)}</span><span class="pill p-${o.status}">${ST[o.status]}</span></div>`).join('')||'<div><span class="muted">Sipariş yok</span></div>'}</div></div></div>`); }
 function mExFix(id){ const o=S.exOrders.find(x=>x.id===id); modal(mWrap(`Borsa #${id} · bilgileri güncelle`,`<form class="stack" data-form="exfix" data-id="${id}"><div class="note note-warn">${esc(o.note||'Operatör bilgilerinizi kontrol etmenizi istedi.')}</div>${exFieldsHtml(o.f,'fx_',exSet(o.dir))}<button class="btn btn-primary">Güncelle ve tekrar sıraya al</button></form>`)); }
-function showPopup(force){
-  const ads=liveAds('popup'); if(!ads.length){ if(force) toast('Yayında popup reklam yok.',true); return; }
-  const a=ads[Math.floor(Math.random()*ads.length)], s=srv(a.server)||{name:a.title,c:['#333','#777'],id:''}; if(!force){ adImp(a); save(); }
-  let n=3;
-  modal(`<div class="pop" data-adc="${force?'':a.id}" style="--c1:${s.c[0]};--c2:${s.c[1]}" role="dialog" aria-label="Reklam">${adMedia(a)}<span class="sponsor">Sponsorlu</span><button type="button" class="pop-x" data-act="pop-x" id="popX" disabled aria-label="Kapat">${n} sn</button>
-    <div class="pop-in">${logo(s,96)}<div class="chips" style="justify-content:center"><span class="chip" style="background:rgba(0,0,0,.28);color:#fff">${esc(s.lv||'')}</span><span class="chip" style="background:rgba(0,0,0,.28);color:#fff">${esc(s.type||'')}</span></div><h2>${esc(s.name)}</h2><p><b>${esc(a.title)}</b><br>${esc(a.text)}</p>
-    <div class="hstack" style="justify-content:center;margin-top:6px"><a class="btn btn-primary" href="#server-${s.id}" data-act="close">Hemen İncele</a><a class="btn" style="background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.5)" href="${esc(safeUrl(s.url||'#'))}" target="_blank" rel="noopener">Web sitesi ↗</a></div></div></div>`,true);
-  if(popTimer) clearInterval(popTimer);
-  popTimer=setInterval(()=>{ n--; const x=$('#popX'); if(!x){clearInterval(popTimer);popTimer=null;return;}
-    if(n<=0){ x.disabled=false; x.textContent='×'; const mb=$('.mb'); if(mb) mb.dataset.lock='0'; clearInterval(popTimer); popTimer=null; x.focus(); }
-    else x.textContent=n+' sn'; },1000);
-}
+/* showPopup (Pop-up Reklam 650 × 450, dönüşümlü): 0.9.1'den beri src/js/97-reklam091.js */
 
 /* ================== işlemler ================== */
 const DPLACE=['Mavi bayrak gardiyanı','Pazar alanı depocu'];

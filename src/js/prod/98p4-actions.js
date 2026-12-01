@@ -55,7 +55,7 @@ p2F('exoffmsg', async () => { const j = await call('PUT', 'admin/ex/offmsg', { m
 const p4SetResp = j => { p4SetApply(j.data); API.cache['adm:ex:set'] = { v: j.data, t: Date.now() }; needDrop('ex:pub'); ui.admDirty = false; document.querySelectorAll('form[data-dirty]').forEach(x => delete x.dataset.dirty); if (j.msg) toast(j.msg); render(); };
 /* 0.9 fiyat ve ayarlar: kur girilmez; makas, asgari kâr, referans emir sayısı, bölme hakkı + serverlar (aç/kapat, birim) */
 p2F('exrates', async () => { const L = S.exchange.filter(x => $('#xr_on_' + x.id)).map(x => ({ id: x.id, on: $('#xr_on_' + x.id).checked, server: v_('xr_s_' + x.id), unit: v_('xr_u_' + x.id).trim() }));
-  const model = { spread: v_('exm_spread'), minProfit: v_('exm_minProfit'), refN: v_('exm_refN'), maxSplit: v_('exm_maxSplit') };
+  const model = { spread: v_('exm_spread'), minProfit: v_('exm_minProfit'), refN: v_('exm_refN'), maxSplit: v_('exm_maxSplit'), sellCap: v_('exm_sellCap') };
   p4SetResp(await call('PUT', 'admin/ex/markets', { place: v_('ex_pl').trim(), model, markets: L }, { silent: true })); needDrop('adm:ex:list', 'adm:today'); }, 'borsa_ayar');
 /* 0.9 operatör adım 3: parça teslim edildi / teslim alınamadı (onaylı) */
 p2A('ex-pdel', async (d) => { const j = await p4Op(d.id, 'parts/' + p4enc(d.p) + '/deliver', {}); if (j.data.order && j.data.order.status === 'tamam') { ui.exStep = { id: d.id, s: 2 }; render(); } }, 'borsa');

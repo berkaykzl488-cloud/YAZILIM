@@ -1,8 +1,9 @@
 /* ================== yang borsası (0.9 modeli — docs/BORSA-MODEL-0.9.md) ==================
    Kur elle girilmez. R = en ucuz N açık satış emrinin birim fiyat ortalaması; AL = R × (1 + makas) (alıcı öder, sipariş anında sabit);
-   SAT tavanı = R. Eşleşme otomatik: kalanın tamamını karşılayan en ucuz tek emir; yoksa en fazla "bölme hakkı" kadar emirle tamamlayan
+   SAT tavanı = R × (1 + tavan payı, varsayılan %5) — fiyat yukarı da gidebilsin. R'de aşırı ucuz emir (en ucuz N'in ortancasının yarısından ucuz)
+   sayılmaz; o emir satışta kalır, ilk o eşleşir. Eşleşme otomatik: kalanın tamamını karşılayan en ucuz tek emir; yoksa en fazla "bölme hakkı" kadar emirle tamamlayan
    en ucuz birleşim; o da yoksa en ucuz emirlerden doldurulur, kalan bekler. Asgari kârı sağlamayan emirle eşleşilmez.
-   exRefK / exAlK / exOkK / exPlanK: kuruş üzerinde saf işlevler (sunucudaki YP\Exchange\Engine ile birebir; tests/http/p4-parity.php).
+   exRefK / exAlK / exCapK / exMaxCapBp / exOkK / exPlanK: kuruş üzerinde saf işlevler (sunucudaki YP\Exchange\Engine ile birebir; tests/http/p4-parity.php).
    exSyncAll / exAutoMatch / exDeliverPart / exFailPart / exCancelRest: demo durumunda (tarayıcı) aynı kurallar; prod sunucudan alır. */
 const EXS={bekliyor:'Eşleşme bekleniyor',islemde:'Teslim ediliyor',bilgi:'Bilgi istendi',kismen:'Kısmen teslim edildi',tamam:'Tamamlandı',iptal:'İptal edildi'};
 const EXP={bekliyor:'p-bekliyor',islemde:'p-odendi',bilgi:'p-itiraz',kismen:'p-teslim',tamam:'p-tamam',iptal:'p-iade'};
@@ -18,7 +19,11 @@ const exOpenSt = st => ['bekliyor','islemde','bilgi','kismen'].includes(st);
 const exGroup = st => st==='tamam'?'tamam':st==='iptal'?'iptal':st==='kismen'?'kismen':'bekliyor';
 /* ---------- saf işlevler (kuruş) ---------- */
 const exK = v => Math.round((+v||0)*100);
-function exRefK(prices,n){ const L=prices.slice(0,Math.max(1,n|0)); if(!L.length) return null; const s=L.reduce((a,b)=>a+b,0), c=L.length; return Math.floor((2*s+c)/(2*c)); }
+function exRefK(prices,n){ let L=prices.slice(0,Math.max(1,n|0)).map(v=>v|0); if(!L.length) return null; if(L.length>=3){ const med=L[(L.length-1)>>1]; L=L.filter(p=>2*p>=med); }
+  const s=L.reduce((a,b)=>a+b,0), c=L.length; return Math.floor((2*s+c)/(2*c)); }
+function exCapK(r,cp){ return r==null?null:Math.floor(r*(10000+Math.max(0,cp))/10000); }
+/** izin verilen en yüksek SAT tavanı payı (baz puan): (1 + tavan) < (1 + makas)(1 − asgari kâr) */
+function exMaxCapBp(sp,mp){ const x=(10000+sp)*(10000-mp); return Math.ceil(x/10000)-10000-1; }
 function exAlK(r,sp){ return r==null?null:Math.floor((2*r*(10000+Math.max(0,sp))+10000)/20000); }
 function exOkK(b,s,mp){ return b>0&&(b-s)*10000>=Math.max(0,mp)*b; }
 function exMaxSellK(b,mp){ return Math.floor(b*(10000-Math.max(0,mp))/10000); }
@@ -37,10 +42,10 @@ function exPlanK(E,need,partsLeft){ need=need|0; if(need<=0||!E.length) return [
   if(best!==null) return fill(best)[1];
   return fill([...Array(K).keys()])[1]; }
 /* ---------- ayarlar ve fiyatlar ---------- */
-const exModel = () => ({ sp:exK(S.set.exSpread!=null?S.set.exSpread:10), mp:exK(S.set.exMinProfit!=null?S.set.exMinProfit:3), n:Math.max(1,+S.set.exRefN||5), ms:Math.max(1,+S.set.exMaxSplit||3) });
+const exModel = () => ({ sp:exK(S.set.exSpread!=null?S.set.exSpread:10), mp:exK(S.set.exMinProfit!=null?S.set.exMinProfit:3), n:Math.max(1,+S.set.exRefN||5), ms:Math.max(1,+S.set.exMaxSplit||3), cp:exK(S.set.exSellCap!=null?S.set.exSellCap:5) });
 /** demo: pazarın R / AL / tavan değerleri kitaptan (kitap boşsa son bilinen R: x.refLast) */
 function exPriceOf(x){ const c=exModel(), B=exBook(x); let r=exRefK(B.map(o=>exK(o.price)),c.n), live=r!=null; if(!live&&x.refLast>0) r=exK(x.refLast);
-  return {ref:r==null?null:r/100, al:r==null?null:exAlK(r,c.sp)/100, cap:r==null?null:r/100, live, n:B.length}; }
+  return {ref:r==null?null:r/100, al:r==null?null:exAlK(r,c.sp)/100, cap:r==null?null:exCapK(r,c.cp)/100, live, n:B.length}; }
 /** demo: tüm pazarlarda buy (AL) / max (SAT tavanı) / ref alanlarını kitaba göre günceller. Prod (97p4) sunucu değerlerini kullanır. */
 function exSyncAll(){ (S.exchange||[]).forEach(x=>{ const p=exPriceOf(x); if(p.live) x.refLast=p.ref; x.ref=p.ref; x.buy=p.al; x.max=p.cap; x.live=p.live; x.n=p.n; }); }
 /** sipariş için uygun emirler (kâr şartı, kendi emri hariç) kuruşla */

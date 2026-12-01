@@ -38,6 +38,8 @@ const kur = () => sh('bash', ['-c', `J="${RUN}/k.jar"; k(){ c=$(curl -s -b $J -c
 k action=env; k action=dbsave driver=sqlite "sqlite_path=${DBF()}"; k action=schema; k action=site site_name="Yang P5" site_url="${B}"
 k action=admin name=Yonetici email=admin@yangpazar.com password=${APW} password2=${APW}; k action=finish`]);
 const img = path.join(RUN, 'ad.png');
+const imgG = path.join(RUN, 'giris.png'), imgY = path.join(RUN, 'yan.png');
+sh('php', ['-r', 'foreach ([[$argv[1],960,930,"SITE GIRIS 960x930",[30,90,160]],[$argv[2],230,950,"SOL/SAG",[150,60,20]]] as $x) { $i=imagecreatetruecolor($x[1],$x[2]); imagefill($i,0,0,imagecolorallocate($i,...$x[4])); imagestring($i,5,20,40,$x[3],imagecolorallocate($i,255,255,255)); imagepng($i,$x[0]); }', imgG, imgY]);
 sh('php', ['-r', '$i=imagecreatetruecolor(300,250); imagefill($i,0,0,imagecolorallocate($i,190,40,60)); imagestring($i,5,40,110,"YENI SERVER",imagecolorallocate($i,255,255,255)); imagepng($i,$argv[1]);', img]);
 
 (async () => {
@@ -98,9 +100,10 @@ sh('php', ['-r', '$i=imagecreatetruecolor(300,250); imagefill($i,0,0,imagecolora
     /* ---------- 4. A: Reklam Ver ---------- */
     await A.reload(); await A.waitForSelector('#hdr');
     await nav(A, 'reklam-ver', 700);
-    ok('Reklam Ver sayfası canlı ("yakında" yok), paketler ve takvim', await at(A, 'reklam-ver') && !(await txt(A, '#app')).includes('çok yakında') && await A.locator('#app .packs .pack').count() === 7 && await A.locator('#adCal .cal-d').count() === 42);
+    ok('Reklam Ver sayfası canlı ("yakında" yok), paketler ve takvim', await at(A, 'reklam-ver') && !(await txt(A, '#app')).includes('çok yakında') && await A.locator('#app .adpk3 .adpk').count() === 3 && await A.locator('#app .packs .pack').count() === 5 && await A.locator('#adCal .cal-d').count() === 42);
     ok('0.9 Reklam Ver: görsel ölçüleri tablosu (1200 × 400, 300 × 250, 300 × 600) ve "Telefonda" sütunu', await A.evaluate(() => { const t = document.querySelector('#app table.adsz'); if (!t) return false; const x = t.innerText; return /Telefonda/.test(x) && /1200 × 400/.test(x) && /300 × 250/.test(x) && /300 × 600/.test(x) && /esnetilmez|kırpılır/.test(document.querySelector('#app').innerText); }));
-    await A.click('#app .packs [data-act=pick-ad][data-type=banner]'); await A.waitForTimeout(600);
+    await A.evaluate(() => { document.querySelector('#app details.adoth').open = true; });
+    await A.click('#app .packs [data-act=ad-pick][data-type=banner]'); await A.waitForTimeout(600);
     ok('banner seçildi: ölçü notu ve görsel alanı', (await txt(A, '#app')).includes('300 × 250') && await A.locator('#ad_media').count() === 1);
     await A.click('label[for=dur0]'); await A.waitForTimeout(300);
     await A.locator('#adCal .cal-d:not([disabled])').first().click(); await A.waitForTimeout(250);
@@ -133,6 +136,79 @@ sh('php', ['-r', '$i=imagecreatetruecolor(300,250); imagefill($i,0,0,imagecolora
     ok('ana sayfa: onaylı banner sağ sütunda, görseliyle', await until(V, id => { const a = document.querySelector(`#app .rcol .ban[data-adc="a${id}"]`); return a && a.querySelector('.admedia[data-ok] img'); }, AD) && (await V.locator('#app .rcol').first().textContent()).includes('Büyük açılış'));
     ok('gösterim sayacı (beacon) sunucuya ulaştı', await (async () => { for (let i = 0; i < 20; i++) { if (+sq(`SELECT views FROM yp_ads WHERE id=${AD}`) >= 1) return true; await sleep(300); } return false; })());
     await shot(V, 'ana-sayfa-banner', false);
+
+    /* ---------- 5b. 0.9.1 reklam paketleri: fiyatı yönetim girer, Sitede Göster, Paketi Seç, giriş reklamı, sol/sağ ---------- */
+    const adPost = (p, b) => p.evaluate(b => call('POST', 'ads', b, { quiet: true, silent: true, key: 'k' + Date.now() + Math.floor(Math.random() * 1e9) }).then(j => j.data, e => ({ err: e.error || e.code, http: e.http })), b);
+    await nav(M, 'yonetim/reklam/fiyatlar', 1000);
+    ok('Paket yönetimi: üç paket için fiyat / süre / en fazla reklam / sıklık alanları', await M.locator('#pk_giris_price').count() === 1 && await M.locator('#pk_popup_days').count() === 1 && await M.locator('#pk_yan_cap').count() === 1 && await M.locator('#pk_giris_freq').count() === 1 && await M.inputValue('#pk_giris_price') === '0');
+    await M.fill('#pk_giris_price', '300'); await M.fill('#pk_yan_price', '200'); await M.fill('#pk_popup_price', '150');
+    await M.click('form[data-form=packs] .panel-f button'); await M.waitForTimeout(800);
+    ok('fiyatlar sunucuya kaydedildi (giriş 300, sol/sağ 200, pop-up 150)', JSON.parse(sq("SELECT v FROM yp_settings WHERE k='packs'") || '{}').giris.price === 300 && JSON.parse(sq("SELECT v FROM yp_settings WHERE k='packs'")).yan.price === 200);
+    await shot(M, 'yonetim-reklam-paketler');
+    await A.evaluate(() => apiReboot(true)); await A.waitForTimeout(600); await nav(A, 'reklam-ver', 900);
+    ok('Reklam Ver: üç paket kartı önde (Dönüşümlü · her yenilemede farklı · en fazla 5, 7 gün, ölçüler, Sitede Göster / Paketi Seç)', await A.evaluate(() => { const C = [...document.querySelectorAll('#app .adpk3 .adpk')]; return C.length === 3 && C.map(c => c.dataset.k).join() === 'giris,popup,yan'
+      && /Genişlik 960px, Yükseklik 930px/.test(C[0].innerText) && /650px, Yükseklik 450px/.test(C[1].innerText) && /Sol \/ Sağ/.test(C[2].innerText) && /230px, Yükseklik 950px/.test(C[2].innerText)
+      && C.every(c => /her yenilemede farklı reklam · en fazla 5 reklam/.test(c.innerText) && /7 gün/.test(c.innerText) && c.querySelector('[data-act=ad-show]') && c.querySelector('[data-act=ad-pick]')) && /300,00/.test(C[0].innerText); }));
+    await shot(A, 'reklam-ver-paketler-1280');
+    await A.click('.adpk[data-k=giris] [data-act=ad-show]'); await A.waitForTimeout(300);
+    ok('Sitede Göster (giriş): tam ekran önizleme 960 × 930 yer tutucu, kapat düğmesi görünür', await A.evaluate(() => { const b = document.querySelector('#ygiris.prev .ygr-box'), x = document.querySelector('.ygr-x'); if (!b || !x) return false; const r = b.getBoundingClientRect(), q = x.getBoundingClientRect(); return Math.abs(r.width / r.height - 960 / 930) < 0.01 && q.top >= 0 && q.right <= innerWidth && /960 × 930/.test(b.innerText); }));
+    await shot(A, 'onizleme-giris-1280', false); await A.click('.ygr-x');
+    await A.click('.adpk[data-k=popup] [data-act=ad-show]'); await A.waitForTimeout(300);
+    ok('Sitede Göster (pop-up): 650 × 450', await A.evaluate(() => { const r = document.querySelector('#modal .pop.pimg').getBoundingClientRect(); return Math.round(r.width) === 650 && Math.round(r.height) === 450; }));
+    await shot(A, 'onizleme-popup-1280', false); await A.click('#modal .pop-x');
+    await A.click('.adpk[data-k=yan] [data-act=ad-show]'); await A.waitForTimeout(300);
+    ok('Sitede Göster (sol/sağ, dar ekran): yerleşim önizlemesi ve "1700 px" notu', await A.locator('#modal .adprv-m .sd').count() === 2 && /1700 px/.test(await txt(A, '#modal')));
+    await shot(A, 'onizleme-yan-1280', false); await A.click('#modal [data-act=close]');
+    await A.click('.adpk[data-k=giris] [data-act=ad-pick]'); await A.waitForTimeout(700);
+    ok('Paketi Seç: satın alma formu (7 gün · ₺300, bağlantı alanı, görsel zorunlu)', /Site Giriş Reklamı · paketi satın al/.test(await txt(A, '#adForm')) && await A.locator('#ad_link').count() === 1 && await A.locator('input[name=dur]').count() === 0 && /300,00/.test(await txt(A, '#adForm .adpk-sum')));
+    await A.setInputFiles('#ad_media', img); await A.waitForTimeout(600);
+    ok('yanlış oranlı görsel (300 × 250): açık uyarı', await until(A, () => { const n = document.querySelector('#adMediaChk .note-bad'); return n && /300 × 250/.test(n.innerText) && /960 × 930/.test(n.innerText); }));
+    await A.locator('#adCal .cal-d:not([disabled])').first().click(); await A.waitForTimeout(250);
+    await A.click('#app form[data-form=buyad] button.btn-primary');
+    ok('yanlış oranla gönderilmez', await toast(A, 'Görsel ölçüsü uygun değil'));
+    await A.setInputFiles('#ad_media', imgG); await A.waitForTimeout(600);
+    ok('960 × 930 görsel: "ölçü uygun"', await until(A, () => /ölçü uygun/.test((document.querySelector('#adMediaChk') || {}).innerText || '')));
+    await A.fill('#ad_link', 'https://server.example/kayit');
+    await A.locator('#adCal .cal-d:not([disabled])').first().click(); await A.waitForTimeout(250);
+    await A.click('#app form[data-form=buyad] button.btn-primary');
+    ok('giriş reklamı satın alındı: 7 gün, 300 TL, bağlantı, görsel', await toast(A, 'Rezervasyon alındı', 12000) && sq("SELECT days||'/'||price||'/'||link FROM yp_ads WHERE type='giris' ORDER BY id DESC LIMIT 1") === '7/30000/https://server.example/kayit');
+    const G1 = sq("SELECT id FROM yp_ads WHERE type='giris' ORDER BY id DESC LIMIT 1");
+    const ap = await pcall(M, 'POST', `admin/ads/a${G1}/approve`, {});
+    const g2 = await adPost(M, { type: 'giris', start: Date.now(), server: sq("SELECT 'sv'||id FROM yp_servers WHERE sec='pvp' ORDER BY id LIMIT 1"), title: 'İkinci giriş reklamı', text: 'Dönüşüm testi' });
+    const y1 = await adPost(M, { type: 'yan', start: Date.now(), server: sq("SELECT 'sv'||id FROM yp_servers WHERE sec='pvp' ORDER BY id LIMIT 1"), title: 'Sol/Sağ 1', text: 'Yan reklam bir' });
+    const y2 = await adPost(M, { type: 'yan', start: Date.now(), server: sq("SELECT 'sv'||id FROM yp_servers WHERE sec='pvp' ORDER BY id LIMIT 1"), title: 'Sol/Sağ 2', text: 'Yan reklam iki' });
+    ok('onay + yönetimden 1 giriş ve 2 sol/sağ reklamı (ücretsiz, onaylı)', !ap.err && !g2.err && !y1.err && !y2.err && sq("SELECT COUNT(*) FROM yp_ads WHERE type IN ('giris','yan') AND status='onayli'") === '4', JSON.stringify([ap, g2, y1, y2].map(x => x && (x.err ? x : 'ok'))));
+    for (const [W, H] of [[390, 844], [1280, 900]]) {
+      const G = await mk('giris-' + W, { width: W, height: H }); await G.goto(B + '/metin2-pvp'); await G.waitForSelector('#hdr');
+      const g = await until(G, () => !!document.querySelector('#ygiris .ygr-box'), null, 6000);
+      const gm = g && await G.evaluate(() => { const r = document.querySelector('#ygiris .ygr-box').getBoundingClientRect(), x = document.querySelector('.ygr-x').getBoundingClientRect();
+        return { w: r.width, ar: r.width / r.height, fit: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, x: x.top >= 0 && x.right <= innerWidth && x.width > 30, id: document.querySelector('#ygiris [data-adc]').dataset.adc, ov: document.documentElement.scrollWidth <= innerWidth }; });
+      ok(`${W}px: Site Giriş Reklamı tam ekran, oran korunur (960:930), ekrana sığar, kapat düğmesi görünür, yatay taşma yok`, g && Math.abs(gm.ar - 960 / 930) < 0.01 && gm.fit && gm.x && gm.ov && gm.w <= Math.min(960, W - 24) + 1, JSON.stringify(gm));
+      await until(G, () => !!document.querySelector('#ygiris .admedia img, #ygiris .ygr-fb'), null, 4000); await shot(G, `giris-${W}`, false);
+      await G.click('.ygr-x'); await G.waitForTimeout(200);
+      ok(`${W}px: kapatılınca kalkar; yeniden yüklemede (aynı oturum) tekrar çıkmaz`, !(await G.locator('#ygiris').count()) && await (async () => { await G.reload(); await G.waitForSelector('#hdr'); await G.waitForTimeout(1200); return !(await G.locator('#ygiris').count()); })());
+      if (W === 1280) { await G.evaluate(() => sessionStorage.removeItem('yp_adf_giris')); await G.reload(); await G.waitForSelector('#hdr');
+        await until(G, () => !!document.querySelector('#ygiris [data-adc]'), null, 6000); const id2 = await G.evaluate(() => (document.querySelector('#ygiris [data-adc]') || {}).dataset?.adc);
+        ok('dönüşüm: yeni oturumda / yenilemede sıradaki giriş reklamı gelir (farklı reklam)', !!id2 && id2 !== gm.id, gm.id + ' → ' + id2); }
+      await G.waitForTimeout(2500); await G.context().close(); }
+    ok('giriş reklamı gösterimi sayıldı (beacon)', await (async () => { for (let i = 0; i < 20; i++) { if (+sq(`SELECT COALESCE(SUM(views),0) FROM yp_ads WHERE type='giris'`) >= 1) return true; await sleep(300); } return false; })());
+    { const Y = await mk('yan-1920', { width: 1920, height: 1080 }); await Y.goto(B + '/metin2-pvp'); await Y.waitForSelector('#hdr');
+      if (await until(Y, () => !!document.querySelector('.ygr-x'), null, 4000)) await Y.click('.ygr-x');
+      await Y.waitForTimeout(400);
+      const sd = () => Y.evaluate(() => { const L = document.querySelector('#sideL'), R = document.querySelector('#sideR'), w = document.querySelector('#app .wrap'), a = L.querySelector('[data-adc]'), b = R.querySelector('[data-adc]');
+        const lr = L.getBoundingClientRect(), rr = R.getBoundingClientRect(), wr = w.getBoundingClientRect(), ir = L.firstElementChild.getBoundingClientRect();
+        return { vis: getComputedStyle(L).display !== 'none' && getComputedStyle(R).display !== 'none', w: Math.round(lr.width), ar: ir.width / ir.height, noOv: lr.right <= wr.left && rr.left >= wr.right, l: a && a.dataset.adc, r: b && b.dataset.adc }; });
+      const s1 = await sd();
+      ok('1920px: Site Sol/Sağ iki yanda, en fazla 230 px, oran 230:950, içerikle çakışmaz, sol ve sağda farklı reklam', s1.vis && s1.w <= 230 && Math.abs(s1.ar - 230 / 950) < 0.01 && s1.noOv && s1.l && s1.r && s1.l !== s1.r, JSON.stringify(s1));
+      await shot(Y, 'yan-1920', false);
+      await Y.reload(); await Y.waitForSelector('#hdr'); await Y.waitForTimeout(800); const s2 = await sd();
+      ok('sayfa yenilenince sol/sağda sıradaki reklam', s2.l && s2.l !== s1.l, s1.l + ' → ' + s2.l);
+      await Y.setViewportSize({ width: 1600, height: 900 }); await Y.waitForTimeout(200);
+      ok('1600px (tablet / dar masaüstü): sol/sağ gizli', await Y.evaluate(() => getComputedStyle(document.querySelector('#sideL')).display === 'none'));
+      await Y.context().close(); }
+    ok('yöneticiye giriş reklamı gösterilmez', !(await M.locator('#ygiris').count()));
+    // sonraki adımlardaki ziyaretçi / üye pencerelerinde giriş reklamı çıkmasın: giriş reklamları durdurulur
+    for (const id of sq("SELECT GROUP_CONCAT(id) FROM yp_ads WHERE type='giris' AND active=1").split(',').filter(Boolean)) await pcall(M, 'POST', `admin/ads/a${id}/toggle`, {});
 
     /* ---------- 6. şans çarkı ---------- */
     await nav(A, 'cekilis', 800);

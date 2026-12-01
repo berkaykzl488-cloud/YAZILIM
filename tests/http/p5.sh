@@ -255,6 +255,44 @@ chk "onayda server oluşturuldu ve reklama bağlandı" '[ "$CODE" = 200 ] && [ -
 api "$J_RK" POST ads "{\"type\":\"slider\",\"dur\":1,\"start\":$TODAY,\"server\":\"sv1\",\"text\":\"Site kampanyası\"}" -H "X-CSRF-Token: $CS_RK" -H "Idempotency-Key: $(ik)"
 chk "[reklam] çalışanı: ücretsiz, onaylı, defter kaydı yok" '[ "$CODE" = 200 ] && [ "$(j .data.ad.status)" = onayli ] && [ "$(j .data.ad.price)" = 0 ] && [ "$(sq "SELECT COUNT(*) FROM yp_journal WHERE ref_id='\''$(j .data.ad.id)'\''")" = 0 ]'
 
+echo "=== 5b. 0.9.1 reklam paketleri: Site Giriş (960×930) / Pop-up (650×450) / Site Sol/Sağ (230×950) ==="
+api "$J_X" GET boot ""
+chk "boot: üç paket önde, sabit ölçü, 7 gün, dönüşümlü en fazla 5, fiyat 0 (yönetimden)" '[ "$(j ".data.packs | keys_unsorted | .[0:3] | join(\",\")")" = "giris,popup,yan" ] && [ "$(j .data.packs.giris.w)x$(j .data.packs.giris.h)" = 960x930 ] && [ "$(j .data.packs.popup.w)x$(j .data.packs.popup.h)" = 650x450 ] && [ "$(j .data.packs.yan.w)x$(j .data.packs.yan.h)" = 230x950 ] && [ "$(j .data.packs.giris.days)" = 7 ] && [ "$(j .data.packs.giris.cap)" = 5 ] && [ "$(j .data.packs.giris.price)" = 0 ] && [ "$(j .data.packs.giris.fix)" = 1 ]'
+php -r 'foreach ([["g_ok",960,930],["g_2x",1920,1860],["g_bad",800,600]] as $x) { $i=imagecreatetruecolor($x[1],$x[2]); imagefill($i,0,0,imagecolorallocate($i,30,90,160)); imagepng($i,$argv[1]."/".$x[0].".png"); }' "$RUN"
+up "$J_D" "$CS_D" "$RUN/g_ok.png" ad; MG1="$(j .data.media.id)"
+up "$J_D" "$CS_D" "$RUN/g_bad.png" ad; MGB="$(j .data.media.id)"
+up "$J_D" "$CS_D" "$RUN/g_2x.png" ad; MG2="$(j .data.media.id)"
+api "$J_D" POST ads "{\"type\":\"giris\",\"start\":$D5,\"server\":\"sv1\",\"media\":[\"$MG1\"]}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"
+chk "fiyatı belirlenmemiş paket (0) satılmaz → 409 ad_price" '[ "$CODE" = 409 ] && [ "$(j .code)" = ad_price ]'
+api "$J_RK" PUT admin/packs '{"packs":{"giris":{"price":"250,50","days":7,"cap":5,"freqH":12,"on":true},"popup":{"price":180,"days":10,"cap":6},"yan":{"price":-1}}}' -H "X-CSRF-Token: $CS_RK"
+chk "eksi paket fiyatı → 422, hiçbir şey kaydedilmez" '[ "$CODE" = 422 ]'
+api "$J_RK" PUT admin/packs '{"packs":{"giris":{"price":"250,50","days":7,"cap":5,"freqH":12,"on":true},"popup":{"price":180,"days":10,"cap":6},"banner":{"on":false}}}' -H "X-CSRF-Token: $CS_RK"
+chk "yönetim: fiyat 250,50 / süre / en fazla reklam / sıklık; popup 10 gün; banner satıştan kaldırıldı" '[ "$CODE" = 200 ] && [ "$(j .data.packs.giris.price)" = 250.5 ] && [ "$(j .data.packs.giris.freqH)" = 12 ] && [ "$(j .data.packs.popup.days)" = 10 ] && [ "$(j .data.packs.popup.cap)" = 6 ] && [ "$(j .data.packs.banner.on)" = false ] && [ "$(j .data.packs.giris.w)" = 960 ]'
+api "$J_RK" PUT admin/packs '{"packs":{"giris":{"days":0}}}' -H "X-CSRF-Token: $CS_RK"
+chk "süre 0 gün → 422" '[ "$CODE" = 422 ]'
+api "$J_D" POST ads "{\"type\":\"banner\",\"dur\":0,\"start\":$D5,\"server\":\"sv1\",\"text\":\"x\"}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"
+chk "satıştan kaldırılan alan → 409 ad_off" '[ "$CODE" = 409 ] && [ "$(j .code)" = ad_off ]'
+api "$J_D" POST ads "{\"type\":\"giris\",\"start\":$D5,\"server\":\"sv1\"}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"
+chk "görselsiz paket → 422 (ölçü yazılı)" '[ "$CODE" = 422 ] && j .fields.media | grep -q "960 × 930"'
+api "$J_D" POST ads "{\"type\":\"giris\",\"start\":$D5,\"server\":\"sv1\",\"media\":[\"$MGB\"]}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"
+chk "yanlış oranlı görsel (800×600) → 422, açık mesaj" '[ "$CODE" = 422 ] && j .fields.media | grep -q "800 × 600" && j .fields.media | grep -q "1920 × 1860"'
+api "$J_D" POST ads "{\"type\":\"giris\",\"start\":$D5,\"server\":\"sv1\",\"media\":[\"$MG1\"],\"link\":\"javascript:alert(1)\"}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"
+chk "geçersiz bağlantı (javascript:) → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.link)" != null ]'
+D0W=$(wal $UD)
+api "$J_D" POST ads "{\"type\":\"giris\",\"dur\":0,\"start\":$D5,\"server\":\"sv1\",\"media\":[\"$MG2\"],\"link\":\"https://server.example/kayit\"}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"
+GIR="$(j .data.ad.id)"
+chk "Site Giriş Reklamı alındı: 7 gün (seçilen 1 gün yok sayılır), 250,50 TL, aynı oranda 2× görsel kabul, bağlantı kayıtlı" '[ "$CODE" = 200 ] && [ "$(j .data.ad.days)" = 7 ] && [ "$(j .data.ad.price)" = 250.5 ] && [ "$(j .data.ad.link)" = "https://server.example/kayit" ] && [ "$(sq "SELECT price FROM yp_ads WHERE id=${GIR#a}")" = 25050 ]'
+api "$J_RK" POST "admin/ads/$GIR/approve" '{}' -H "X-CSRF-Token: $CS_RK"
+chk "giriş reklamı onaylandı" '[ "$CODE" = 200 ] && [ "$(j .data.ad.status)" = onayli ]'
+# dönüşüm: 5 yer; [reklam] çalışanı 4 ücretsiz daha ekler → o gün dolu, 6. → 409 ad_full
+for n in 1 2 3 4; do api "$J_RK" POST ads "{\"type\":\"giris\",\"start\":$D5,\"server\":\"sv1\",\"title\":\"G$n\"}" -H "X-CSRF-Token: $CS_RK" -H "Idempotency-Key: $(ik)"; done
+chk "5 reklam aynı alanı paylaşır (dönüşümlü)" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ads WHERE type='\''giris'\''")" = 5 ]'
+api "$J_X" GET "ads/availability?type=giris" ""
+chk "takvim: o gün 5/5 dolu" '[ "$(j ".data.days[\"$D5\"]")" = 5 ] && [ "$(j .data.cap)" = 5 ]'
+api "$J_RK" POST ads "{\"type\":\"giris\",\"start\":$D5,\"server\":\"sv1\",\"title\":\"G6\"}" -H "X-CSRF-Token: $CS_RK" -H "Idempotency-Key: $(ik)"
+chk "6. reklam → 409 ad_full (Dolu)" '[ "$CODE" = 409 ] && [ "$(j .code)" = ad_full ]'
+api "$J_RK" PUT admin/packs '{"packs":{"banner":{"on":true}}}' -H "X-CSRF-Token: $CS_RK"
+
 echo "=== 6. Site görselleri [reklam] ==="
 up "$J_RK" "$CS_RK" "$RUN/ad1.png" slide; MS="$(j .data.media.id)"
 api "$J_RK" POST admin/slides "{\"title\":\"Hoş geldin\",\"text\":\"İlk alışverişe puan\",\"link\":\"#cekilis\",\"btn\":\"Katıl\",\"c\":[\"#111111\",\"#222222\"],\"media\":[\"$MS\"]}" -H "X-CSRF-Token: $CS_RK"

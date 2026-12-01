@@ -142,8 +142,8 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     const f2 = await pcall(M, 'POST', 'admin/balance', { user: 'Alici_Bora', amount: 100, w: false, note: 'Kart yüklemesi (test)' });
     ok('B: 300 çekilebilir + 100 alışveriş', !f1.err && !f2.err && wal('Alici_Bora') === '30000/10000');
     await Bp.evaluate(() => apiReboot(true)); await nav(Bp, 'borsa', 900);
-    ok('satış sırası: satıcı maskeli (Sa***), stok 20; fiyat ilk emirden oluştu (AL 9,90, SAT en fazla 9,00), yazılı AL / SAT düğmeleri', (await txt(Bp, `#bxGrid .bx-card[data-id="${X1}"]`)).includes('Satışta 20') && await Bp.evaluate(() => S.exOffers.every(o => String(o.u).startsWith('xs')))
-      && await Bp.evaluate(x => { const c = document.querySelector(`#bxGrid .bx-card[data-id="${x}"]`); return /9,90/.test(c.querySelector('.bx-row.al').textContent) && /9,00/.test(c.querySelector('.bx-row.sat').textContent) && c.querySelector('.bx-row.al .bx-b').textContent === 'AL' && c.querySelector('.bx-row.sat .bx-b').textContent === 'SAT'; }, X1));
+    ok('satış sırası: satıcı maskeli (Sa***), stok 20; fiyat ilk emirden oluştu (AL 9,90, SAT en fazla 9,45 = R × 1,05), yazılı AL / SAT düğmeleri', (await txt(Bp, `#bxGrid .bx-card[data-id="${X1}"]`)).includes('Satışta 20') && await Bp.evaluate(() => S.exOffers.every(o => String(o.u).startsWith('xs')))
+      && await Bp.evaluate(x => { const c = document.querySelector(`#bxGrid .bx-card[data-id="${x}"]`); return /9,90/.test(c.querySelector('.bx-row.al').textContent) && /9,45/.test(c.querySelector('.bx-row.sat').textContent) && c.querySelector('.bx-row.al .bx-b').textContent === 'AL' && c.querySelector('.bx-row.sat .bx-b').textContent === 'SAT'; }, X1));
     await Bp.click(`#bxGrid .bx-card[data-id="${X1}"] [data-act=bx-al]`); await Bp.waitForSelector('#modal form[data-form=exorder]');
     await Bp.fill('#ex_qty', '20'); await Bp.dispatchEvent('#ex_qty', 'input'); await Bp.fill('#exb_b1', 'BoraKarakter');
     ok('tutar özeti: 20 × 9,90 = 198; tamamı hemen eşleşir', (await txt(Bp, '#ex_tot')).replace(/\s/g, '').includes('198,00') && /tamamı hemen eşleşir/.test(await txt(Bp, '#ex_matchmsg')));

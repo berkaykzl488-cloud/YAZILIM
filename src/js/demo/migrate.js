@@ -11,6 +11,7 @@ function migrate(o){
   if(!o.set.tc) o.set.tc={req:true,url:'/kimlik/dogrula.php'};
   if(!o.set.tc23){ o.set.tc23=1; (o.users||[]).forEach(u=>{ if(!u.admin&&!u.staff&&u.id!=='u2'&&u.verified&&!u.tc) u.tc={ok:true,t:Date.now()-20*86400000,mask:'1'+String(10+(u.id.length*7)%89)+'******'+String(10+(u.id.charCodeAt(1)*3)%89),yil:1990+(u.id.length%9),by:'nvi'}; }); }
 
+  if(o.set.exSellCap==null) o.set.exSellCap=5; // 0.9.1: SAT tavanı R × 1,05
   if(!o.set.bx09){ o.set.bx09=1; Object.assign(o.set,{exSpread:10,exMinProfit:3,exRefN:5,exMaxSplit:3}); (o.exchange||[]).forEach(x=>{ if(x.refLast==null) x.refLast=x.max>0?x.max:(x.buy>0?Math.round(x.buy/1.1*100)/100:null); }); } // 0.9 borsa: kur yok, son bilinen R = eski tavan
   if(!o.paytr) o.paytr={test:true,maxInst:0,okUrl:'',failUrl:''};
   if(!o.support) o.support={mode:'auto',hours:{0:['10:00','22:00',true],1:['09:00','24:00',true],2:['09:00','24:00',true],3:['09:00','24:00',true],4:['09:00','24:00',true],5:['09:00','24:00',true],6:['10:00','24:00',true]},ai:true,aiName:'Han Asistan',wait:'2 dk',offline:'Şu an temsilcilerimiz çevrimdışı. Yapay zeka asistanımız sorularınızı yanıtlamaya devam ediyor.',canned:[['Selamlama','Merhaba, ben {temsilci}. Size nasıl yardımcı olabilirim?'],['Sipariş kontrol','Siparişinizi kontrol ediyorum, bir dakika lütfen.'],['Teslim garantisi','Satıcı süresinde teslim etmezse sipariş sayfasındaki “Anında iade al” butonuyla tutarınız hemen bakiyenize döner.'],['Çekim süresi','Para çekme talepleri mesai saatlerinde 2-6 saat içinde IBAN’ınıza gönderilir.'],['Güvenlik','Ekibimiz sizden asla şifre, SMS kodu veya kart bilgisi istemez. Böyle bir mesaj alırsanız bize bildirin.'],['Kapanış','Başka bir konuda yardımcı olabilir miyim? İyi oyunlar dileriz.']]};
@@ -243,6 +244,15 @@ function migrate(o){
   { const P=o.paytr||{}; o.paytr={test:P.test!==false,maxInst:+P.maxInst||0,okUrl:String(P.okUrl||''),failUrl:String(P.failUrl||'')}; }
   if(!o.set.ent33){ o.set.ent33=1; const sb=String(o.set.siteUrl||'https://www.yangpazar.com').replace(/\/+$/,''); if(!o.paytr.okUrl||/siteniz\.com/i.test(o.paytr.okUrl)) o.paytr.okUrl=sb+'/?odeme=basarili'; if(!o.paytr.failUrl||/siteniz\.com/i.test(o.paytr.failUrl)) o.paytr.failUrl=sb+'/?odeme=hata'; }
   if(!o.set.apiBase) o.set.apiBase='/api/';
+  /* 0.9.1 reklam paketleri: Site Giriş Reklamı / Pop-up Reklam / Site Sol/Sağ (sabit ölçü, 7 gün, dönüşümlü en fazla 5 reklam).
+     Demo fiyatları örnektir; Yönetim › Reklam › Paket fiyatları'ndan değiştirilir. Diğer alanlar "satışta" olarak kalır. */
+  if(o.packs&&!o.set.ad091){ o.set.ad091=1; const F=(name,desc,w,h,price)=>({name,desc,p:[0,0,0],cap:5,fix:1,days:7,price,w,h,freqH:0,on:true});
+    const N={giris:F('Site Giriş Reklamı','Siteye giren ziyaretçiye tam ekran açılış reklamı; kapat düğmesi her zaman görünür.',960,930,1500),
+      popup:F('Pop-up Reklam','Sayfanın ortasında açılan reklam penceresi; aynı ziyaretçiye sınırlı sıklıkta gösterilir.',650,450,900),
+      yan:F('Site Sol/Sağ','Geniş ekranlarda sayfanın solunda ve sağında dikey reklam; telefonda ve tablette gösterilmez.',230,950,1200)};
+    Object.entries(o.packs).forEach(([k,v])=>{ if(!N[k]) N[k]=Object.assign({on:true},v); }); o.packs=N;
+    if(!o.ads.some(a=>a.type==='yan')){ const ds=dayStart(Date.now()); o.ads.push({id:'ay1',type:'yan',server:'s1',title:'Sol/Sağ demo 1',text:'Açılışa özel başlangıç paketi.',start:ds-D,until:ds+6*D,days:7,active:true,price:1200,paid:{nw:0,w:1200},owner:'u1',media:[],status:'onayli',bookedAt:ds-2*D},
+      {id:'ay2',type:'yan',server:'s3',title:'Sol/Sağ demo 2',text:'Her akşam boss etkinliği.',start:ds-D,until:ds+6*D,days:7,active:true,price:1200,paid:{nw:0,w:1200},owner:'u4',media:[],status:'onayli',bookedAt:ds-2*D}); } }
   return o;
 }
 /* ================== v3: tohum verisi ek ================== */

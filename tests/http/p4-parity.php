@@ -1,7 +1,7 @@
 <?php
 /**
- * Borsa parite testi (0.9 modeli): src/js/50-exchange.js'teki ASIL exRefK / exAlK / exOkK / exMaxSellK / exPlanK işlevleri (Node'da)
- * ile YP\Exchange\Engine (ref / alPrice / profitOk / maxSellFor / eligible + plan) aynı rastgele örneklerde (tohumlu) karşılaştırılır.
+ * Borsa parite testi (0.9.1 modeli): src/js/50-exchange.js'teki ASIL exRefK / exAlK / exCapK / exMaxCapBp / exOkK / exMaxSellK / exPlanK işlevleri
+ * (Node'da) ile YP\Exchange\Engine (ref [aşırı ucuz emir ayıklamalı] / alPrice / capPrice / maxCapBp / profitOk / maxSellFor / eligible + plan) aynı rastgele örneklerde (tohumlu) karşılaştırılır.
  * Kuruş tamsayıları; eşleşme planı (hangi emirden kaç adet) birebir aynı olmalı.
  * Kullanım: php tests/http/p4-parity.php [örnek sayısı]   (çıkış: "PARITE <ad> <geçen>/<toplam>" satırları; hata varsa çıkış 1)
  */
@@ -45,7 +45,7 @@ function jsDef($src, $name)
     exit(2);
 }
 $defs = [];
-foreach (['exRefK', 'exAlK', 'exOkK', 'exMaxSellK', 'exPlanK'] as $f) {
+foreach (['exRefK', 'exAlK', 'exCapK', 'exMaxCapBp', 'exOkK', 'exMaxSellK', 'exPlanK'] as $f) {
     $defs[] = jsDef($ex, $f);
 }
 
@@ -62,7 +62,7 @@ for ($i = 0; $i < $N; $i++) {
             'status' => $st, 't' => mt_rand(1, 50)];
     }
     $F[] = ['offers' => $offers, 'refN' => mt_rand(1, 8), 'sp' => [0, 500, 1000, 1250, 2000][mt_rand(0, 4)], 'mp' => [0, 100, 300, 500, 900][mt_rand(0, 4)],
-        'buyer' => 's' . mt_rand(1, 6), 'need' => $i % 2 ? mt_rand(1, 260) : mt_rand(1, 1200), 'parts' => mt_rand(0, 5), 'buy' => mt_rand(100, 3000)];
+        'cp' => [0, 300, 500, 669, 1000][mt_rand(0, 4)], 'buyer' => 's' . mt_rand(1, 6), 'need' => $i % 2 ? mt_rand(1, 260) : mt_rand(1, 1200), 'parts' => mt_rand(0, 5), 'buy' => mt_rand(100, 3000)];
 }
 
 /* ---------------- PHP ---------------- */
@@ -79,7 +79,7 @@ foreach ($F as $f) {
     $plan = array_map(function ($x) {
         return [(int)$x['of'], (int)$x['qty'], (int)$x['price']];
     }, Engine::plan($E, $f['need'], $f['parts']));
-    $P[] = ['ref' => $r, 'al' => $al, 'ok' => $ok, 'max' => Engine::maxSellFor($buy, $f['mp']), 'plan' => $plan];
+    $P[] = ['ref' => $r, 'al' => $al, 'cap' => Engine::capPrice($r, $f['cp']), 'mcap' => Engine::maxCapBp($f['sp'], $f['mp']), 'ok' => $ok, 'max' => Engine::maxSellFor($buy, $f['mp']), 'plan' => $plan];
 }
 
 /* ---------------- JS (asıl işlevler) ---------------- */
@@ -87,12 +87,12 @@ $cases = array_map(function ($f) {
     $book = Engine::book($f['offers']); // kitap sırası iki tarafta aynı (fiyat, zaman, kimlik)
     return ['book' => array_map(function ($o) {
         return ['id' => $o['id'], 'u' => $o['u'], 'left' => (int)$o['left'], 'price' => (int)$o['price']];
-    }, $book), 'refN' => $f['refN'], 'sp' => $f['sp'], 'mp' => $f['mp'], 'buyer' => $f['buyer'], 'need' => $f['need'], 'parts' => $f['parts'], 'buy' => $f['buy']];
+    }, $book), 'refN' => $f['refN'], 'sp' => $f['sp'], 'mp' => $f['mp'], 'cp' => $f['cp'], 'buyer' => $f['buyer'], 'need' => $f['need'], 'parts' => $f['parts'], 'buy' => $f['buy']];
 }, $F);
 $js = implode("\n", $defs) . "\nconst C = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n" . <<<'JS'
 const out = C.map(c => { const r = exRefK(c.book.map(o => o.price), c.refN), al = exAlK(r, c.sp), buy = al != null ? al : c.buy;
   const E = c.book.filter(o => o.u !== c.buyer && exOkK(buy, o.price, c.mp));
-  return { ref: r, al, ok: c.book.map(o => exOkK(buy, o.price, c.mp) ? 1 : 0), max: exMaxSellK(buy, c.mp), plan: exPlanK(E, c.need, c.parts).map(x => [x.of, x.qty, x.price]) }; });
+  return { ref: r, al, cap: exCapK(r, c.cp), mcap: exMaxCapBp(c.sp, c.mp), ok: c.book.map(o => exOkK(buy, o.price, c.mp) ? 1 : 0), max: exMaxSellK(buy, c.mp), plan: exPlanK(E, c.need, c.parts).map(x => [x.of, x.qty, x.price]) }; });
 process.stdout.write(JSON.stringify(out));
 JS;
 $jf = $TMP . '/par.js';
@@ -107,7 +107,7 @@ if (!is_array($J) || count($J) !== count($P)) {
     echo "PARITE hata: JS çıktısı okunamadı\n" . $err . "\n";
     exit(1);
 }
-$names = ['exRefK' => 'ref', 'exAlK' => 'al', 'exOkK' => 'ok', 'exMaxSellK' => 'max', 'exPlanK' => 'plan'];
+$names = ['exRefK' => 'ref', 'exAlK' => 'al', 'exCapK' => 'cap', 'exMaxCapBp' => 'mcap', 'exOkK' => 'ok', 'exMaxSellK' => 'max', 'exPlanK' => 'plan'];
 $fail = 0;
 $plans = ['tek' => 0, 'bolme' => 0, 'kismi' => 0, 'yok' => 0];
 foreach ($names as $fn => $k) {

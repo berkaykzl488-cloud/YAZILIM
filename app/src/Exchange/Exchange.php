@@ -16,7 +16,7 @@ use YP\Text;
 
 /**
  * Yang Borsası sunucu hizmeti (0.9 modeli — docs/BORSA-MODEL-0.9.md). Fiyatlar satış emirlerinden otomatik (R, AL = R × (1 + makas),
- * SAT tavanı = R); eşleşme otomatik ve anında: alım girildiğinde, yeni satış emri geldiğinde, bir parça teslim edilemediğinde,
+ * SAT tavanı = R × (1 + tavan payı)); eşleşme otomatik ve anında: alım girildiğinde, yeni satış emri geldiğinde, bir parça teslim edilemediğinde,
  * iptalde emirlere dönen adetle, ayarlar kaydedilince ve cron'da (güvenlik ağı). Hesaplar YP\Exchange\Engine ile (JS paritesi).
  *
  * Para akışı: alım siparişi → alıcının kovaları (önce kredi, sonra nakit: P2 spend kuralı) → ESCROW:EX. Her parça teslim edildiğinde
@@ -59,7 +59,7 @@ final class Exchange
     public static function defaults()
     {
         return ['exOn' => true, 'exBuyOn' => true, 'exSellOn' => true, 'exPlace' => 'CH2 · Mavi bayrak · Gardiyan yanı', 'exMargin' => 12,
-            'exSpread' => 10, 'exMinProfit' => 3, 'exRefN' => 5, 'exMaxSplit' => 3,
+            'exSpread' => 10, 'exMinProfit' => 3, 'exRefN' => 5, 'exMaxSplit' => 3, 'exSellCap' => 5,
             'exOffMsg' => 'Yang Borsası kısa bir süreliğine hizmet vermiyor. Çok yakında yeniden açılacak.', 'exOffAt' => null, 'exAffected' => [],
             'rules' => self::RULES0];
     }
@@ -82,15 +82,16 @@ final class Exchange
         $m = self::model($db, $c);
         return ['exOn' => (bool)$c['exOn'], 'exBuyOn' => (bool)$c['exBuyOn'], 'exSellOn' => (bool)$c['exSellOn'], 'exPlace' => (string)$c['exPlace'],
             'exOffMsg' => (string)$c['exOffMsg'], 'exOffAt' => $c['exOffAt'] !== null ? (int)$c['exOffAt'] : null,
-            'exSpread' => $m['spreadBp'] / 100, 'exMinProfit' => $m['minBp'] / 100, 'exRefN' => $m['refN'], 'exMaxSplit' => $m['maxSplit']];
+            'exSpread' => $m['spreadBp'] / 100, 'exMinProfit' => $m['minBp'] / 100, 'exRefN' => $m['refN'], 'exMaxSplit' => $m['maxSplit'], 'exSellCap' => $m['capBp'] / 100];
     }
 
-    /** Fiyat ve eşleşme ayarları (tamsayı): makas ve asgari kâr baz puan, referans emir sayısı (N), bölme hakkı */
+    /** Fiyat ve eşleşme ayarları (tamsayı): makas, asgari kâr ve SAT tavanı payı baz puan, referans emir sayısı (N), bölme hakkı */
     public static function model(?Db $db = null, ?array $c = null)
     {
         $c = $c ?: self::cfg($db);
         return ['spreadBp' => max(0, min(10000, Rules::bp($c['exSpread']))), 'minBp' => max(0, min(5000, Rules::bp($c['exMinProfit']))),
-            'refN' => max(1, min(20, (int)$c['exRefN'])), 'maxSplit' => max(1, min(5, (int)$c['exMaxSplit']))];
+            'refN' => max(1, min(20, (int)$c['exRefN'])), 'maxSplit' => max(1, min(5, (int)$c['exMaxSplit'])),
+            'capBp' => max(0, min(5000, Rules::bp(isset($c['exSellCap']) ? $c['exSellCap'] : 0)))];
     }
 
     /* ================= kimlikler ================= */
@@ -159,29 +160,24 @@ final class Exchange
         return $m;
     }
 
-    /** R: kitaptaki en ucuz N açık emrin ortalaması; kitap boşsa saklanan son R. Dönüş [R|null, kitaptan mı] */
+    /** R: kitaptaki en ucuz N açık emrin ortalaması (aşırı ucuzlar hariç: Engine::refPrices); kitap boşsa saklanan son R. Dönüş [R|null, kitaptan mı] */
     public static function refOf(Db $db, array $m, ?array $cfg = null)
     {
         $cfg = $cfg ?: self::model($db);
         $rows = $db->all("SELECT price FROM {ex_offers} WHERE market_id=? AND status='aktif' AND left_qty>0 ORDER BY price, created_at, id LIMIT " . (int)$cfg['refN'],
             [(int)$m['id']]);
         if ($rows) {
-            $s = 0;
-            foreach ($rows as $r) {
-                $s += (int)$r['price'];
-            }
-            $c = count($rows);
-            return [intdiv(2 * $s + $c, 2 * $c), true];
+            return [Engine::refPrices(array_column($rows, 'price'), $cfg['refN']), true];
         }
         return [isset($m['ref']) && $m['ref'] !== null && $m['ref'] !== '' ? (int)$m['ref'] : null, false];
     }
 
-    /** ['ref' => R, 'al' => AL fiyatı, 'cap' => SAT tavanı (= R; null: henüz fiyat yok, serbest), 'live'] (kuruş) */
+    /** ['ref' => R, 'al' => AL fiyatı, 'cap' => SAT tavanı (R × (1 + tavan payı); null: henüz fiyat yok, serbest), 'live'] (kuruş) */
     public static function prices(Db $db, array $m, ?array $cfg = null)
     {
         $cfg = $cfg ?: self::model($db);
         list($r, $live) = self::refOf($db, $m, $cfg);
-        return ['ref' => $r, 'al' => Engine::alPrice($r, $cfg['spreadBp']), 'cap' => $r, 'live' => $live];
+        return ['ref' => $r, 'al' => Engine::alPrice($r, $cfg['spreadBp']), 'cap' => Engine::capPrice($r, $cfg['capBp']), 'live' => $live];
     }
 
     /** Kitaptan hesaplanan R saklanan "son bilinen R"den farklıysa yazılır (pazar kilitli olmalı) */
@@ -695,9 +691,10 @@ final class Exchange
         if ($p === null || $p <= 0) {
             throw HttpError::validation(['ex_price' => 'Geçerli bir fiyat girin.']);
         }
-        list($ref) = self::refOf($db, $m);
-        if ($ref !== null && $p > $ref) {
-            throw HttpError::validation(['ex_price' => 'Bu server için en fazla ' . Rules::tl($ref) . ' girebilirsiniz (en ucuz satış emirlerinin ortalaması).']);
+        $cap = self::prices($db, $m)['cap'];
+        if ($cap !== null && $p > $cap) {
+            throw HttpError::validation(['ex_price' => 'Bu server için en fazla ' . Rules::tl($cap) . ' girebilirsiniz (referans fiyatın en fazla %'
+                . rtrim(rtrim(number_format(self::model($db)['capBp'] / 100, 2, ',', ''), '0'), ',') . ' üstü).']);
         }
         if ($q * $p > self::MAX_TOTAL) {
             throw HttpError::validation(['ex_qty' => 'Tutar çok yüksek.']);

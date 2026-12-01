@@ -19,7 +19,7 @@
  *   POST admin/ex/orders/{id}/claim | match (yeniden eşle) | deliver {qty} | done | cancel | cancel-rest | call {msg} | info {msg}
  *   POST admin/ex/power {on}  ·  PUT admin/ex/switch {k}  ·  PUT admin/ex/offmsg {msg}
  * Ayarlar [borsa_ayar]:
- *   GET  admin/ex/settings · PUT admin/ex/markets {place, model:{spread,minProfit,refN,maxSplit}, markets:[{id,on,server,unit}]}
+ *   GET  admin/ex/settings · PUT admin/ex/markets {place, model:{spread,minProfit,refN,maxSplit,sellCap}, markets:[{id,on,server,unit}]}
  *   POST admin/ex/markets · DELETE admin/ex/markets/{id}   (0.9: fiyat elle girilmez)
  *   PUT|POST admin/ex/fields/{set} (set: buy|sell) · DELETE admin/ex/fields/{set}/{key} · POST admin/ex/fields/{set}/{key}/up
  *   PUT  admin/ex/notify {mail:{borsa,call,…}, sms:{…}}  borsa / EP e-posta ve WhatsApp (iç ad sms) bildirimleri
@@ -493,7 +493,8 @@ return function (Router $r) {
             $mstat[Exchange::xid($m['id'])] = $st;
         }
         return array_merge(['markets' => Exchange::presentMarkets($db, Exchange::markets($db)), 'place' => (string)Exchange::cfg($db)['exPlace'],
-            'model' => ['spread' => $cfg['spreadBp'] / 100, 'minProfit' => $cfg['minBp'] / 100, 'refN' => $cfg['refN'], 'maxSplit' => $cfg['maxSplit']],
+            'model' => ['spread' => $cfg['spreadBp'] / 100, 'minProfit' => $cfg['minBp'] / 100, 'refN' => $cfg['refN'], 'maxSplit' => $cfg['maxSplit'], 'sellCap' => $cfg['capBp'] / 100,
+                'maxCap' => max(0, Engine::maxCapBp($cfg['spreadBp'], $cfg['minBp'])) / 100],
             'mstat' => (object)$mstat, 'stock' => (object)$stock,
             'notify' => ['mail' => ['borsa' => $ev($mail, 'borsa', false), 'call' => $ev($mail, 'call', false), 'ep_code' => $ev($mail, 'ep_code', false), 'borsa_off' => $ev($mail, 'borsa_off', false)],
                 'sms' => ['borsa' => $ev($sms, 'borsa', false), 'call' => $ev($sms, 'call', false), 'ep_code' => $ev($sms, 'ep_code', false), 'borsa_off' => $ev($sms, 'borsa_off', false)],
@@ -539,16 +540,27 @@ return function (Router $r) {
                 $mp = $num('minProfit', 0, 30, 'Asgari kâr %0 ile %30 arasında olmalı.');
                 $rn = $num('refN', 1, 20, 'Referans için 1 ile 20 arasında emir sayısı girin.', true);
                 $ms = $num('maxSplit', 1, 5, 'Bölme hakkı 1 ile 5 arasında olmalı.', true);
+                $cp = $num('sellCap', 0, 50, 'SAT tavanı %0 ile %50 arasında olmalı.');
                 $cur = Exchange::cfg($db);
                 $spE = $sp !== null ? $sp : (float)$cur['exSpread'];
                 $mpE = $mp !== null ? $mp : (float)$cur['exMinProfit'];
-                // satıcı en fazla R'den satar: R fiyatlı emir bile kârlı olmalı → asgari kâr < makas / (1 + makas)
-                if (!isset($err['exm_spread']) && !isset($err['exm_minProfit']) && Rules::bp($mpE) * (10000 + Rules::bp($spE)) >= Rules::bp($spE) * 10000) {
-                    $lim = floor($spE / (1 + $spE / 100) * 100) / 100;
-                    $err['exm_minProfit'] = 'Asgari kâr makastan küçük olmalı: makas %' . str_replace('.', ',', (string)$spE) . ' iken en fazla %'
-                        . str_replace('.', ',', (string)$lim) . ' olabilir (yoksa tavandaki satış emirleri hiç eşleşmez).';
+                $cpE = $cp !== null ? $cp : (float)(isset($cur['exSellCap']) ? $cur['exSellCap'] : 0);
+                $pc = function ($v) {
+                    return str_replace('.', ',', rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.'));
+                };
+                // tavandaki satış emri bile asgari kârı bırakmalı: (1 + tavan) < (1 + makas) × (1 − asgari kâr)
+                if (!isset($err['exm_spread']) && !isset($err['exm_minProfit']) && !isset($err['exm_sellCap'])) {
+                    $mx = Engine::maxCapBp(Rules::bp($spE), Rules::bp($mpE));
+                    if ($mx < 0) {
+                        $lim = floor($spE / (1 + $spE / 100) * 100) / 100;
+                        $err['exm_minProfit'] = 'Asgari kâr makastan küçük olmalı: makas %' . $pc($spE) . ' iken en fazla %'
+                            . $pc($lim) . ' olabilir (yoksa tavandaki satış emirleri hiç eşleşmez).';
+                    } elseif (Rules::bp($cpE) > $mx) {
+                        $err['exm_sellCap'] = 'SAT tavanı çok yüksek: makas %' . $pc($spE) . ' ve asgari kâr %' . $pc($mpE) . ' iken tavan en fazla %'
+                            . $pc($mx / 100) . ' olabilir (yoksa tavandan satan emirle eşleşince %' . $pc($mpE) . ' kâr kalmaz).';
+                    }
                 }
-                foreach (['exSpread' => $sp, 'exMinProfit' => $mp, 'exRefN' => $rn, 'exMaxSplit' => $ms] as $k => $v) {
+                foreach (['exSpread' => $sp, 'exMinProfit' => $mp, 'exRefN' => $rn, 'exMaxSplit' => $ms, 'exSellCap' => $cp] as $k => $v) {
                     if ($v !== null) {
                         $patch[$k] = $v;
                     }

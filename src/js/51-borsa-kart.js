@@ -1,6 +1,6 @@
 /* ================== Yang Borsası: kart ızgarası, AL / SAT pencereleri, bekleyen işlem kartları (demo ve prod ortak) ==================
    0.9: fiyat satış emirlerinden otomatik (50-exchange.js). Her kartta iki satır, sağda yazılı düğme: "AL" (siteden satın al, R × makas
-   fiyatından; "Satışta N") ve "SAT" (siteye sat, en fazla R; "Sıra başı"). Fiyat oluşmadıysa AL kapalı ("Fiyat oluşmadı"), SAT serbest.
+   fiyatından; "Satışta N") ve "SAT" (siteye sat, en fazla R × (1 + tavan payı); "Sıra başı"). Fiyat oluşmadıysa AL kapalı ("Fiyat oluşmadı"), SAT serbest.
    AL penceresi tek adım (hemen eşleşecek adet bilgisiyle), SAT penceresi iki adım; SAT'ta "Kuyruk sistemi" açılır listesinde diğer
    satıcıların fiyatları (sıra, fiyat, adet — kimlik yok) ve yeni emrin gireceği sıra. Bekleyen alım kartında sade durum:
    "Eşleşti — teslim ediliyor" / "Kısmen eşleşti — kalan X bekliyor" / "Tamamlandı" + eşleşmeyen kalan için "Kalanı iptal et".
@@ -26,11 +26,11 @@ const BXD = {
     const got = exAutoMatch(x, o);
     if (!got) notify(u.id, `Borsa siparişiniz #${o.id} alındı. Şu an uygun satış emri yok; gelince otomatik eşleşir. Beklemek istemezseniz dilediğiniz an iptal edip paranızı geri alabilirsiniz.`, '#hesabim', 'borsa', { no: o.id, durum: 'Eşleşme bekliyor' });
     save(); return { msg: got >= q ? `#${o.id} eşleşti, teslim ediliyor.` : got ? `#${o.id}: ${NUM(got)} adet eşleşti, kalan ${NUM(q - got)} adet bekliyor.` : `#${o.id} alındı; uygun satış emri gelince otomatik eşleşecek.` }; },
-  /** SAT: satış emri (en fazla R). Başarıda {msg}; hata: {msg, fields?} fırlatır. */
+  /** SAT: satış emri (en fazla SAT tavanı). Başarıda {msg}; hata: {msg, fields?} fırlatır. */
   async sat(f, x, q) { const u = me(); if (exClosed('sat')) throw { msg: 'Satış emri verme şu an kapalı. ' + (S.set.exOffMsg || '') };
     exSyncAll(); const p = r2(+String(v_('ex_price')).replace(',', '.')), cap = exCeil(x);
     if (!(p > 0)) throw { msg: 'Geçerli bir fiyat girin.', fields: { ex_price: 1 } };
-    if (cap && p > cap) throw { msg: `Bu server için en fazla ${TL(cap)} girebilirsiniz (en ucuz satış emirlerinin ortalaması).`, fields: { ex_price: 1 } };
+    if (cap && p > cap) throw { msg: `Bu server için en fazla ${TL(cap)} girebilirsiniz (${exCapWhy(x)}).`, fields: { ex_price: 1 } };
     const fl = {}; S.exFields.forEach(z => { fl[z.id] = v_('exf_' + z.id); });
     const of = { id: 'E' + (++S.ofSeq), u: u.id, ex: x.id, qty: q, left: q, price: p, t: now(), status: 'aktif', f: fl }; S.exOffers.unshift(of);
     const rank = exBook(x).findIndex(z => z.id === of.id) + 1;
@@ -38,6 +38,8 @@ const BXD = {
     exAutoMatch(x); const got = q - of.left;
     save(); return { msg: `Emriniz yayında, fiyat sıralamasında ${rank}. sıradasınız.${got ? ` ${NUM(got)} adet hemen bir alımla eşleşti.` : ''}` }; }
 };
+/** tavanın açıklaması: "referans fiyat ₺R'nin %5 üstü" */
+const exCapWhy = x => { const cp = +(S.set.exSellCap != null ? S.set.exSellCap : 5); return x && x.ref > 0 ? (cp > 0 ? `referans fiyat ${TL(x.ref)}'nin %${String(cp).replace('.', ',')} üstü` : `referans fiyat ${TL(x.ref)}`) : 'en ucuz satış emirlerine göre'; };
 const bxNet = x => Math.max(0, +BXD.net(x) || 0);
 const bxTop = x => exBook(x)[0] || null;
 const bxSrv = x => srv(x.server) || { name: '?', c: ['#3a4252', '#59627a'], sec: 'tr' };
@@ -149,7 +151,7 @@ function bxSatSheet(x) { exSyncAll(); const s = bxSrv(x), unit = x.unit || 'adet
       <div class="bx-sh-h">${logo(s, 36)}<div>${cap ? `En fazla <b class="mono bx-sh-p">${TL(cap)}</b> <span class="muted">/ ${esc(unit)}</span>` : `<b>Fiyatı sen belirle</b> <span class="muted">/ ${esc(unit)}</span>`}<div class="bx-s">${top ? 'Sıra başı <b class="mono">' + TL(top.price) + '</b>' : 'Henüz emir yok'}</div></div></div>
       ${exClosed('sat') ? `<div class="note note-bad"><b>Siteye satış emri verme şu an kapalı.</b> ${esc(S.set.exOffMsg || '')}</div>` : ''}
       ${bxQtyRow(unit, false).replace('__X__', esc(x.id)).replace('__D__', 'sat').replace('Kaç adet?', 'Kaç adet satıyorsun?')}
-      <div class="fld"><label for="ex_price">Birim fiyatın (TL)</label><input class="inp mono" id="ex_price" type="number" inputmode="decimal" min="0.01"${cap ? ` max="${esc(cap)}"` : ''} step="0.01" value="${p0}" required data-change="ex-calc" data-x="${esc(x.id)}" data-dir="sat"><span class="muted" style="font-size:12px">${cap ? `En fazla ${TL(cap)} (en ucuz satış emirlerinin ortalaması). ` : 'Bu serverda henüz fiyat yok; ilk emirler fiyatı belirler. '}Satılınca birim başına bu tutar bakiyene geçer.</span></div>
+      <div class="fld"><label for="ex_price">Birim fiyatın (TL)</label><input class="inp mono" id="ex_price" type="number" inputmode="decimal" min="0.01"${cap ? ` max="${esc(cap)}"` : ''} step="0.01" value="${p0}" required data-change="ex-calc" data-x="${esc(x.id)}" data-dir="sat"><span class="muted" style="font-size:12px">${cap ? `<b>En fazla ${TL(cap)} girebilirsiniz</b> (${exCapWhy(x)}). ` : 'Bu serverda henüz fiyat yok; ilk emirler fiyatı belirler. '}Satılınca birim başına bu tutar bakiyene geçer.</span></div>
       <div class="expos" id="ex_pos">${qu.rank ? `Bu fiyatla ${qu.rank}. sıradasın.` : ''}</div>
       <details class="exq bx-qd" id="bx_qd"><summary>Kuyruk sistemi · diğer satıcıların fiyatları (${qu.n})</summary><p class="muted">Alımlar en düşük fiyattan başlayarak otomatik eşleşir. Aşağıda satıştaki emirlerin fiyatları ve senin gireceğin yer var (satıcı adları gizli).</p><div id="bx_qwrap">${qu.html}</div></details></section>
     <section data-step="2" class="stack" hidden>

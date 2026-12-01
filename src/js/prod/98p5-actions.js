@@ -17,13 +17,18 @@ const p5AdAfter = (j) => { if (j && j.data && j.data.ad) p5UpAds([j.data.ad]); i
 /* ---------------- Reklam Ver ---------------- */
 FORM.buyad = (f) => apiBusy(f, (async () => {
   const u = me(); if (!u) return mLogin(); const t = ui.adType; const P = S.packs[t]; if (!P) return toast('Reklam alanı seçin.', true);
-  const di = +((document.querySelector('input[name=dur]:checked') || {}).value ?? 1), days = [1, 7, 30][di] || 7, free = can('reklam'), price = free ? 0 : +P.p[di] || 0;
+  const di = +((document.querySelector('input[name=dur]:checked') || {}).value ?? 1), days = adDaysOf(t, di) || 7, free = can('reklam'), price = free ? 0 : adPriceOf(t, di), fix = adFix(t);
+  if (P.on === false && !free) return toast(P.name + ' şu an satışta değil.', true);
+  if (fix && !free && !(price > 0)) return toast(P.name + ' fiyatı henüz belirlenmedi. Lütfen daha sonra tekrar deneyin.', true);
   if (!ui.adStart || ui.adStart < dayStart(now())) { toast('Takvimden bir başlangıç tarihi seçin.', true); const c = $('#adCal'); if (c) c.scrollIntoView({ block: 'center' }); return; }
   const clash = adRangeFree(t, ui.adStart, days); if (clash) return toast(`${dstr(clash)} tarihi dolu. Başka bir başlangıç günü seçin.`, true);
   if (avail(u) < price) { toast(`Bakiye yetersiz. ${TL(price - avail(u))} daha yükleyin.`, true); return; }
   const text = (($('#ad_text') || {}).value || '').trim(), title = (($('#ad_title') || {}).value || '').trim();
-  if (t !== 'premium' && !text) return toast('Reklam metnini yazın.', true);
-  const sid = ($('#ad_server') || {}).value || ''; const b = { type: t, dur: di, start: ui.adStart, server: sid, title, text };
+  if (t !== 'premium' && !fix && !text) return toast('Reklam metnini yazın.', true);
+  const link = (($('#ad_link') || {}).value || '').trim(); if (link && !/^https?:\/\/\S{3,}$/i.test(link)) return toast('Bağlantı http:// ya da https:// ile başlayan geçerli bir adres olmalı.', true);
+  if (fix && !free && !((($('#ad_media') || {}).files) || []).length) return toast(`Reklam görselini yükleyin (${AD_SIZE[t].w} × ${AD_SIZE[t].h} px).`, true);
+  if (fix && ui.adMediaBad) return toast(ui.adMediaBad, true);
+  const sid = ($('#ad_server') || {}).value || ''; const b = { type: t, dur: di, start: ui.adStart, server: sid, title, text }; if (fix) { b.days = days; if (link) b.link = link; }
   if (sid === '_new') { const nm = (($('#ns_name') || {}).value || '').trim(); if (!nm) return toast('Server adını yazın.', true); const op = (($('#ns_open') || {}).value || '');
     b.srv = { name: nm, lv: (($('#ns_lv') || {}).value || '').trim(), type: ($('#ns_type') || {}).value || '', url: (($('#ns_url') || {}).value || '').trim(), c1: ($('#ns_c1') || {}).value, c2: ($('#ns_c2') || {}).value };
     if (op) b.srv.open = new Date(op).getTime(); }
@@ -54,7 +59,7 @@ CHG.admediaadd = async (el) => { if (!admOk('reklam')) return toast('Bu işlem i
   let ids; try { ids = await p5Upload(files, 'ad'); } catch (e) { return; } if (!ids.length) return;
   call('POST', 'admin/ads/' + p5enc(id) + '/media', { media: ids }).then(p5AdAfter, () => { }); };
 FORM.packs = (f) => { if (!admOk('reklam')) return toast('Bu işlem için yetkiniz yok.', true);
-  const packs = {}; Object.keys(S.packs).forEach(k => { packs[k] = { p: [0, 1, 2].map(i => +p2Num(($('#pk_' + k + '_' + i) || {}).value) || 0), cap: parseInt(v_('pk_' + k + '_cap')) || 1 }; });
+  const R = packsRead(); if (R.err) return toast(R.err, true); const packs = R.packs;
   return apiBusy(f, call('PUT', 'admin/packs', { packs }).then(j => { S.packs = j.data.packs; needDrop('ad:av'); render(); })); };
 ACT['preview-pop'] = () => showPopup(true);
 

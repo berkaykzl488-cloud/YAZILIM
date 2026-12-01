@@ -25,6 +25,22 @@ section('borsa-motor', function () {
     ok('R = en ucuz 5 emrin ortalaması: 82,39 / 5 = 16,478 → 16,48', $R === 1648, $R);
     ok('AL = R × 1,10 = 18,128 → 18,13', Engine::alPrice($R, 1000) === 1813);
     ok('emir yoksa R yok; 5\'ten az emir: olanların ortalaması', Engine::ref([], 5) === null && Engine::ref($of([[1000, 1], [1101, 1]]), 5) === 1051);
+    // 0.9.1: SAT tavanı R × 1,05; tavan ayarı denetimi; aşırı ucuz emir R'ye katılmaz; fiyat yükselebilir
+    ok('SAT tavanı = R × 1,05 = 17,304 → 17,30 (aşağı)', Engine::capPrice($R, 500) === 1730 && Engine::capPrice(null, 500) === null && Engine::capPrice($R, 0) === $R);
+    ok('tavandaki emir (17,30) bile %3 kârlı: alıcı 18,13', Engine::profitOk(1813, 1730, 300));
+    ok('en yüksek tavan: makas %10 + kâr %3 → %6,69; makas %10 + kâr %9,5 → yok', Engine::maxCapBp(1000, 300) === 669 && Engine::maxCapBp(1000, 950) < 0 && Engine::maxCapBp(1000, 0) === 999);
+    ok('outlier: 5,00 + 4 normal emir → 5,00 sayılmaz, R = (16,01+16,92+17,05+17,14)/4 = 16,78', Engine::refPrices([500, 1601, 1692, 1705, 1714], 5) === 1678);
+    ok('outlier: ortancanın tam yarısı sayılır (8,46 ≥ 16,92/2)', Engine::refPrices([846, 1601, 1692, 1705, 1714], 5) === intdiv(2 * (846 + 1601 + 1692 + 1705 + 1714) + 5, 10));
+    ok('outlier: 2 emirde ayıklama yok', Engine::refPrices([500, 1600], 5) === 1050);
+    ok('Engine::ref outlier\'ı da ayıklar', Engine::ref($of([[500, 10], [1601, 1], [1692, 1], [1705, 1], [1714, 1]]), 5) === 1678);
+    // fiyat yukarı: ucuz emirler satıldıkça yeni (tavana yakın) emirler R'yi yükseltir
+    $P = [1600, 1600, 1600, 1600, 1600];
+    for ($i = 0; $i < 5; $i++) {
+        array_shift($P);
+        $P[] = Engine::capPrice(Engine::refPrices($P + [], 5) ?: 1600, 500);
+        sort($P);
+    }
+    ok('5 ucuz emir satılıp yerine tavandan emir gelince R 16,00 → 16,80 üstü', Engine::refPrices($P, 5) >= 1680, $P);
     ok('%3 kâr şartı: 17,58 kârlı, 17,59 değil (alıcı 18,13)', Engine::profitOk(1813, 1758, 300) && !Engine::profitOk(1813, 1759, 300) && Engine::maxSellFor(1813, 300) === 1758);
     $E = Engine::eligible($O, 1813, 300, 'b1');
     ok('uygun emirler: 18,00 kârsız → dışarıda (5 emir)', count($E) === 5);
@@ -100,9 +116,9 @@ section('borsa-akis', function () {
     $offer($S1, 300, 15.27);
     ok('ilk emir: tavan yokken serbest; R = 15,27', $m()['ref'] === 1527);
     $e = throws(function () use ($offer, $S2) {
-        $offer($S2, 10, 15.28);
+        $offer($S2, 10, 16.04);
     });
-    ok('SAT tavanı: R üstünde emir → 422', $e instanceof HttpError && $e->http === 422 && isset($e->extra['fields']['ex_price']));
+    ok('SAT tavanı: R × 1,05 = 16,03 üstünde emir (16,04) → 422', $e instanceof HttpError && $e->http === 422 && isset($e->extra['fields']['ex_price']) && $m()['cap'] === 1603);
     $offer($S2, 300, 15.0);
     ok('R güncellendi (15,135 → 15,14), AL 16,65', $m()['ref'] === 1514 && $m()['al'] === 1665, $m());
     // tamamını karşılayan en ucuz tek emir

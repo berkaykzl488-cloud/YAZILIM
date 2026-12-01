@@ -146,25 +146,30 @@ const FORM={
   xradd:()=>{ xrApply(); const id=v_('xa_srv'), s_=srv(id); if(!s_) return toast('Önce server seçin.',true); if(S.exchange.some(x=>x.server===id)) return toast(s_.name+' zaten borsada.',true); S.exchange.push({id:uid('x'),server:id,unit:s_.sec==='tr'?'1 Won':'100M',max:10,buy:null,margin:null,on:false}); save(); toast(s_.name+' borsaya eklendi. Fiyatını girip açın ve kaydedin.'); render(); },
   exfields:(f)=>{const k=f.dataset.set; S[k].forEach((x,i)=>{x.label=v_(k+'_l_'+i)||x.label; x.type=v_(k+'_t_'+i); x.opts=v_(k+'_o_'+i); x.note=v_(k+'_n_'+i); x.req=$('#'+k+'_r_'+i).checked; x.secret=$('#'+k+'_s_'+i).checked;}); if(k==='exFields') S.exRules=v_('ex_rules'); save(); toast('Bilgi alanları kaydedildi.'); render();},
   buyad:async()=>{
-    const u=me(); if(!u) return mLogin(); const t=ui.adType, di=+((document.querySelector('input[name=dur]:checked')||{}).value??1), days=[1,7,30][di], free=can('reklam'), price=free?0:S.packs[t].p[di];
+    const u=me(); if(!u) return mLogin(); const t=ui.adType, di=+((document.querySelector('input[name=dur]:checked')||{}).value??1), days=adDaysOf(t,di), free=can('reklam'), price=free?0:adPriceOf(t,di), fix=adFix(t);
+    if(S.packs[t]&&S.packs[t].on===false&&!free) return toast(S.packs[t].name+' şu an satışta değil.',true);
+    if(fix&&!free&&!(price>0)) return toast(S.packs[t].name+' fiyatı henüz belirlenmedi. Lütfen daha sonra tekrar deneyin.',true);
     if(!ui.adStart||ui.adStart<dayStart(now())){ toast('Takvimden bir başlangıç tarihi seçin.',true); const c=$('#adCal'); if(c) c.scrollIntoView({block:'center'}); return; }
     const clash=adRangeFree(t,ui.adStart,days); if(clash) return toast(`${dstr(clash)} tarihi dolu. Başka bir başlangıç günü seçin.`,true);
     if(avail(u)<price) return toast(`Bakiye yetersiz. ${TL(price-avail(u))} daha yükleyin.`,true);
-    if(t!=='premium'&&!(($('#ad_text')||{}).value||'').trim()) return toast('Reklam metnini yazın.',true);
+    if(t!=='premium'&&!fix&&!(($('#ad_text')||{}).value||'').trim()) return toast('Reklam metnini yazın.',true);
+    const link=(($('#ad_link')||{}).value||'').trim(); if(link&&!/^https?:\/\/\S{3,}$/i.test(link)) return toast('Bağlantı http:// ya da https:// ile başlayan geçerli bir adres olmalı.',true);
+    if(fix&&!free&&!((($('#ad_media')||{}).files)||[]).length) return toast(`Reklam görselini yükleyin (${S.packs[t].w||AD_SIZE[t].w} × ${S.packs[t].h||AD_SIZE[t].h} px).`,true);
+    if(fix&&ui.adMediaBad) return toast(ui.adMediaBad,true);
     let sid=$('#ad_server').value;
     if(sid==='_new'){const nm=$('#ns_name').value.trim(); if(!nm) return toast('Server adını yazın.',true); const op=$('#ns_open').value; sid=uid('s'); S.servers.push({id:sid,sec:'pvp',name:nm,type:$('#ns_type').value,lv:$('#ns_lv').value.trim()||'1-99',c:[$('#ns_c1').value,$('#ns_c2').value],online:0,open:op?new Date(op).getTime():now(),desc:'',url:$('#ns_url').value.trim()});}
     const files=[...((($('#ad_media')||{}).files)||[])]; const media=[];
     for(const f of files){ if(f.size>15*1024*1024){toast(f.name+' 15 MB sınırını aşıyor.',true); continue;} try{ media.push(await mediaPut(f)); }catch(e){ toast('Medya kaydedilemedi: '+f.name,true); } }
     const s=srv(sid); const start=Math.max(ui.adStart,now()); const paid=price?spend(u,price):null;
     if(price) addTx(u.id,`Reklam rezervasyonu: ${S.packs[t].name} (${days} gün) · onay bekliyor`,-price);
-    const ad={id:uid('a'),type:t,server:sid,title:($('#ad_title')||{}).value||s.name,text:($('#ad_text')||{}).value||'',start,until:ui.adStart+days*D,days,active:true,price,paid,owner:u.id,media,status:free?'onayli':'onay',bookedAt:now()};
+    const ad={id:uid('a'),type:t,server:sid,title:($('#ad_title')||{}).value||s.name,text:($('#ad_text')||{}).value||'',link,start,until:ui.adStart+days*D,days,active:true,price,paid,owner:u.id,media,status:free?'onayli':'onay',bookedAt:now()};
     S.ads.unshift(ad); ui.adStart=null;
     if(free){ toast('Reklam eklendi ve onaylandı.'); }
     else { S.users.filter(x=>x.admin||(x.staff&&(x.perms||[]).includes('reklam'))).forEach(x=>notify(x.id,`Yeni reklam onay bekliyor: ${S.packs[t].name} · ${s.name} · ${dstr(start)}`,'#yonetim/reklam/onay')); notify(u.id,`Reklam rezervasyonunuz alındı (${dstr(start)} – ${dstr(ad.until-1)}). Yönetici onayından sonra yayına girecek.`,'#reklam-ver'); toast('Rezervasyon alındı, yönetici onayına gönderildi.'); }
     save(); render(); window.scrollTo(0,0);
   },
   adrej:(f)=>{const a=S.ads.find(x=>x.id===f.dataset.id); if(!a||adSt(a)!=='onay') return; const r=v_('adr_'+a.id).trim()||'Reklam içeriği kurallarımıza uygun bulunmadı.'; a.status='red'; a.reason=r; a.active=false; if(a.price&&a.owner){ const U=user(a.owner); refundPart(U,a,a.price); addTx(U.id,`Reklam iadesi: ${S.packs[a.type].name}`,a.price); } notify(a.owner,`Reklam başvurunuz onaylanmadı: ${r}${a.price?' · '+TL(a.price)+' bakiyenize iade edildi.':''}`,'#reklam-ver','ad'); save(); toast('Reklam reddedildi'+(a.price?', ücret iade edildi.':'.')); render();},
-  packs:()=>{Object.keys(S.packs).forEach(k=>{S.packs[k].p=[0,1,2].map(i=>Math.max(0,+$('#pk_'+k+'_'+i).value||0)); S.packs[k].cap=Math.max(1,parseInt(v_('pk_'+k+'_cap'))||1);}); save(); toast('Paket fiyatları güncellendi.'); render();},
+  packs:()=>{ const P=packsRead(); if(P.err) return toast(P.err,true); Object.entries(P.packs).forEach(([k,x])=>Object.assign(S.packs[k],x)); save(); toast('Reklam paketleri güncellendi.'); render();},
   gws:()=>{
     S.gws.forEach(g=>{g.fee=Math.max(0,+$('#gw_fee_'+g.id).value||0); if(g.id!=='paytr'&&g.id!=='paytr_eft') Object.keys(g.keys).forEach((k,i)=>{const el=$('#gw_k_'+g.id+'_'+i); if(el) g.keys[k]=el.value.trim();});}); save(); toast('Ödeme ayarları kaydedildi.'); render();},
   bank:()=>{S.banks.push({b:$('#bk_b').value.trim(),n:$('#bk_n').value.trim(),i:$('#bk_i').value.trim()}); save(); render();},

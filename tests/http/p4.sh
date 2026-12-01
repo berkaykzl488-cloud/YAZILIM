@@ -147,7 +147,9 @@ api "$J_AY" POST admin/ex/markets "{\"server\":\"$SV1\"}" -H "X-CSRF-Token: $CS_
 chk "aynı server iki kez → 422" '[ "$CODE" = 422 ]'
 api "$J_AY" POST admin/ex/markets "{\"server\":\"$SV2\"}" -H "X-CSRF-Token: $CS_AY"; X2="$(j ".data.markets[1].id")"
 api "$J_AY" POST admin/ex/markets "{\"server\":\"$SVT\"}" -H "X-CSRF-Token: $CS_AY"; X3="$(j ".data.markets[2].id")"
-chk "varsayılan fiyat kuralları: makas %10, asgari kâr %3, referans 5 emir, bölme hakkı 3" '[ "$(j .data.model.spread)" = 10 ] && [ "$(j .data.model.minProfit)" = 3 ] && [ "$(j .data.model.refN)" = 5 ] && [ "$(j .data.model.maxSplit)" = 3 ]'
+chk "varsayılan fiyat kuralları: makas %10, asgari kâr %3, referans 5 emir, bölme hakkı 3, SAT tavanı %5 (en fazla %6,69)" '[ "$(j .data.model.spread)" = 10 ] && [ "$(j .data.model.minProfit)" = 3 ] && [ "$(j .data.model.refN)" = 5 ] && [ "$(j .data.model.maxSplit)" = 3 ] && [ "$(j .data.model.sellCap)" = 5 ] && [ "$(j .data.model.maxCap)" = 6.69 ]'
+api "$J_AY" PUT admin/ex/markets "{\"model\":{\"sellCap\":7}}" -H "X-CSRF-Token: $CS_AY"
+chk "SAT tavanı %7 (makas %10, kâr %3 iken en fazla %6,69) → 422, açık mesaj" '[ "$CODE" = 422 ] && j .fields.exm_sellCap | grep -q "en fazla %6,69"'
 api "$J_AY" PUT admin/ex/markets "{\"place\":\"CH1 · Kırmızı bayrak\",\"model\":{\"spread\":10,\"minProfit\":9.5},\"markets\":[{\"id\":\"$X1\",\"on\":true}]}" -H "X-CSRF-Token: $CS_AY"
 chk "asgari kâr makastan büyük (%9,5 > %9,09) → 422, hiçbir şey kaydedilmez" '[ "$CODE" = 422 ] && [ "$(j .fields.exm_minProfit)" != null ] && [ "$(sq "SELECT is_on FROM yp_ex_markets WHERE id=${X1#x}")" = 0 ]'
 api "$J_AY" PUT admin/ex/markets "{\"place\":\"CH1 · Kırmızı bayrak\",\"model\":{\"spread\":10,\"minProfit\":3,\"refN\":5,\"maxSplit\":3},\"markets\":[{\"id\":\"$X1\",\"on\":true,\"unit\":\"100M\",\"buy\":12.5,\"max\":10},{\"id\":\"$X2\",\"on\":false},{\"id\":\"$X3\",\"on\":true}]}" -H "X-CSRF-Token: $CS_AY"
@@ -179,11 +181,11 @@ mq()  { sq "SELECT COALESCE(SUM(qty),0) FROM yp_ex_fills WHERE order_id=$(oidn $
 mkt() { api "$J_X" GET exchange ""; j ".data.markets[] | select(.id==\"$1\") | .$2"; }
 OFF "$J_C" "$X1" 30 10 c1 "$CS_C"; E1="$(j .data.offer.id)"
 chk "ilk emir (tavan yokken serbest) yayında (#$E1, 1. sıra)" '[ "$CODE" = 200 ] && [ "$(j .data.rank)" = 1 ] && [ "$(j .data.offer.left)" = 30 ] && [ "$(j .data.offer.f.f2)" = "••••••" ] && [ "$(j .data.offer.f.f1)" = hesap_c1 ]'
-chk "fiyat oluştu: R 10, AL 11, SAT tavanı 10" '[ "$(mkt $X1 ref)" = 10 ] && [ "$(mkt $X1 buy)" = 11 ] && [ "$(mkt $X1 max)" = 10 ]'
+chk "fiyat oluştu: R 10, AL 11, SAT tavanı 10,50 (R × 1,05)" '[ "$(mkt $X1 ref)" = 10 ] && [ "$(mkt $X1 buy)" = 11 ] && [ "$(mkt $X1 max)" = 10.5 ]'
 OFF "$J_D" "$X1" 20 9.5 d1 "$CS_D"; E2="$(j .data.offer.id)"
 chk "D daha ucuz → 1. sıra" '[ "$(j .data.rank)" = 1 ] && [ -n "$E2" ]'
-api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":9.76,\"ok\":true,\"f\":{\"f1\":\"a\",\"f2\":\"b\",\"f3\":\"c\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"
-chk "SAT tavanı: R (9,75) üstünde emir → 422" '[ "$CODE" = 422 ] && j .fields.ex_price | grep -q "en fazla"'
+api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":10.24,\"ok\":true,\"f\":{\"f1\":\"a\",\"f2\":\"b\",\"f3\":\"c\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"
+chk "SAT tavanı: R (9,75) × 1,05 = 10,23 üstünde emir (10,24) → 422" '[ "$CODE" = 422 ] && j .fields.ex_price | grep -q "en fazla ₺10,23" && [ "$(mkt $X1 max)" = 10.23 ]'
 OFF "$J_C" "$X1" 50 9.7 c2 "$CS_C"; E3="$(j .data.offer.id)"
 chk "C 9,70 → 2. sıra; R = (9,50 + 9,70 + 10) / 3 = 9,73, AL 10,70" '[ "$(j .data.rank)" = 2 ] && [ "$(mkt $X1 ref)" = 9.73 ] && [ "$(mkt $X1 buy)" = 10.7 ] && [ "$(sq "SELECT ref FROM yp_ex_markets WHERE id=${X1#x}")" = 973 ]'
 api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":9,\"ok\":true,\"f\":{\"f1\":\"a\",\"f3\":\"c\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"
@@ -284,7 +286,9 @@ chk "alım 25 (AL 9,90): emirdeki 20 adet eşleşti, kalan 5 bekliyor" '[ "$(j .
 api "$J_AY" PUT admin/ex/markets '{"model":{"spread":20,"minProfit":18}}' -H "X-CSRF-Token: $CS_AY"
 chk "makas %20 iken asgari kâr en fazla %16,66 → 422" '[ "$CODE" = 422 ] && j .fields.exm_minProfit | grep -q "16,66"'
 api "$J_AY" PUT admin/ex/markets '{"model":{"spread":20,"minProfit":15}}' -H "X-CSRF-Token: $CS_AY"
-chk "ayar: makas %20, asgari kâr %15" '[ "$CODE" = 200 ] && [ "$(j .data.model.spread)" = 20 ] && [ "$(j .data.model.minProfit)" = 15 ]'
+chk "makas %20 + kâr %15 iken SAT tavanı %5 olamaz (en fazla %1,99) → 422" '[ "$CODE" = 422 ] && j .fields.exm_sellCap | grep -q "en fazla %1,99"'
+api "$J_AY" PUT admin/ex/markets '{"model":{"spread":20,"minProfit":15,"sellCap":0}}' -H "X-CSRF-Token: $CS_AY"
+chk "ayar: makas %20, asgari kâr %15, tavan %0" '[ "$CODE" = 200 ] && [ "$(j .data.model.spread)" = 20 ] && [ "$(j .data.model.minProfit)" = 15 ] && [ "$(j .data.model.sellCap)" = 0 ]'
 OFF "$J_C" "$X1" 5 9 c3 "$CS_C"; E5="$(j .data.offer.id)"
 chk "kârsız: 9,00'lık emir 9,90 ödeyen alıma eşlenmez ((9,90 − 9) / 9,90 = %9,1 < %15)" '[ "$CODE" = 200 ] && [ "$(j .data.matched)" = 0 ] && [ "$(mq $O4)" = 20 ]'
 api "$J_OP" GET "admin/ex/orders/$O4" ""
@@ -296,8 +300,8 @@ api "$J_E" POST "exchange/orders/$O4/cancel-rest" '{}' -H "X-CSRF-Token: $CS_E" 
 chk "alıcı kalanı iptal etti: 5 × 9,90 = 49,50 iade; eşleşen 20 adet teslim edilmeye devam eder" '[ "$CODE" = 200 ] && [ "$(j .data.order.qty)" = 20 ] && [ "$(j .data.order.total)" = 198 ] && [ "$(wal $UE)" = "$(( ${EW0%/*} + 4950 ))/0" ] && [ "$(j .data.order.status)" != iptal ] && escrow_ok'
 api "$J_E" POST "exchange/orders/$O4/cancel-rest" '{}' -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"
 chk "iptal edilecek kalan yok → 409" '[ "$CODE" = 409 ]'
-api "$J_AY" PUT admin/ex/markets '{"model":{"spread":10,"minProfit":3}}' -H "X-CSRF-Token: $CS_AY"
-chk "ayarlar geri alındı (%10 / %3)" '[ "$CODE" = 200 ] && [ "$(j .data.model.spread)" = 10 ]'
+api "$J_AY" PUT admin/ex/markets '{"model":{"spread":10,"minProfit":3,"sellCap":5}}' -H "X-CSRF-Token: $CS_AY"
+chk "ayarlar geri alındı (%10 / %3 / tavan %5)" '[ "$CODE" = 200 ] && [ "$(j .data.model.spread)" = 10 ] && [ "$(j .data.model.sellCap)" = 5 ]'
 FD=$(fid $O2 $E2)
 api "$J_OP" POST "admin/ex/orders/$O2/parts/$FD/fail" '{}' -H "X-CSRF-Token: $CS_OP"
 chk "teslim alınamadı: D emri kapandı, 20 adet siparişten çıktı; kalan C emriyle (5) yeniden eşleşti (bölme hakkı: 1 parça kaldı)" '[ "$CODE" = 200 ] && [ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E2#E}")" = iptal ] && [ "$(mq $O2)" = 45 ] && [ "$(sq "SELECT qty FROM yp_ex_fills WHERE order_id=$(oidn $O2) AND offer_id=${E5#E}")" = 5 ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UD#u} AND x LIKE '\''%teslim alınamadı%'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_part_fail'\''")" = 1 ]'
@@ -447,7 +451,7 @@ chk "EP satışı kapalı PVP servera paket → 422" '[ "$CODE" = 422 ]'
 echo "=== 16. JS ↔ PHP parite (asıl 50-exchange.js işlevleri) ==="
 PAR=$(php "$REPO/tests/http/p4-parity.php" 600 2>&1); PRC=$?
 echo "$PAR" | sed 's/^/      /'
-for fn in exRefK exAlK exOkK exMaxSellK exPlanK; do
+for fn in exRefK exAlK exCapK exMaxCapBp exOkK exMaxSellK exPlanK; do
   L=$(echo "$PAR" | grep "^PARITE $fn " | awk '{print $3}')
   chk "parite $fn: $L" '[ -n "$L" ] && [ "${L%/*}" = "${L#*/}" ]'
 done

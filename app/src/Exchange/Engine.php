@@ -10,7 +10,8 @@ if (!defined('YP_APP')) { http_response_code(404); exit; }
  *
  * Fiyat:  R  = en ucuz N açık satış emrinin birim fiyat ortalaması (yarım yukarı yuvarlanır)
  *         AL = R × (1 + makas)  — alıcının ödediği, sipariş anında sabitlenir
- *         SAT tavanı = R        — yeni satış emri R'den pahalı olamaz
+ *         SAT tavanı = R × (1 + tavan payı) — yeni satış emri bundan pahalı olamaz (varsayılan %5; fiyat yukarı da gidebilsin)
+ *         R'de aşırı ucuz emir (ortancanın yarısından ucuz) sayılmaz: refPrices()
  * Eşleşme: (alıcı fiyatı − satış fiyatı) / alıcı fiyatı ≥ asgari kâr olan emirlerle (kendi emri hariç):
  *         1. kalan miktarın tamamını karşılayan EN UCUZ tek emir;
  *         2. yoksa (bölme hakkı varsa) kalanı en fazla "kalan parça" emirle TAMAMLAYAN en ucuz birleşim;
@@ -50,19 +51,54 @@ final class Engine
         return $n;
     }
 
-    /** R: en ucuz $n emrin birim fiyat ortalaması (kuruş, yarım yukarı). Emir yoksa null. */
+    /** R: en ucuz $n açık emrin birim fiyat ortalaması (kuruş, yarım yukarı); aşırı ucuz emirler (outlier) hariç. Emir yoksa null. */
     public static function ref(array $offers, $n)
     {
-        $L = array_slice(self::book($offers), 0, max(1, (int)$n));
-        if (!$L) {
+        return self::refPrices(array_map(function ($o) {
+            return (int)$o['price'];
+        }, self::book($offers)), $n);
+    }
+
+    /**
+     * R, ucuzdan pahalıya sıralı fiyat listesinden: ilk $n fiyat alınır; en az 3 fiyat varsa bunların ortancasının (medyan) YARISINDAN
+     * ucuz olanlar ortalamaya katılmaz (tek bir "çöpe atılmış" emir fiyatı aşağı çekemesin; o emir yine satışta kalır ve ilk o eşleşir).
+     * Ortanca: tek sayıda fiyatta ortadaki, çift sayıda alttaki orta değer. Ortalama yarım yukarı yuvarlanır. Liste boşsa null.
+     */
+    public static function refPrices(array $prices, $n)
+    {
+        $L = array_map('intval', array_slice(array_values($prices), 0, max(1, (int)$n)));
+        $c = count($L);
+        if (!$c) {
             return null;
         }
-        $s = 0;
-        foreach ($L as $o) {
-            $s += (int)$o['price'];
+        if ($c >= 3) {
+            $med = $L[intdiv($c - 1, 2)];
+            $L = array_values(array_filter($L, function ($p) use ($med) {
+                return 2 * $p >= $med;
+            }));
+            $c = count($L);
         }
-        $c = count($L);
+        $s = array_sum($L);
         return intdiv(2 * $s + $c, 2 * $c);
+    }
+
+    /** SAT tavanı: R × (1 + tavan payı), aşağı yuvarlanır (kuruş) */
+    public static function capPrice($ref, $capBp)
+    {
+        if ($ref === null) {
+            return null;
+        }
+        return intdiv((int)$ref * (10000 + max(0, (int)$capBp)), 10000);
+    }
+
+    /**
+     * Ayar tutarlılığı: tavandaki satış emri bile asgari kârı bırakmalı → (1 + tavan) < (1 + makas) × (1 − asgari kâr).
+     * İzin verilen en yüksek tavan payı (baz puan, 0,01%); negatifse tavan 0 bile olmaz (asgari kâr makasa göre fazla).
+     */
+    public static function maxCapBp($spreadBp, $minBp)
+    {
+        $x = (10000 + (int)$spreadBp) * (10000 - (int)$minBp); // (1+makas)(1−kâr) × 10^8
+        return intdiv($x + 9999, 10000) - 10000 - 1;
     }
 
     /** AL fiyatı: R × (1 + makas), yarım yukarı (kuruş) */

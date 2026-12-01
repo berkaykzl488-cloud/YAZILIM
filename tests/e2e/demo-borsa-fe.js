@@ -133,8 +133,8 @@ const EGP = /e-?\s?gider|gider\s*pusula|pusula|\bVUK\b|ETTN/i;
     const bt = await P.evaluate(() => { const C = [...document.querySelectorAll('#bxGrid .bx-card')];
       return { al: C.every(c => c.querySelector('.bx-row.al .bx-b').textContent.trim() === 'AL'), sat: C.every(c => c.querySelector('.bx-row.sat .bx-b').textContent.trim() === 'SAT'), svg: !!document.querySelector('#bxGrid .bx-b svg'),
         lbl: C.every(c => /Siteden al/.test(c.querySelector('.bx-row.al').textContent) && /Siteye sat/.test(c.querySelector('.bx-row.sat').textContent)),
-        model: S.exchange.filter(x => x.on && x.ref).every(x => Math.abs(x.buy - Math.round(Math.round(x.ref * 100) * 1.1) / 100) < 0.011 && x.max === x.ref) }; });
-    ok(`${L} kartlarda ok yok; yazılı AL / SAT düğmeleri, "Siteden al" / "Siteye sat"; AL = R × 1,10, SAT tavanı = R`, bt.al && bt.sat && !bt.svg && bt.lbl && bt.model, JSON.stringify(bt));
+        model: S.exchange.filter(x => x.on && x.ref).every(x => Math.abs(x.buy - Math.round(Math.round(x.ref * 100) * 1.1) / 100) < 0.011 && Math.abs(x.max - Math.floor(Math.round(x.ref * 100) * 10500 / 10000) / 100) < 0.001) }; });
+    ok(`${L} kartlarda ok yok; yazılı AL / SAT düğmeleri, "Siteden al" / "Siteye sat"; AL = R × 1,10, SAT tavanı = R × 1,05`, bt.al && bt.sat && !bt.svg && bt.lbl && bt.model, JSON.stringify(bt));
     const qx = await P.evaluate(() => { const x = S.exchange.filter(e => e.on && exBook(e).length >= 3)[0]; return { id: x.id, n: exBook(x).length, cap: x.max }; });
     await click(`#bxGrid .bx-card[data-id="${qx.id}"] [data-act=bx-sat]`); await P.waitForSelector('#modal .bx-sheet.bx-sat'); await P.waitForTimeout(300);
     await P.evaluate(() => { document.querySelector('#bx_qd').open = true; }); await P.fill('#ex_price', String(qx.cap)); await P.dispatchEvent('#ex_price', 'input'); await P.waitForTimeout(150);
@@ -178,11 +178,15 @@ const EGP = /e-?\s?gider|gider\s*pusula|pusula|\bVUK\b|ETTN/i;
     ok(`${L} teslim edildi → satıcının bakiyesine kendi fiyatı × adet geçti`, Math.abs(pd2.bal - pd.bal - pd.amt) < 0.01 && pd2.paid > 0, JSON.stringify([pd, pd2]));
     await P.evaluate(() => { location.hash = 'yonetim/borsa/ayarlar'; }); await P.waitForTimeout(600);
     const st = await P.evaluate(() => ({ sp: (document.querySelector('#exm_spread') || {}).value, mp: (document.querySelector('#exm_minProfit') || {}).value, n: (document.querySelector('#exm_refN') || {}).value, ms: (document.querySelector('#exm_maxSplit') || {}).value,
-      cards: document.querySelectorAll('.xs-card').length, rateInp: document.querySelectorAll('[id^=xr_bp_], [id^=xr_mx_]').length, ex: /16,48/.test((document.querySelector('.xs-ex') || {}).textContent || '') }));
-    ok(`${L} Fiyat ve ayarlar: makas 10, asgari kâr 3, referans 5, bölme 3; kur girişi yok; server kartları; örnek R 16,48`, st.sp === '10' && st.mp === '3' && st.n === '5' && st.ms === '3' && st.cards === await P.evaluate(() => S.exchange.length) && st.rateInp === 0 && st.ex, JSON.stringify(st));
+      cards: document.querySelectorAll('.xs-card').length, rateInp: document.querySelectorAll('[id^=xr_bp_], [id^=xr_mx_]').length, ex: /16,48/.test((document.querySelector('.xs-ex') || {}).textContent || ''), cp: (document.querySelector('#exm_sellCap') || {}).value, capEx: /17,30/.test((document.querySelector('.xs-ex') || {}).textContent || '') }));
+    ok(`${L} Fiyat ve ayarlar: makas 10, asgari kâr 3, referans 5, bölme 3; kur girişi yok; server kartları; örnek R 16,48, SAT tavanı %5 (17,30)`, st.sp === '10' && st.mp === '3' && st.n === '5' && st.ms === '3' && st.cards === await P.evaluate(() => S.exchange.length) && st.rateInp === 0 && st.ex && st.cp === '5' && st.capEx, JSON.stringify(st));
     ok(`${L} Fiyat ve ayarlar: yatay taşma yok`, await noOverflow()); await shot('ayarlar', true);
     await P.fill('#exm_minProfit', '9.5'); await click('form[data-form=exrates] .asave button'); await P.waitForTimeout(300);
     ok(`${L} asgari kâr makastan büyükse kaydedilmez`, await P.evaluate(() => S.set.exMinProfit === 3));
+    await P.fill('#exm_minProfit', '3'); await P.fill('#exm_sellCap', '7'); await P.dispatchEvent('#exm_sellCap', 'input'); await P.waitForTimeout(100);
+    ok(`${L} canlı tablo: tavan %7 kırmızı, "en fazla %6,69"`, await P.evaluate(() => { const e = document.querySelector('#xs_ex'); return !!e && e.classList.contains('note-bad') && /6,69/.test(e.textContent); }));
+    await click('form[data-form=exrates] .asave button'); await P.waitForTimeout(300);
+    ok(`${L} SAT tavanı %7 (en fazla %6,69) kaydedilmez`, await P.evaluate(() => S.set.exSellCap === 5));
     await P.evaluate(() => ACT.as({ id: 'u2', ok: 1 })); await P.waitForTimeout(300);
 
     /* ---- Hesabım › Özetim ---- */
