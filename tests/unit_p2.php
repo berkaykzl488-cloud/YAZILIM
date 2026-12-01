@@ -472,8 +472,8 @@ section('orders-autoconfirm', function () {
 section('referral-points', function () {
     $db = p2Db();
     $adm = mkUser($db, 'Admin5', ['role' => 'admin']);
-    $R = mkUser($db, 'Davetci');
-    $b = mkUser($db, 'Davetli', ['ref_by' => null]);
+    $R = mkUser($db, 'Davetci', ['tel' => '0555 100 00 01']);
+    $b = mkUser($db, 'Davetli', ['ref_by' => null, 'tel' => '0555 100 00 02']); // 0.9.1: aynı telefon ödülü engeller
     $db->update('users', ['ref_by' => (int)$R['id']], 'id=?', [(int)$b['id']]);
     $s = mkUser($db, 'Satici5');
     $l = mkListing($db, $s['id'], p2Srv($db), ['price' => 5000, 'stock' => 5]);
