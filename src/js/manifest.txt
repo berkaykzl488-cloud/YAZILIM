@@ -33,6 +33,7 @@ demo/kits.js
 83-borsa-kart-act.js
 84-hesabim-act.js
 85-auth-act.js
+86-borsa-admin.js
 90-seo.js
 demo/posts.js
 91-seo2-mkt.js

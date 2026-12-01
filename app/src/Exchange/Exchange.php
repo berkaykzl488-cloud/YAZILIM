@@ -15,19 +15,21 @@ use YP\Settings;
 use YP\Text;
 
 /**
- * Yang Borsası sunucu hizmeti (PLAN §1.4 Exchange, §4 P4): ön yüzdeki exorder / exoffer / of-cancel / exfix / ex-ready ve operatör
- * işlemlerinin (ex-claim, ex-pair, ex-unpair, ex-unpair-all, ex-match, exst/exdq/ex-done, ex-cancel, excall, exinfo, ex-power …)
- * karşılığı. Hesaplar YP\Exchange\Engine (JS paritesi) ile, para hareketleri Ledger üzerinden, satır kilitleriyle.
+ * Yang Borsası sunucu hizmeti (0.9 modeli — docs/BORSA-MODEL-0.9.md). Fiyatlar satış emirlerinden otomatik (R, AL = R × (1 + makas),
+ * SAT tavanı = R); eşleşme otomatik ve anında: alım girildiğinde, yeni satış emri geldiğinde, bir parça teslim edilemediğinde,
+ * iptalde emirlere dönen adetle, ayarlar kaydedilince ve cron'da (güvenlik ağı). Hesaplar YP\Exchange\Engine ile (JS paritesi).
  *
- * Para akışı: alım siparişi → alıcının kovaları (önce kredi, sonra nakit: P2 spend kuralı) → ESCROW:EX. Her teslimde
- * ESCROW:EX → satıcı nakit (satış emri fiyatı × adet) + REV:borsa (alıcı fiyatı − satıcı fiyatı). Bitişte fiyat farkı, iptalde
- * kalan tutar alıcının ödediği kovalara (önce kredi) iade edilir. Satış emri para tutmaz.
- * Kilit sırası: sipariş(ler) (artan kimlik) → satış emirleri (artan kimlik) → cüzdanlar (Ledger, artan üye kimliği).
- * Her yöntem bir Db::tx içinde çağrılmalıdır.
+ * Para akışı: alım siparişi → alıcının kovaları (önce kredi, sonra nakit: P2 spend kuralı) → ESCROW:EX. Her parça teslim edildiğinde
+ * ESCROW:EX → satıcı nakit (satış emri fiyatı × adet) + REV:borsa (alıcı fiyatı − satıcı fiyatı). Eşleşmeyen kalanın iptalinde ve
+ * sipariş iptalinde tutar alıcının ödediği kovalara (önce kredi) iade edilir. Satış emri para tutmaz.
+ * Kilit sırası (MariaDB'de kilitlenme olmasın): pazar satırı (ex_markets — o pazardaki eşleşmenin muteksi) → sipariş(ler) (artan
+ * kimlik) → satış emirleri (artan kimlik) → cüzdanlar (Ledger, artan üye kimliği). Eşleşme yapan / emir adedini değiştiren her işlem
+ * önce pazar satırını kilitler; böylece iki eşzamanlı alım aynı satış adedini alamaz. Her yöntem bir Db::tx içinde çağrılmalıdır.
  */
 final class Exchange
 {
     const OPEN = ['bekliyor', 'islemde', 'bilgi', 'kismen'];
+    const OPEN_SQL = "('bekliyor','islemde','bilgi','kismen')";
     const EXS = ['bekliyor' => 'İşlem bekliyor', 'islemde' => 'İşlem bekliyor · üstlenildi', 'bilgi' => 'İşlem bekliyor · bilgi istendi',
                  'kismen' => 'Kısmen teslim edildi', 'tamam' => 'Tamamlandı', 'iptal' => 'İptal edildi'];
     const MAX_QTY = 1000000000;
@@ -57,6 +59,7 @@ final class Exchange
     public static function defaults()
     {
         return ['exOn' => true, 'exBuyOn' => true, 'exSellOn' => true, 'exPlace' => 'CH2 · Mavi bayrak · Gardiyan yanı', 'exMargin' => 12,
+            'exSpread' => 10, 'exMinProfit' => 3, 'exRefN' => 5, 'exMaxSplit' => 3,
             'exOffMsg' => 'Yang Borsası kısa bir süreliğine hizmet vermiyor. Çok yakında yeniden açılacak.', 'exOffAt' => null, 'exAffected' => [],
             'rules' => self::RULES0];
     }
@@ -76,13 +79,18 @@ final class Exchange
     public static function publicCfg(Db $db)
     {
         $c = self::cfg($db);
+        $m = self::model($db, $c);
         return ['exOn' => (bool)$c['exOn'], 'exBuyOn' => (bool)$c['exBuyOn'], 'exSellOn' => (bool)$c['exSellOn'], 'exPlace' => (string)$c['exPlace'],
-            'exMargin' => (float)$c['exMargin'], 'exOffMsg' => (string)$c['exOffMsg'], 'exOffAt' => $c['exOffAt'] !== null ? (int)$c['exOffAt'] : null];
+            'exOffMsg' => (string)$c['exOffMsg'], 'exOffAt' => $c['exOffAt'] !== null ? (int)$c['exOffAt'] : null,
+            'exSpread' => $m['spreadBp'] / 100, 'exMinProfit' => $m['minBp'] / 100, 'exRefN' => $m['refN'], 'exMaxSplit' => $m['maxSplit']];
     }
 
-    public static function globalMarginBp(Db $db)
+    /** Fiyat ve eşleşme ayarları (tamsayı): makas ve asgari kâr baz puan, referans emir sayısı (N), bölme hakkı */
+    public static function model(?Db $db = null, ?array $c = null)
     {
-        return Rules::bp(self::cfg($db)['exMargin']);
+        $c = $c ?: self::cfg($db);
+        return ['spreadBp' => max(0, min(10000, Rules::bp($c['exSpread']))), 'minBp' => max(0, min(5000, Rules::bp($c['exMinProfit']))),
+            'refN' => max(1, min(20, (int)$c['exRefN'])), 'maxSplit' => max(1, min(5, (int)$c['exMaxSplit']))];
     }
 
     /* ================= kimlikler ================= */
@@ -141,11 +149,93 @@ final class Exchange
         return $db->all('SELECT * FROM {ex_markets}' . ($onlyOn ? ' WHERE is_on=1' : '') . ' ORDER BY sort, id');
     }
 
-    public static function presentMarket(array $m)
+    /** Pazar satırı kilitli (o pazardaki eşleşmenin muteksi). Yoksa 404. */
+    public static function lockMarket(Db $db, $id)
     {
-        return ['id' => self::xid($m['id']), 'server' => Ids::sv($m['server_id']), 'unit' => (string)$m['unit'], 'max' => Text::tl($m['max']),
-            'buy' => $m['buy'] === null ? null : Text::tl($m['buy']), 'margin' => $m['margin_bp'] === null ? null : ((int)$m['margin_bp']) / 100,
-            'on' => (bool)(int)$m['is_on']];
+        $m = $db->one('SELECT * FROM {ex_markets} WHERE id=?' . $db->forUpdate(), [(int)$id]);
+        if (!$m) {
+            throw HttpError::notFound('Borsa satırı bulunamadı.');
+        }
+        return $m;
+    }
+
+    /** R: kitaptaki en ucuz N açık emrin ortalaması; kitap boşsa saklanan son R. Dönüş [R|null, kitaptan mı] */
+    public static function refOf(Db $db, array $m, ?array $cfg = null)
+    {
+        $cfg = $cfg ?: self::model($db);
+        $rows = $db->all("SELECT price FROM {ex_offers} WHERE market_id=? AND status='aktif' AND left_qty>0 ORDER BY price, created_at, id LIMIT " . (int)$cfg['refN'],
+            [(int)$m['id']]);
+        if ($rows) {
+            $s = 0;
+            foreach ($rows as $r) {
+                $s += (int)$r['price'];
+            }
+            $c = count($rows);
+            return [intdiv(2 * $s + $c, 2 * $c), true];
+        }
+        return [isset($m['ref']) && $m['ref'] !== null && $m['ref'] !== '' ? (int)$m['ref'] : null, false];
+    }
+
+    /** ['ref' => R, 'al' => AL fiyatı, 'cap' => SAT tavanı (= R; null: henüz fiyat yok, serbest), 'live'] (kuruş) */
+    public static function prices(Db $db, array $m, ?array $cfg = null)
+    {
+        $cfg = $cfg ?: self::model($db);
+        list($r, $live) = self::refOf($db, $m, $cfg);
+        return ['ref' => $r, 'al' => Engine::alPrice($r, $cfg['spreadBp']), 'cap' => $r, 'live' => $live];
+    }
+
+    /** Kitaptan hesaplanan R saklanan "son bilinen R"den farklıysa yazılır (pazar kilitli olmalı) */
+    public static function refreshRef(Db $db, $marketId)
+    {
+        $m = self::market($db, $marketId);
+        if (!$m) {
+            return;
+        }
+        list($r, $live) = self::refOf($db, $m);
+        if ($live && ($m['ref'] === null || (int)$m['ref'] !== $r)) {
+            $db->update('ex_markets', ['ref' => $r, 'ref_at' => yp_now_ms()], 'id=?', [(int)$m['id']]);
+        }
+    }
+
+    /** S.exchange şekli: buy = AL fiyatı, max = SAT tavanı (null: fiyat oluşmadı), ref = R, live = R kitaptan mı, n = açık satış emri */
+    public static function presentMarkets(Db $db, array $rows)
+    {
+        if (!$rows) {
+            return [];
+        }
+        $cfg = self::model($db);
+        $n = [];
+        foreach ($db->all("SELECT market_id, COUNT(*) AS n FROM {ex_offers} WHERE status='aktif' AND left_qty>0 GROUP BY market_id") as $x) {
+            $n[(int)$x['market_id']] = (int)$x['n'];
+        }
+        return array_map(function ($m) use ($db, $cfg, $n) {
+            $p = self::prices($db, $m, $cfg);
+            return ['id' => self::xid($m['id']), 'server' => Ids::sv($m['server_id']), 'unit' => (string)$m['unit'], 'on' => (bool)(int)$m['is_on'],
+                'ref' => $p['ref'] === null ? null : Text::tl($p['ref']), 'buy' => $p['al'] === null ? null : Text::tl($p['al']),
+                'max' => $p['cap'] === null ? null : Text::tl($p['cap']), 'live' => $p['live'], 'n' => isset($n[(int)$m['id']]) ? $n[(int)$m['id']] : 0];
+        }, $rows);
+    }
+
+    /**
+     * Eşleşemeyen (kalanı bekleyen) alımın nedeni: ['k' => stok|kar|bolme|sira, 'x' => açıklama, 'max' => kârlı en yüksek satış fiyatı]
+     * $row: sipariş satırı; $matched/$parts: eşlenen adet ve kullanılan emir sayısı
+     */
+    public static function waitReason(Db $db, array $row, $matched, $parts, ?array $cfg = null)
+    {
+        $cfg = $cfg ?: self::model($db);
+        $mx = Engine::maxSellFor($row['price'], $cfg['minBp']);
+        $min = $db->val("SELECT MIN(price) FROM {ex_offers} WHERE market_id=? AND status='aktif' AND left_qty>0 AND user_id<>?", [(int)$row['market_id'], (int)$row['user_id']]);
+        if ($min === null || $min === false) {
+            return ['k' => 'stok', 'x' => 'Satışta emir yok; yeni satış emri gelince otomatik eşleşir.', 'max' => Text::tl($mx)];
+        }
+        if ((int)$min > $mx) {
+            return ['k' => 'kar', 'x' => 'Kârsız: en ucuz satış emri ' . Rules::tl($min) . ', bu alım için en fazla ' . Rules::tl($mx) . ' olmalı (alıcı ' . Rules::tl($row['price'])
+                . ' ödedi, asgari kâr %' . rtrim(rtrim(number_format($cfg['minBp'] / 100, 2, ',', ''), '0'), ',') . ').', 'max' => Text::tl($mx)];
+        }
+        if ((int)$parts >= (int)$cfg['maxSplit']) {
+            return ['k' => 'bolme', 'x' => 'Bölme sınırı doldu (' . (int)$parts . ' emir); kalanı tek seferde karşılayan bir emir bekleniyor.', 'max' => Text::tl($mx)];
+        }
+        return ['k' => 'sira', 'x' => 'Sırada; bir sonraki eşleşme turunda karşılanacak.', 'max' => Text::tl($mx)];
     }
 
     /* ================= bilgi alanları ================= */
@@ -318,6 +408,18 @@ final class Exchange
         return $o;
     }
 
+    /** Önce siparişin pazar satırı, sonra sipariş kilitlenir (kilit sırası: pazar → sipariş). Dönüş: kilitli sipariş satırı */
+    public static function lockOrderM(Db $db, $ref)
+    {
+        $id = is_int($ref) ? $ref : self::parseOrder($ref);
+        $mid = $db->val('SELECT market_id FROM {ex_orders} WHERE id=?', [$id]);
+        if (!$mid) {
+            throw HttpError::notFound('Borsa siparişi bulunamadı.');
+        }
+        self::lockMarket($db, $mid);
+        return self::lockOrder($db, $id);
+    }
+
     /** Satış emirlerini artan kimlik sırasıyla kilitler. Dönüş [id => motor teklifi] */
     public static function lockOffers(Db $db, array $ids)
     {
@@ -433,19 +535,28 @@ final class Exchange
         if (empty($c['exOn']) || empty($c['exBuyOn'])) {
             throw new HttpError(409, trim('Siteden yang alımı şu an kapalı. ' . (string)$c['exOffMsg']), 'ex_closed');
         }
-        $m = self::market($db, self::parseMarket(isset($in['market']) ? $in['market'] : (isset($in['ex']) ? $in['ex'] : '')));
+        $mid = self::parseMarket(isset($in['market']) ? $in['market'] : (isset($in['ex']) ? $in['ex'] : ''));
+        $m = self::market($db, $mid);
         if (!$m || !(int)$m['is_on']) {
             throw new HttpError(409, 'Bu server şu an borsada değil.', 'ex_market');
         }
-        if ($m['buy'] === null || (int)$m['buy'] <= 0) {
-            throw new HttpError(409, 'Bu server için satış fiyatı henüz belirlenmedi.', 'ex_price');
+        $m = self::lockMarket($db, $mid); // kilit sırası: pazar → cüzdan → emirler
+        $cfg = self::model($db, $c);
+        $pr = self::prices($db, $m, $cfg);
+        if ($pr['al'] === null || $pr['al'] <= 0) {
+            throw new HttpError(409, 'Bu server için fiyat henüz oluşmadı. İlk satış emirleri gelince fiyat kendiliğinden belirlenir.', 'ex_price');
         }
         $q = isset($in['qty']) ? $in['qty'] : null;
         if (!is_numeric($q) || (int)$q != $q || (int)$q < 1 || (int)$q > self::MAX_QTY) {
             throw HttpError::validation(['ex_qty' => 'Geçerli bir adet girin.']);
         }
         $q = (int)$q;
-        $bp = (int)$m['buy'];
+        $bp = (int)$pr['al'];
+        if (isset($in['price']) && $in['price'] !== '' && $in['price'] !== null && Text::kurus($in['price']) !== $bp) {
+            // pencere açıkken fiyat değişti: üye yeni fiyatı görmeden ödeme yapmasın
+            throw new HttpError(409, 'Fiyat az önce değişti: birim fiyat artık ' . Rules::tl($bp) . '. Lütfen tutarı kontrol edip yeniden onaylayın.', 'ex_price_changed',
+                ['price' => Text::tl($bp)]);
+        }
         $total = $q * $bp;
         if ($total > self::MAX_TOTAL) {
             throw HttpError::validation(['ex_qty' => 'Tutar çok yüksek.']);
@@ -457,8 +568,6 @@ final class Exchange
             throw new HttpError(409, 'Bakiye yetersiz. ' . Rules::tl($total - $w['cash'] - $w['credit']) . ' daha yükleyin.', 'insufficient',
                 ['need' => Text::tl($total - $w['cash'] - $w['credit'])]);
         }
-        $stk = Engine::stock(self::marketOffers($db, $m['id'], false));
-        $miss = max(0, $q - $stk);
         $now = yp_now_ms();
         $id = $db->insert('ex_orders', ['user_id' => (int)$u['id'], 'dir' => 'al', 'market_id' => (int)$m['id'], 'server_id' => (int)$m['server_id'],
             'qty' => $q, 'price' => $bp, 'total' => $total, 'paid_cash' => $split[0], 'paid_credit' => $split[1], 'place' => yp_str($c['exPlace'], 160),
@@ -473,12 +582,91 @@ final class Exchange
             ['ESCROW:EX', $total],
         ]);
         $db->update('ex_orders', ['journal_id' => $jid], 'id=?', [$id]);
-        self::event($db, $id, $u['id'], 'Sipariş alındı: ' . Rules::num($q) . ' adet × ' . Rules::tl($bp) . ' = ' . Rules::tl($total) . ' bakiyeden çekildi.'
-            . ($miss ? ' Sipariş anında stok ' . Rules::num($stk) . ' adetti.' : ''));
-        $char = isset($vals['b1']) && $vals['b1'][2] !== '' && !$vals['b1'][1] ? $vals['b1'][2] : 'karakterinize';
-        Notify::send($db, $u['id'], 'Borsa siparişiniz #' . $no . ' sıraya alındı.' . ($miss ? ' Stok şu an ' . Rules::num($stk) . ' adet; kalan kısım yeni satış emirleriyle tamamlanacak.' : '')
-            . ' Operatör ' . $c['exPlace'] . ' noktasında ' . $char . ' teslim edecek.', '#hesabim', 'borsa', ['no' => $no, 'durum' => 'Sıraya alındı']);
+        self::event($db, $id, $u['id'], 'Sipariş alındı: ' . Rules::num($q) . ' adet × ' . Rules::tl($bp) . ' = ' . Rules::tl($total) . ' bakiyeden çekildi (fiyat sabit).');
+        $got = self::autoMatch($db, $m['id'], $id, $u['id']);
+        if ($got <= 0) {
+            Notify::send($db, $u['id'], 'Borsa siparişiniz #' . $no . ' alındı. Şu an uygun satış emri yok; gelince otomatik eşleşir. Beklemek istemezseniz dilediğiniz an iptal edip '
+                . 'paranızı geri alabilirsiniz.', '#hesabim', 'borsa', ['no' => $no, 'durum' => 'Eşleşme bekliyor']);
+        }
         return $db->one('SELECT * FROM {ex_orders} WHERE id=?', [$id]);
+    }
+
+    /**
+     * Otomatik eşleşme (pazar satırı kilitli olmalı). $orderId verilirse yalnız o sipariş, değilse pazarın kalanı bekleyen tüm
+     * siparişleri eskiden yeniye (kuyruk). Dönüş: eşlenen toplam adet
+     */
+    public static function autoMatch(Db $db, $marketId, $orderId = null, $actorId = null)
+    {
+        $cfg = self::model($db);
+        $p = [(int)$marketId];
+        if ($orderId) {
+            $p[] = (int)$orderId;
+        }
+        $rows = $db->all('SELECT * FROM {ex_orders} WHERE market_id=? AND status IN ' . self::OPEN_SQL . ($orderId ? ' AND id=?' : '') . ' ORDER BY id' . $db->forUpdate(), $p);
+        usort($rows, function ($a, $b) {
+            return ((int)$a['created_at'] <=> (int)$b['created_at']) ?: ((int)$a['id'] <=> (int)$b['id']);
+        });
+        $todo = [];
+        foreach ($rows as $row) {
+            $fills = self::fillsOf($db, $row['id']);
+            $m = 0;
+            foreach ($fills as $f) {
+                $m += (int)$f['qty'];
+            }
+            if ($m < (int)$row['qty']) {
+                $todo[] = [$row, $fills];
+            }
+        }
+        if (!$todo) {
+            self::refreshRef($db, $marketId);
+            return 0;
+        }
+        $offers = self::marketOffers($db, $marketId, true);
+        $off0 = $offers;
+        $n = 0;
+        $hit = [];
+        $unit = self::unitOf($db, $marketId);
+        foreach ($todo as $x) {
+            list($row, $fills) = $x;
+            $orig = self::engOrder($row, $fills);
+            $o = $orig;
+            list($got, $pl) = Engine::match($o, $offers, $cfg);
+            if (!$got) {
+                continue;
+            }
+            $n += $got;
+            foreach ($pl as $f) {
+                $hit[$f['of']] = (isset($hit[$f['of']]) ? $hit[$f['of']] : 0) + (int)$f['qty'];
+            }
+            self::saveOrder($db, $row, $orig, $o);
+            $rest = (int)$o['qty'] - Engine::matched($o);
+            $no = self::oid($row['id']);
+            self::event($db, $row['id'], $actorId, 'Otomatik eşleşti: ' . implode(', ', array_map(function ($f) {
+                return Rules::num($f['qty']) . ' adet (emir #' . self::ofid($f['of']) . ', ' . Rules::tl($f['price']) . ')';
+            }, $pl)) . '.' . ($rest > 0 ? ' Kalan ' . Rules::num($rest) . ' adet bekliyor.' : ' Siparişin tamamı eşleşti, teslim ediliyor.'));
+            Notify::send($db, $row['user_id'], 'Borsa siparişiniz #' . $no . ': ' . Rules::num($got) . ' ' . $unit . ' eşleşti.' . ($rest > 0 ? ' Kalan ' . Rules::num($rest)
+                . ' adet bekliyor; uygun satış emri gelince otomatik eşleşir.' : ' Siparişin tamamı eşleşti, operatör teslim edecek.'), '#hesabim', 'borsa',
+                ['no' => $no, 'durum' => $rest > 0 ? 'Kısmen eşleşti' : 'Eşleşti — teslim ediliyor']);
+        }
+        self::saveOffers($db, $off0, $offers);
+        foreach ($hit as $ofId => $q) {
+            $amt = $q * (int)$offers[$ofId]['price'];
+            Notify::send($db, $offers[$ofId]['u'], 'Satış emriniz #' . self::ofid($ofId) . ': ' . Rules::num($q) . ' adet eşleşti. Operatör hesabınıza girip yangı alacak; teslim edilince '
+                . Rules::tl($amt) . ' bakiyenize geçer.', '#hesabim', 'borsa', ['no' => self::ofid($ofId), 'durum' => 'Eşleşti']);
+        }
+        self::refreshRef($db, $marketId);
+        return $n;
+    }
+
+    /** Tüm açık pazarlarda eşleşme (ayarlar kaydedilince, cron). Her pazar kendi kilidiyle; çağıran Db::tx içinde olmalı. */
+    public static function autoMatchAll(Db $db, $actorId = null)
+    {
+        $n = 0;
+        foreach ($db->all('SELECT id FROM {ex_markets} WHERE is_on=1 ORDER BY id') as $m) {
+            self::lockMarket($db, $m['id']);
+            $n += self::autoMatch($db, $m['id'], null, $actorId);
+        }
+        return $n;
     }
 
     /* ================= üye: satış emri (exoffer) ================= */
@@ -492,10 +680,12 @@ final class Exchange
         if (empty($c['exOn']) || empty($c['exSellOn'])) {
             throw new HttpError(409, trim('Satış emri verme şu an kapalı. ' . (string)$c['exOffMsg']), 'ex_closed');
         }
-        $m = self::market($db, self::parseMarket(isset($in['market']) ? $in['market'] : (isset($in['ex']) ? $in['ex'] : '')));
+        $mid = self::parseMarket(isset($in['market']) ? $in['market'] : (isset($in['ex']) ? $in['ex'] : ''));
+        $m = self::market($db, $mid);
         if (!$m || !(int)$m['is_on']) {
             throw new HttpError(409, 'Bu server şu an borsada değil.', 'ex_market');
         }
+        $m = self::lockMarket($db, $mid);
         $q = isset($in['qty']) ? $in['qty'] : null;
         if (!is_numeric($q) || (int)$q != $q || (int)$q < 1 || (int)$q > self::MAX_QTY) {
             throw HttpError::validation(['ex_qty' => 'Geçerli bir adet girin.']);
@@ -505,8 +695,9 @@ final class Exchange
         if ($p === null || $p <= 0) {
             throw HttpError::validation(['ex_price' => 'Geçerli bir fiyat girin.']);
         }
-        if ($p > (int)$m['max']) {
-            throw HttpError::validation(['ex_price' => 'Bu server için en fazla ' . Rules::tl($m['max']) . ' fiyat girebilirsiniz.']);
+        list($ref) = self::refOf($db, $m);
+        if ($ref !== null && $p > $ref) {
+            throw HttpError::validation(['ex_price' => 'Bu server için en fazla ' . Rules::tl($ref) . ' girebilirsiniz (en ucuz satış emirlerinin ortalaması).']);
         }
         if ($q * $p > self::MAX_TOTAL) {
             throw HttpError::validation(['ex_qty' => 'Tutar çok yüksek.']);
@@ -527,13 +718,19 @@ final class Exchange
         }
         Notify::send($db, $u['id'], 'Satış emriniz #' . self::ofid($id) . ' yayında: ' . Rules::num($q) . ' adet × ' . Rules::tl($p) . '.' . ($rank ? ' Sıradaki yeriniz: ' . $rank . '.' : ''),
             '#hesabim', 'borsa', ['no' => self::ofid($id), 'durum' => 'Yayında']);
-        return [$db->one('SELECT * FROM {ex_offers} WHERE id=?', [$id]), $rank];
+        self::autoMatch($db, $m['id'], null, $u['id']); // bekleyen alımlar (kuyruk) yeni emirle eşleşebilir
+        $row = $db->one('SELECT * FROM {ex_offers} WHERE id=?', [$id]);
+        return [$row, $rank, $q - (int)$row['left_qty']];
     }
 
-    /** of-cancel: sahibi ya da [borsa]. Eşlenmiş ama teslim edilmemiş adetler siparişlerde kalır (operatör eşlemeyi silebilir). */
+    /** of-cancel: sahibi ya da [borsa]. Eşlenmiş ama teslim edilmemiş adetler siparişlerde kalır (operatör "teslim alınamadı" diyebilir). */
     public static function cancelOffer(Db $db, array $u, $ref)
     {
         $id = self::parseOffer($ref);
+        $mid = $db->val('SELECT market_id FROM {ex_offers} WHERE id=?', [$id]);
+        if ($mid) {
+            self::lockMarket($db, $mid); // kilit sırası: pazar → emir
+        }
         $of = $db->one('SELECT * FROM {ex_offers} WHERE id=?' . $db->forUpdate(), [$id]);
         if (!$of) {
             throw HttpError::notFound('Satış emri bulunamadı.');
@@ -552,6 +749,7 @@ final class Exchange
             Audit::log($db, $u['id'], 'ex_offer_cancel', 'ex_offer', self::ofid($id), ['left' => (int)$of['left_qty']]);
         }
         Notify::send($db, $of['user_id'], 'Satış emriniz #' . self::ofid($id) . ' iptal edildi.', '#hesabim', 'borsa', ['no' => self::ofid($id), 'durum' => 'İptal edildi']);
+        self::refreshRef($db, $of['market_id']);
         return $db->one('SELECT * FROM {ex_offers} WHERE id=?', [$id]);
     }
 
@@ -636,125 +834,138 @@ final class Exchange
         self::status($db, $o, 'bilgi', self::name($staff) . ' üyeden bilgi istedi: ' . $m, 'Girişte sorun var: ' . $m, $staff['id'], ['note' => $m]);
     }
 
-    /** ex-pair: {offer:'E4', qty} */
-    public static function pair(Db $db, array $staff, array $row, $offerRef, $qty)
+    /** Siparişin eşlemelerinde (parça) kimliği verilen satır: [fills dizisindeki sıra, fill satırı] */
+    private static function partOf(array $o, $fillRef)
+    {
+        $fid = (int)preg_replace('/[^0-9]/', '', is_scalar($fillRef) ? (string)$fillRef : '');
+        foreach ($o['fills'] as $k => $f) {
+            if ((int)$f['id'] === $fid && $fid > 0) {
+                return [$k, $f];
+            }
+        }
+        throw HttpError::notFound('Bu siparişte böyle bir eşleşme (parça) yok.');
+    }
+
+    /**
+     * Operatör adım 3: bir parça (eşleşme) teslim edildi → satıcının bakiyesine kendi fiyatı × adet geçer, alıcıya bildirim gider.
+     * Tüm parçalar teslim edildi ve eşleşmeyen kalan yoksa sipariş tamamlanır. Dönüş ['done', 'd', 'paid' (satıcıya, kuruş)]
+     */
+    public static function deliverPart(Db $db, array $staff, array $row, $fillRef)
     {
         self::requireOpen($row);
-        $ofId = self::parseOffer($offerRef);
-        $fills = self::fillsOf($db, $row['id']);
-        $offers = self::lockOffers($db, [$ofId]);
-        if (!isset($offers[$ofId])) {
-            throw HttpError::notFound('Satış emri bulunamadı.');
+        $orig = self::engOrder($row, self::fillsOf($db, $row['id']));
+        list($k, $f) = self::partOf($orig, $fillRef);
+        if ((int)$f['paidQty'] >= (int)$f['qty']) {
+            throw HttpError::conflict('Bu parça zaten teslim edildi.');
         }
-        if ((int)$db->val('SELECT market_id FROM {ex_offers} WHERE id=?', [$ofId]) !== (int)$row['market_id']) {
-            throw HttpError::conflict('Bu satış emri başka bir servera ait.');
-        }
-        if ($offers[$ofId]['status'] !== 'aktif') {
-            throw HttpError::conflict('Bu satış emri artık satışta değil.');
-        }
-        $orig = self::engOrder($row, $fills);
+        $offers = self::lockOffers($db, [$f['of']]);
         $o = $orig;
-        $off0 = $offers;
-        $err = Engine::pair($o, $offers, $ofId, $qty);
-        if ($err !== null) {
-            throw HttpError::validation(['pq' => $err]);
+        $r = Engine::deliverPart($o, $offers, $k);
+        $need = (int)$o['qty'] - Engine::matched($o);
+        $done = $need <= 0 && Engine::undelivered($o) === 0;
+        $set = ['staff_id' => $row['staff_id'] ?: (int)$staff['id']];
+        $fin = ['back' => 0, 'split' => [0, 0]];
+        if ($done) {
+            $fin = Engine::finish($o);
+            $set['closed_at'] = yp_now_ms();
         }
-        $q = Engine::matched($o) - Engine::matched($orig);
+        self::saveOrder($db, $row, $orig, $o, $set);
+        self::postDelivery($db, $row, $o, $offers, $r, $staff['id']);
+        $row = $db->one('SELECT * FROM {ex_orders} WHERE id=?', [(int)$row['id']]);
+        $unit = self::unitOf($db, $row['market_id']);
+        self::event($db, $row['id'], $staff['id'], self::name($staff) . ' parçayı teslim etti: ' . Rules::num($r['d']) . ' adet (emir #' . self::ofid($f['of']) . '), satıcıya '
+            . Rules::tl($r['cost']) . ' ödendi.');
+        if ($done) {
+            if ($fin['back'] > 0) {
+                self::postRefund($db, $row, $fin['split'], 'Borsa #' . self::oid($row['id']) . ' fiyat farkı iadesi', $staff['id'], 'Borsa fiyat farkı');
+            }
+            self::wipeOrder($db, $row['id']);
+            foreach (array_column($o['fills'], 'of') as $ofId) {
+                self::wipeOfferIfDone($db, $ofId);
+            }
+            self::event($db, $row['id'], $staff['id'], 'Gizli hesap bilgileri sistemden silindi.');
+            self::status($db, $row, 'tamam', 'Siparişin tamamı teslim edildi (' . Rules::num($row['qty']) . ' adet), satıcılara ödeme yapıldı.',
+                'Yang karakterinize teslim edildi (' . Rules::num($row['qty']) . ' ' . $unit . '). İyi oyunlar!', $staff['id']);
+        } else {
+            self::status($db, $row, 'kismen', 'Teslim edilen: ' . Rules::num($row['delivered']) . ' / ' . Rules::num($row['qty']) . ' adet.',
+                Rules::num($r['d']) . ' ' . $unit . ' karakterinize teslim edildi (' . Rules::num($row['delivered']) . ' / ' . Rules::num($row['qty']) . ').'
+                . ($need > 0 ? ' Kalan ' . Rules::num($need) . ' adet eşleşme bekliyor.' : ' Kalan parçalar teslim ediliyor.'), $staff['id']);
+        }
+        return ['done' => $done, 'd' => $r['d'], 'paid' => $r['cost']];
+    }
+
+    /**
+     * Operatör: parça teslim alınamadı (satıcı hesabına girilemedi). Teslim edilmeyen adet siparişten çıkar, satıcının emri kapanır
+     * (bilgileri silinir, satıcıya haber verilir), siparişin kalanı başka emirlerle hemen yeniden eşlenir. Dönüş: çıkan adet
+     */
+    public static function failPart(Db $db, array $staff, array $row, $fillRef)
+    {
+        self::requireOpen($row);
+        $orig = self::engOrder($row, self::fillsOf($db, $row['id']));
+        list($k, $f) = self::partOf($orig, $fillRef);
+        $offers = self::lockOffers($db, [$f['of']]);
+        $off0 = $offers;
+        $o = $orig;
+        $n = Engine::failPart($o, $offers, $k);
+        if ($n <= 0) {
+            throw HttpError::conflict('Bu parça zaten teslim edildi.');
+        }
         self::saveOffers($db, $off0, $offers);
         self::saveOrder($db, $row, $orig, $o);
-        $rest = (int)$o['qty'] - Engine::matched($o);
-        $of = $offers[$ofId];
-        Notify::send($db, $of['u'], 'Satış emriniz #' . self::ofid($ofId) . ': ' . Rules::num($q) . ' adet eşleşti. Operatör hesabınıza girip yangı alacak.', '#hesabim', 'borsa',
-            ['no' => self::ofid($ofId), 'durum' => 'Eşleşti']);
-        self::event($db, $row['id'], $staff['id'], self::name($staff) . ' satış emri #' . self::ofid($ofId) . ' ile ' . Rules::num($q) . ' adet × ' . Rules::tl($of['price'])
-            . ' eşledi.' . ($rest > 0 ? ' Eşlenecek kalan: ' . Rules::num($rest) . ' adet.' : ' Siparişin tamamı eşlendi.'));
-        Notify::send($db, $row['user_id'], 'Borsa siparişiniz #' . self::oid($row['id']) . ': ' . Rules::num($q) . ' adet hazırlanıyor.' . ($rest > 0 ? '' : ' Teslimat için operatör sizi çağıracak.'),
-            '#hesabim', 'borsa', ['no' => self::oid($row['id']), 'durum' => 'Hazırlanıyor']);
-        return $q;
+        self::wipeOfferIfDone($db, $f['of']);
+        self::event($db, $row['id'], $staff['id'], self::name($staff) . ': emir #' . self::ofid($f['of']) . ' teslim alınamadı (' . Rules::num($n)
+            . ' adet). Emir kapatıldı, kalan yeniden eşleştiriliyor.');
+        Audit::log($db, $staff['id'], 'ex_part_fail', 'ex_order', self::oid($row['id']), ['offer' => self::ofid($f['of']), 'qty' => $n]);
+        Notify::send($db, $f['u'], 'Satış emriniz #' . self::ofid($f['of']) . ': hesabınıza giriş yapılamadığı için ' . Rules::num($n) . ' adet teslim alınamadı ve emriniz kapatıldı. '
+            . 'Bilgilerinizi kontrol edip borsada yeni emir verebilirsiniz.', '#hesabim', 'borsa', ['no' => self::ofid($f['of']), 'durum' => 'Teslim alınamadı']);
+        self::autoMatch($db, $row['market_id'], $row['id'], $staff['id']);
+        return $n;
     }
 
-    /** ex-unpair {offer} | ex-unpair-all (offer null). Dönüş: satış emirlerine dönen adet */
-    public static function unpair(Db $db, array $staff, array $row, $offerRef = null)
+    /**
+     * Eşleşmeyen kalanı iptal (alıcının kendisi ya da [borsa]): kalan adedin tutarı iade edilir (önce kredi). Hiç eşleşme yoksa sipariş
+     * iptal olur; eşleşen kısım teslim edilmişse tamamlanır, değilse teslimat sürer. Dönüş: ['n', 'back']
+     */
+    public static function cancelRest(Db $db, $actor, array $row)
     {
         self::requireOpen($row);
-        $fills = self::fillsOf($db, $row['id']);
-        $orig = self::engOrder($row, $fills);
-        $targets = [];
-        if ($offerRef === null) {
-            foreach ($orig['fills'] as $f) {
-                if ($f['paidQty'] < $f['qty']) {
-                    $targets[] = $f['of'];
-                }
-            }
-            $targets = array_values(array_unique($targets));
-        } else {
-            $targets = [self::parseOffer($offerRef)];
-        }
-        if (!$targets) {
-            return 0;
-        }
-        $offers = self::lockOffers($db, $targets);
-        $off0 = $offers;
+        $actorId = is_array($actor) ? (int)$actor['id'] : null;
+        $orig = self::engOrder($row, self::fillsOf($db, $row['id']));
         $o = $orig;
-        $n = 0;
-        foreach ($targets as $id) {
-            $r = Engine::unpair($o, $offers, $id);
-            if ($r > 0) {
-                $n += $r;
-                self::event($db, $row['id'], $staff['id'], self::name($staff) . ' satış emri #' . self::ofid($id) . ' eşlemesini geri aldı (' . Rules::num($r) . ' adet emre iade edildi).');
-            }
+        $r = Engine::cancelRest($o);
+        if ($r['n'] <= 0) {
+            throw HttpError::conflict('Siparişin tamamı eşleşti; iptal edilecek kalan yok.');
         }
-        if ($n > 0) {
-            self::saveOffers($db, $off0, $offers);
-            self::saveOrder($db, $row, $orig, $o);
+        $m = Engine::matched($o);
+        $done = $m > 0 && Engine::undelivered($o) === 0;
+        $set = ['qty' => (int)$o['qty']];
+        if ($m === 0 || $done) {
+            $set['closed_at'] = yp_now_ms();
         }
-        return $n;
+        self::saveOrder($db, $row, $orig, $o, $set);
+        $row2 = $db->one('SELECT * FROM {ex_orders} WHERE id=?', [(int)$row['id']]);
+        self::postRefund($db, $row2, $r['split'], 'Borsa #' . self::oid($row['id']) . ' kalan iadesi', $actorId, 'Borsa kalan iptali');
+        $who = $actorId === (int)$row['user_id'] ? 'Alıcı' : self::name($actor);
+        $msg = $who . ' eşleşmeyen ' . Rules::num($r['n']) . ' adedi iptal etti, ' . Rules::tl($r['back']) . ' iade edildi.';
+        if ($m === 0) {
+            self::wipeOrder($db, $row['id']);
+            self::status($db, $row2, 'iptal', $msg, 'Sipariş iptal edildi, ' . Rules::tl($r['back']) . ' bakiyenize iade edildi.', $actorId);
+        } elseif ($done) {
+            self::wipeOrder($db, $row['id']);
+            self::status($db, $row2, 'tamam', $msg . ' Eşleşen ' . Rules::num($m) . ' adet teslim edilmişti; sipariş tamamlandı.',
+                'Kalan ' . Rules::num($r['n']) . ' adet iptal edildi, ' . Rules::tl($r['back']) . ' iade edildi. Sipariş tamamlandı.', $actorId);
+        } else {
+            self::event($db, $row['id'], $actorId, $msg . ' Eşleşen ' . Rules::num($m) . ' adet teslim ediliyor.');
+            Notify::send($db, $row['user_id'], 'Borsa siparişiniz #' . self::oid($row['id']) . ': kalan ' . Rules::num($r['n']) . ' adet iptal edildi, ' . Rules::tl($r['back'])
+                . ' bakiyenize iade edildi. Eşleşen ' . Rules::num($m) . ' adet teslim ediliyor.', '#hesabim', 'borsa', ['no' => self::oid($row['id']), 'durum' => 'Kalan iptal edildi']);
+        }
+        return ['n' => $r['n'], 'back' => $r['back']];
     }
 
-    /** ex-match: pazarın eksik siparişlerini (eskiden yeniye) en ucuz satış emirleriyle eşler. Dönüş: eşlenen adet */
-    public static function match(Db $db, array $staff, $marketId)
+    /** "Eşleşmeyi yeniden dene" ([borsa]): siparişin pazarında kuyruk yeniden eşleştirilir. Dönüş: eşlenen adet */
+    public static function rematch(Db $db, array $staff, array $row)
     {
-        $m = self::market($db, $marketId);
-        if (!$m) {
-            throw HttpError::notFound('Borsa satırı bulunamadı.');
-        }
-        $rows = $db->all("SELECT * FROM {ex_orders} WHERE market_id=? AND status IN ('bekliyor','islemde','bilgi','kismen') ORDER BY id" . $db->forUpdate(), [(int)$marketId]);
-        $offers = self::marketOffers($db, $marketId, true);
-        $off0 = $offers;
-        $mbp = Engine::marginBp($m['margin_bp'], self::globalMarginBp($db));
-        usort($rows, function ($a, $b) {
-            return ((int)$a['created_at'] <=> (int)$b['created_at']) ?: ((int)$a['id'] <=> (int)$b['id']);
-        });
-        $n = 0;
-        $hit = [];
-        foreach ($rows as $row) {
-            $orig = self::engOrder($row, self::fillsOf($db, $row['id']));
-            if (Engine::matched($orig) >= (int)$row['qty']) {
-                continue;
-            }
-            $o = $orig;
-            list($got, $fl) = Engine::matchOne($o, $offers, $mbp);
-            if (!$got) {
-                continue;
-            }
-            $n += $got;
-            foreach ($fl as $f) {
-                $hit[$f['of']] = (isset($hit[$f['of']]) ? $hit[$f['of']] : 0) + $f['qty'];
-            }
-            self::saveOrder($db, $row, $orig, $o);
-            $rest = (int)$o['qty'] - Engine::matched($o);
-            self::event($db, $row['id'], $staff['id'], 'Eksik miktar için ' . Rules::num($got) . ' adet en ucuz satış emirleriyle eşleşti (' . implode(', ', array_map(function ($f) {
-                return Rules::num($f['qty']) . ' × ' . Rules::tl($f['price']);
-            }, $fl)) . ').' . ($rest > 0 ? ' Hâlâ eksik: ' . Rules::num($rest) . ' adet.' : ' Siparişin tamamı karşılandı.'));
-            Notify::send($db, $row['user_id'], 'Borsa siparişiniz #' . self::oid($row['id']) . ': ' . Rules::num($got) . ' adet daha eşleşti.' . ($rest > 0 ? ' Eksik: ' . Rules::num($rest)
-                : ' Siparişin tamamı karşılandı, teslimat yapılacak.'), '#hesabim', 'borsa', ['no' => self::oid($row['id']), 'durum' => 'Eşleşti']);
-        }
-        self::saveOffers($db, $off0, $offers);
-        foreach ($hit as $ofId => $q) {
-            Notify::send($db, $offers[$ofId]['u'], 'Satış emriniz #' . self::ofid($ofId) . ': ' . Rules::num($q) . ' adet eşleşti. Operatör hesabınıza girip yangı alacak.', '#hesabim', 'borsa',
-                ['no' => self::ofid($ofId), 'durum' => 'Eşleşti']);
-        }
-        return $n;
+        return self::autoMatch($db, $row['market_id'], null, $staff['id']);
     }
 
     /** exDeliver'ın defter ve yan etkileri (kilitli sipariş + teklifler; $o motor durumu güncellenmiş) */
@@ -834,10 +1045,10 @@ final class Exchange
         $orig = self::engOrder($row, $fills);
         $m = Engine::matched($orig);
         if ($q === (int)$row['qty'] && $m < $q) {
-            throw HttpError::validation(['exdq' => Rules::num($q - $m) . ' adet henüz eşlenmedi. Önce satış emirlerinden “Eşle” ile eşleyin; şimdilik teslim ettiğiniz kadarını yazın.']);
+            throw HttpError::validation(['exdq' => Rules::num($q - $m) . ' adet henüz eşleşmedi; uygun satış emri gelince otomatik eşleşir. Şimdilik teslim ettiğiniz kadarını yazın.']);
         }
         if ($q > $m) {
-            throw HttpError::validation(['exdq' => 'Şu an eşlenen miktar ' . Rules::num($m) . ' adet. Daha fazlası teslim edilemez; önce satış emri eşleyin.']);
+            throw HttpError::validation(['exdq' => 'Şu an eşlenen miktar ' . Rules::num($m) . ' adet. Daha fazlası teslim edilemez.']);
         }
         $offers = self::lockOffers($db, array_column($orig['fills'], 'of'));
         $o = $orig;
@@ -895,6 +1106,9 @@ final class Exchange
             self::event($db, $row['id'], $actorId, $msg);
         } else {
             self::status($db, $row2, 'iptal', $msg, 'Sipariş ' . ($dl ? 'kalan kısmı ' : '') . 'iptal edildi, ' . Rules::tl($res['back']) . ' iade edildi.', $actorId);
+            if ($res['returned']) {
+                self::autoMatch($db, $row['market_id'], null, $actorId); // emirlere dönen adet bekleyen başka alımlara gidebilir (pazar kilitli)
+            }
         }
         return $res['back'];
     }
@@ -904,6 +1118,7 @@ final class Exchange
     /** exShutdown: tüm açık siparişler iptal + iade, aktif satış emirleri iptal; toplam denetimi. */
     public static function shutdown(Db $db, array $staff)
     {
+        $db->all('SELECT id FROM {ex_markets} ORDER BY id' . $db->forUpdate()); // kilit sırası: pazarlar → siparişler → emirler
         $rows = $db->all("SELECT * FROM {ex_orders} WHERE status IN ('bekliyor','islemde','bilgi','kismen') ORDER BY id" . $db->forUpdate());
         $expect = 0;
         foreach ($rows as $r) {
@@ -989,12 +1204,13 @@ final class Exchange
         }
         $vals = self::fieldValues($db, 'ex_order_fields', 'order_id', $ids);
         $staff = $view === 'staff';
-        return array_map(function ($r) use ($F, $E, $vals, $staff, $log) {
+        $cfg = self::model($db);
+        return array_map(function ($r) use ($db, $F, $E, $vals, $staff, $log, $cfg) {
             $id = (int)$r['id'];
             $fills = array_map(function ($f) use ($staff) {
                 $x = ['qty' => (int)$f['qty'], 'paidQty' => (int)$f['paid_qty']];
                 if ($staff) {
-                    $x += ['of' => self::ofid($f['offer_id']), 'u' => Ids::u($f['seller_id']), 'price' => Text::tl($f['price']), 'sell' => Text::tl($f['sell'])];
+                    $x += ['fid' => 'p' . (int)$f['id'], 'of' => self::ofid($f['offer_id']), 'u' => Ids::u($f['seller_id']), 'price' => Text::tl($f['price']), 'sell' => Text::tl($f['sell'])];
                 }
                 return $x;
             }, isset($F[$id]) ? $F[$id] : []);
@@ -1011,6 +1227,15 @@ final class Exchange
                 'up' => (int)$r['updated_at']];
             if ($staff) {
                 $o['cost'] = Text::tl($cost);
+                $mq = 0;
+                $parts = [];
+                foreach (isset($F[$id]) ? $F[$id] : [] as $f) {
+                    $mq += (int)$f['qty'];
+                    $parts[(int)$f['offer_id']] = 1;
+                }
+                if (in_array($r['status'], self::OPEN, true) && $mq < (int)$r['qty']) {
+                    $o['wait'] = self::waitReason($db, $r, $mq, count($parts), $cfg); // eşleşemeyen kalan: neden (kârsız / stok yok / bölme sınırı)
+                }
             }
             if ($log) {
                 $o['log'] = isset($E[$id]) ? $E[$id] : [];
@@ -1101,6 +1326,20 @@ final class Exchange
         $a = $db->one("SELECT COUNT(*) AS n, COALESCE(MAX(updated_at),0) AS t FROM {ex_orders}");
         $b = $db->one("SELECT COUNT(*) AS n, COALESCE(MAX(updated_at),0) AS t FROM {ex_offers}");
         return ['open' => (int)$db->val("SELECT COUNT(*) FROM {ex_orders} WHERE status IN ('bekliyor','islemde','bilgi','kismen')"),
-            'v' => $a['n'] . '.' . $a['t'] . '.' . $b['n'] . '.' . $b['t']];
+            'wait' => self::waitCount($db), 'v' => $a['n'] . '.' . $a['t'] . '.' . $b['n'] . '.' . $b['t']];
+    }
+
+    /** "Kârsız / eşleşemeyen alım" uyarısı: kalanı eşleşme bekleyen açık alım sayısı */
+    public static function waitCount(Db $db, $marketId = null)
+    {
+        return (int)$db->val('SELECT COUNT(*) FROM {ex_orders} o WHERE o.status IN ' . self::OPEN_SQL . ($marketId ? ' AND o.market_id=' . (int)$marketId : '')
+            . ' AND o.qty > (SELECT COALESCE(SUM(f.qty),0) FROM {ex_fills} f WHERE f.order_id=o.id)');
+    }
+
+    /** Teslim bekleyen alım sayısı (eşleşmiş ama teslim edilmemiş parçası olan) */
+    public static function deliverCount(Db $db)
+    {
+        return (int)$db->val('SELECT COUNT(*) FROM {ex_orders} o WHERE o.status IN ' . self::OPEN_SQL
+            . ' AND EXISTS (SELECT 1 FROM {ex_fills} f WHERE f.order_id=o.id AND f.paid_qty<f.qty)');
     }
 }

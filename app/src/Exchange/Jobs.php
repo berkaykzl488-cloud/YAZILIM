@@ -25,6 +25,15 @@ final class Jobs
                     return self::wipe($db);
                 });
             }],
+            // 0.9 güvenlik ağı: eşleşme normalde anında olur (alım / yeni emir / iptal / ayar); kaçan bir durum için 10 dakikada bir kuyruk
+            'ex_match' => [600000, function (Db $db, $deadline) {
+                if (!$db->tableExists('ex_markets') || !in_array('ref', $db->columns('ex_markets'), true)) {
+                    return ['matched' => 0];
+                }
+                return ['matched' => $db->tx(function (Db $db) {
+                    return Exchange::autoMatchAll($db, null);
+                })];
+            }],
         ];
     }
 

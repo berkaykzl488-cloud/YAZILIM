@@ -98,17 +98,18 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     const M = await mk('yonetici'); await M.goto(B + '/'); await M.waitForSelector('#hdr [data-act=login]'); await login(M, 'Yonetici', APW);
     await M.waitForSelector('.admwrap'); ok('yönetici girişi', /#yonetim/.test(M.url()));
     const SV = sq("SELECT 'sv'||id FROM yp_servers WHERE sec='pvp' ORDER BY id LIMIT 1"), SVN = sq(`SELECT name FROM yp_servers WHERE id=${SV.slice(2)}`);
-    await adm(M, 'yonetim/borsa/kurlar', 1000);
-    ok('Kurlar: "Yakında" yok, kur formu ve bildirim ayarları', !(await txt(M, '.apage')).includes('çok yakında') && await M.locator('form[data-form=exrates]').count() === 1 && await M.locator('form[data-form=p4notify]').count() === 1);
+    await adm(M, 'yonetim/borsa/ayarlar', 1000);
+    ok('Fiyat ve ayarlar: "Yakında" yok, fiyat kuralları (kur girişi yok) ve bildirim ayarları', !(await txt(M, '.apage')).includes('çok yakında') && await M.locator('form[data-form=exrates]').count() === 1 && await M.locator('form[data-form=p4notify]').count() === 1
+      && await M.inputValue('#exm_spread') === '10' && await M.inputValue('#exm_minProfit') === '3' && await M.locator('[id^=xr_bp_]').count() === 0);
     await M.evaluate(() => document.querySelector('details.adet').open = true);
     await M.selectOption('#xa_sec', 'pvp'); await M.waitForTimeout(150); await M.selectOption('#xa_srv', SV);
     await M.click('form[data-form=xradd] button.btn-primary');
-    ok('server borsaya eklendi', await toast(M, 'borsaya eklendi') && await until(M, () => document.querySelectorAll('form[data-form=exrates] tbody tr').length === 1));
+    ok('server borsaya eklendi (fiyat oluşmadı)', await toast(M, 'borsaya eklendi') && await until(M, () => document.querySelectorAll('form[data-form=exrates] .xs-card').length === 1 && /Fiyat oluşmadı/.test(document.querySelector('.xs-card').textContent)));
     const X1 = await M.evaluate(() => S.exchange[0].id);
-    await M.check('#xr_on_' + X1); await M.fill('#xr_bp_' + X1, '12.5'); await M.fill('#xr_mx_' + X1, '10'); await M.fill('#xr_u_' + X1, '100M');
+    await M.check('#xr_on_' + X1); await M.fill('#xr_u_' + X1, '100M');
     await M.click('form[data-form=exrates] .asave button, form[data-form=exrates] button.btn-primary');
-    ok('kurlar kaydedildi: açık, 12,50 TL', await toast(M, 'Borsa fiyatları kaydedildi') && sq(`SELECT buy||'/'||is_on FROM yp_ex_markets WHERE id=${X1.slice(1)}`) === '1250/1');
-    await shot(M, '01-yonetim-borsa-kurlar');
+    ok('ayarlar kaydedildi: server açık (fiyat ilk satış emrinden oluşacak)', await toast(M, 'Borsa ayarları kaydedildi') && sq(`SELECT is_on||unit FROM yp_ex_markets WHERE id=${X1.slice(1)}`) === '1100M');
+    await shot(M, '01-yonetim-borsa-ayarlar');
     await adm(M, 'yonetim/borsa/alanlar', 900);
     ok('Bilgi alanları: alım 1, satış 6 (sunucudan)', await M.locator('form[data-form=exfields][data-set=exFieldsBuy] .fieldrow').count() === 1 && await M.locator('form[data-form=exfields][data-set=exFields] .fieldrow').count() === 6);
     await shot(M, '02-yonetim-borsa-alanlar');
@@ -141,49 +142,48 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     const f2 = await pcall(M, 'POST', 'admin/balance', { user: 'Alici_Bora', amount: 100, w: false, note: 'Kart yüklemesi (test)' });
     ok('B: 300 çekilebilir + 100 alışveriş', !f1.err && !f2.err && wal('Alici_Bora') === '30000/10000');
     await Bp.evaluate(() => apiReboot(true)); await nav(Bp, 'borsa', 900);
-    ok('satış sırası: satıcı maskeli (Sa***), stok 20', (await txt(Bp, `#bxGrid .bx-card[data-id="${X1}"]`)).includes('Satışta 20') && await Bp.evaluate(() => S.exOffers.every(o => String(o.u).startsWith('xs'))));
+    ok('satış sırası: satıcı maskeli (Sa***), stok 20; fiyat ilk emirden oluştu (AL 9,90, SAT en fazla 9,00), yazılı AL / SAT düğmeleri', (await txt(Bp, `#bxGrid .bx-card[data-id="${X1}"]`)).includes('Satışta 20') && await Bp.evaluate(() => S.exOffers.every(o => String(o.u).startsWith('xs')))
+      && await Bp.evaluate(x => { const c = document.querySelector(`#bxGrid .bx-card[data-id="${x}"]`); return /9,90/.test(c.querySelector('.bx-row.al').textContent) && /9,00/.test(c.querySelector('.bx-row.sat').textContent) && c.querySelector('.bx-row.al .bx-b').textContent === 'AL' && c.querySelector('.bx-row.sat .bx-b').textContent === 'SAT'; }, X1));
     await Bp.click(`#bxGrid .bx-card[data-id="${X1}"] [data-act=bx-al]`); await Bp.waitForSelector('#modal form[data-form=exorder]');
     await Bp.fill('#ex_qty', '20'); await Bp.dispatchEvent('#ex_qty', 'input'); await Bp.fill('#exb_b1', 'BoraKarakter');
-    ok('tutar özeti: 20 × 12,50 = 250', (await txt(Bp, '#ex_tot')).replace(/\s/g, '').includes('250,00'));
+    ok('tutar özeti: 20 × 9,90 = 198; tamamı hemen eşleşir', (await txt(Bp, '#ex_tot')).replace(/\s/g, '').includes('198,00') && /tamamı hemen eşleşir/.test(await txt(Bp, '#ex_matchmsg')));
     await shot(Bp, '05-alici-siteden-al');
     await Bp.click('#modal form[data-form=exorder] button.exgo');
-    ok('sipariş sıraya alındı → Hesabım › Borsa işlemlerim', await toast(Bp, 'sıraya alındı') && await until(Bp, () => route() === 'hesabim' && /Alımlarım/.test(document.querySelector('#app').textContent) && /B1001/.test(document.querySelector('#app').textContent)));
-    ok('ödeme: önce 100 kredi, sonra 150 nakit (çekilebilir korunur)', wal('Alici_Bora') === '15000/0' && sq("SELECT paid_credit||'/'||paid_cash FROM yp_ex_orders WHERE id=1") === '10000/15000');
+    ok('sipariş anında eşleşti → Hesabım › Borsa işlemlerim ("Eşleşti — teslim ediliyor")', await toast(Bp, 'eşleşti') && await until(Bp, () => route() === 'hesabim' && /Alımlarım/.test(document.querySelector('#app').textContent) && /B1001/.test(document.querySelector('#app').textContent) && /Eşleşti — teslim ediliyor/.test(document.querySelector('#app').textContent)));
+    ok('ödeme: önce 100 kredi, sonra 98 nakit (çekilebilir korunur); eşleşme C emriyle', wal('Alici_Bora') === '20200/0' && sq("SELECT paid_credit||'/'||paid_cash FROM yp_ex_orders WHERE id=1") === '10000/9800' && sq('SELECT SUM(qty) FROM yp_ex_fills WHERE order_id=1') === '20');
     await shot(Bp, '06-alici-borsa-islemlerim');
 
-    /* ---------- 7. operatör: üstlen, eşle, şifre (audit), teslim, tamam ---------- */
+    /* ---------- 7. operatör: adım 1 siparişi seç → 2 bilgiler (şifre audit'li) → 3 teslim edildi ---------- */
     const O = await mk('operator'); await O.goto(B + '/'); await O.waitForSelector('#hdr [data-act=login]'); await login(O, 'Operator', 'Calisan-Sifre-9');
     await modalGone(O); await O.waitForSelector('#hdr [data-act=logout], #hdr .ubtn, #hdr a[href="#yonetim"]', { timeout: 8000 }).catch(() => {});
     await adm(O, 'yonetim/borsa/siparisler', 1200); await O.waitForSelector('.admwrap');
-    ok('operatör: Borsa siparişleri listesinde #B1001, alıcı adı soyadı', (await txt(O, '.apage')).includes('B1001') && (await txt(O, '.apage')).includes('Bora Alıcı'));
-    ok('nav rozeti: 1 açık borsa siparişi', await until(O, () => { const a = document.querySelector('.asb a[data-t=borsa] .nb'); return !!a && a.textContent.trim() === '1'; }, null, 6000));
-    await shot(O, '07-operator-siparisler');
-    await O.click('.apage [data-act=ex-open][data-id=B1001]');
-    await O.waitForSelector('.exd'); await O.waitForTimeout(500);
-    ok('sipariş ayrıntısı: eşleme havuzunda C emri, şifre gizli', (await txt(O, '.exd')).includes('9,00') && !(await O.content()).includes(PW));
-    await O.click('.exd [data-act=ex-claim]');
-    ok('işlem üstlenildi', await toast(O, 'üstlendiniz') && sq('SELECT status FROM yp_ex_orders WHERE id=1') === 'islemde');
-    await O.waitForSelector('.exd .pairbox [data-act=ex-pair]'); await O.fill('.exd .pairbox input[id^=pq_]', '20');
-    await O.click('.exd .pairbox [data-act=ex-pair]');
-    ok('20 adet eşlendi', await toast(O, 'eşlendi') && sq('SELECT SUM(qty) FROM yp_ex_fills WHERE order_id=1') === '20');
+    ok('adım 1: teslim bekleyen #B1001 kartı, alıcı adı soyadı', await until(O, () => !!document.querySelector('.xo-card[data-id=B1001]')) && (await txt(O, '.apage')).includes('Bora Alıcı') && await O.locator('.xo-steps li.cur').count() === 1);
+    ok('nav rozeti: 1 teslim bekleyen borsa alımı', await until(O, () => { const a = document.querySelector('.asb a[data-t=borsa] .nb'); return !!a && a.textContent.trim() === '1'; }, null, 6000));
+    await shot(O, '07-operator-adim1');
+    await O.click('.xo-card[data-id=B1001]');
+    await O.waitForSelector('.xo-flow .xo-part'); await O.waitForTimeout(500);
+    ok('adım 2: eşleşen satıcı (9,00) ve oyun hesabı, şifre gizli', (await txt(O, '.xo-flow')).includes('9,00') && (await txt(O, '.xo-flow')).includes('cem_hesap') && !(await O.content()).includes(PW));
     const na = sq("SELECT COUNT(*) FROM yp_audit_log WHERE action='ex_reveal'");
-    await O.waitForSelector('.exd [data-act=reveal]'); await O.click('.exd [data-act=reveal]');
-    ok('Şifreleri göster: şifre görünür, gösterim kayda geçti', await until(O, pw => document.querySelector('.exd').textContent.includes(pw), PW) && +sq("SELECT COUNT(*) FROM yp_audit_log WHERE action='ex_reveal'") === +na + 1);
-    await shot(O, '08-operator-siparis-ayrinti');
-    await O.click('.exd [data-act=reveal]');
-    ok('gizle: şifre bellekten silindi', await until(O, pw => !document.querySelector('.exd').textContent.includes(pw) && !JSON.stringify(S).includes(pw), PW));
-    await O.fill('.exd #excall_msg', 'Teslimat için hazırız, Mavi bayrağa gelin.'); await O.click('form[data-form=excall] button');
+    await O.click('.xo-flow [data-act=reveal]');
+    ok('Şifreleri göster: şifre görünür, gösterim kayda geçti', await until(O, pw => document.querySelector('.xo-flow').textContent.includes(pw), PW) && +sq("SELECT COUNT(*) FROM yp_audit_log WHERE action='ex_reveal'") === +na + 1);
+    await shot(O, '08-operator-adim2');
+    await O.click('.xo-flow [data-act=reveal]');
+    ok('gizle: şifre bellekten silindi', await until(O, pw => !document.querySelector('.xo-flow').textContent.includes(pw) && !JSON.stringify(S).includes(pw), PW));
+    await O.evaluate(() => { const d = document.querySelector('.xo-more'); if (d) d.open = true; });
+    await O.click('.xo-more [data-act=ex-claim]');
+    ok('işlem üstlenildi', await toast(O, 'üstlendiniz') && sq('SELECT status FROM yp_ex_orders WHERE id=1') === 'islemde');
+    await O.evaluate(() => { const d = document.querySelector('.xo-more'); if (d) d.open = true; });
+    await O.fill('#excall_msg', 'Teslimat için hazırız, Mavi bayrağa gelin.'); await O.click('form[data-form=excall] button');
     ok('alıcı çağrıldı', await toast(O, /Alıcıya bildirim/));
-    /* teslim formu: yoklama/yeniden yükleme formu yeniden çizebilir → doldur + gönder, yanıt gelmezse bir kez daha */
-    const dlv = async (q, re) => { for (let i = 0; i < 3; i++) { await O.waitForSelector('#exdq'); await O.fill('#exdq', q); await O.click('form[data-form=exst] button.btn-ok'); if (await toast(O, re, 4000)) return true; } return false; };
-    const tk = await dlv('8', 'Kısmi teslim');
-    ok('kısmi teslim 8/20 → Kısmen teslim edildi, C\'ye 72 TL', tk && await until(O, () => /Kısmen teslim/.test(document.querySelector('.apage').textContent)) && sq('SELECT status FROM yp_ex_orders WHERE id=1') === 'kismen' && sq(`SELECT cash FROM yp_wallets WHERE user_id=${uid('Satici_Cem')}`) === '7200',
-      tk + ' ' + sq('SELECT status||delivered FROM yp_ex_orders WHERE id=1') + ' ' + sq(`SELECT cash FROM yp_wallets WHERE user_id=${uid('Satici_Cem')}`) + ' ' + await O.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).join('|')));
-    ok('tam teslim → Tamamlandı; satıcıya 180 TL, borsa kârı 70 TL, havuz 0', await dlv('20', 'Sipariş tamamlandı') && sq('SELECT status FROM yp_ex_orders WHERE id=1') === 'tamam' && sq(`SELECT cash FROM yp_wallets WHERE user_id=${uid('Satici_Cem')}`) === '18000'
-      && sq("SELECT COALESCE(SUM(p.amount),0) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='REV:borsa'") === '7000' && sq("SELECT COALESCE(SUM(p.amount),0) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='ESCROW:EX'") === '0');
+    await O.click('.xo-flow [data-act=ex-step][data-s="3"]'); await O.waitForSelector('.xo-flow .xo-ok');
+    await shot(O, '09-operator-adim3');
+    await O.click('.xo-flow .xo-ok');
+    ok('teslim edildi → Tamamlandı; satıcıya 20 × 9 = 180 TL, borsa kârı 18 TL, havuz 0', await toast(O, 'Teslim edildi') && await until(O, () => true) && sq('SELECT status FROM yp_ex_orders WHERE id=1') === 'tamam' && sq(`SELECT cash FROM yp_wallets WHERE user_id=${uid('Satici_Cem')}`) === '18000'
+      && sq("SELECT COALESCE(SUM(p.amount),0) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='REV:borsa'") === '1800' && sq("SELECT COALESCE(SUM(p.amount),0) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='ESCROW:EX'") === '0');
     ok('bittikten sonra gizli bilgiler silindi (tamamı satılan emir + sipariş)', sq('SELECT COUNT(*) FROM yp_ex_offer_fields WHERE value_enc IS NOT NULL') === '0');
     await until(O, () => /Tamamlandı/.test(document.querySelector('.apage').textContent));
-    await shot(O, '09-operator-tamamlandi');
+    await shot(O, '09b-operator-tamamlandi');
+
 
     /* ---------- 8. B: çağrı notu, durum yansıması ---------- */
     await nav(Bp, 'home', 300); await nav(Bp, 'hesabim', 300); await Bp.click('#app [data-act=tab][data-t=borsa]');
@@ -209,7 +209,7 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     await Bp.click('#app .epgrid [data-act=ep-buy]'); await Bp.waitForSelector('#modal form[data-form=epbuy]');
     await Bp.click('#modal form[data-form=epbuy] button.btn-primary');
     ok('kod ekranda: ilk stok kodu', await until(Bp, c => { const m = document.querySelector('#modal'); return m && m.textContent.includes(c); }, CODES[0]));
-    ok('ödeme: 45 TL nakitten (kredi yok), REV:ep 45', wal('Alici_Bora') === '10500/0' && sq("SELECT COALESCE(SUM(p.amount),0) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='REV:ep'") === '4500');
+    ok('ödeme: 45 TL nakitten (kredi yok), REV:ep 45', wal('Alici_Bora') === '15700/0' && sq("SELECT COALESCE(SUM(p.amount),0) FROM yp_postings p JOIN yp_accounts a ON a.id=p.account_id WHERE a.code='REV:ep'") === '4500');
     await shot(Bp, '13-ep-kod-hazir', false);
     await Bp.click('#modal [data-act=close]'); await modalGone(Bp);
     await nav(Bp, 'hesabim', 300); await Bp.click('#app [data-act=tab][data-t=ep]');
@@ -223,12 +223,12 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
 
     /* ---------- 11. borsayı kapat / aç (yönetici) ---------- */
     await adm(M, 'yonetim/borsa/siparisler', 1000);
-    await M.click('.apage [data-act=ex-power]'); await cfm(M);
+    await M.evaluate(() => { const d = document.querySelector('.xo-power'); if (d) d.open = true; }); await M.click('.apage [data-act=ex-power]'); await cfm(M);
     ok('borsa kapatıldı', await toast(M, 'Borsa kapatıldı') && await M.evaluate(() => S.set.exOn === false));
     await nav(Bp, 'borsa', 900);
     ok('üye: "Kısa bir moladayız" sayfası', (await txt(Bp, '#app')).includes('Kısa bir moladayız'));
     await shot(Bp, '16-borsa-kapali');
-    await M.click('.apage [data-act=ex-power]');
+    await M.evaluate(() => { const d = document.querySelector('.xo-power'); if (d) d.open = true; }); await M.click('.apage [data-act=ex-power]');
     ok('borsa açıldı', await toast(M, 'Borsa açıldı') && sq("SELECT v FROM yp_settings WHERE k='ex'").includes('"exOn":true'));
 
     /* ---------- 12. tema + 390 px ---------- */
@@ -247,10 +247,10 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
     await P.evaluate(() => document.querySelector('#hdr [data-act=theme]').click());
     await nav(P, 'hesabim', 300); await MOB.hsLogout(P); await toast(P, 'Çıkış yapıldı');
     await login(P, 'Yonetici', APW); await modalGone(P);
-    for (const r of ['yonetim/borsa/siparisler', 'yonetim/borsa/siparisler?id=B1001', 'yonetim/borsa/emirler', 'yonetim/borsa/kurlar', 'yonetim/borsa/alanlar', 'yonetim/ep/paketler', 'yonetim/ep/kayitlar', 'yonetim/ep/happy-hour']) { await adm(P, r, 900); await chk(r); }
+    for (const r of ['yonetim/borsa/siparisler', 'yonetim/borsa/siparisler?id=B1001', 'yonetim/borsa/emirler', 'yonetim/borsa/ayarlar', 'yonetim/borsa/alanlar', 'yonetim/ep/paketler', 'yonetim/ep/kayitlar', 'yonetim/ep/happy-hour']) { await adm(P, r, 900); await chk(r); }
     await adm(P, 'yonetim/borsa/siparisler?id=B1001', 900); await shot(P, 'm-yonetim-borsa-ayrinti');
     await P.evaluate(() => [...document.querySelectorAll('[data-act=theme]')].find(b => b.offsetParent).click()); await P.waitForTimeout(200);
-    for (const r of ['yonetim/borsa/kurlar', 'yonetim/ep/paketler']) { await adm(P, r, 900); await chk(r + '-tema2'); }
+    for (const r of ['yonetim/borsa/ayarlar', 'yonetim/ep/paketler']) { await adm(P, r, 900); await chk(r + '-tema2'); }
     await shot(P, 'm-yonetim-ep-tema2');
     ok('390 px: yatay taşma yok (üye + yönetim, iki tema)', over.length === 0, over.join(', '));
     await adm(M, 'yonetim/borsa/emirler', 900); await M.evaluate(() => [...document.querySelectorAll('[data-act=theme]')].find(b => b.offsetParent).click()); await M.waitForTimeout(300);

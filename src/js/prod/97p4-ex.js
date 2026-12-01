@@ -83,7 +83,7 @@ function p4SrvEpFix(html, s, cat) { const P = epFor(s.id).filter(p => p.on);
 function p4AccBorsa(u) { const d = p4MeEx(); if (!d) return pLoading(); if (d.err) return p1Err(d);
   const bx = S.exOrders.filter(o => o.u === u.id), myO = S.exOffers.filter(o => o.u === u.id);
   return `${S.set.exOn ? '' : `<div class="note note-info"><b>Yang Borsası kısa bir moladır.</b> ${esc(S.set.exOffMsg || '')}</div>`}${myCallNotes()}<div class="panel"><div class="panel-h"><h3>Alım siparişlerim</h3><a class="btn btn-sm btn-primary" href="#borsa">Borsaya git</a></div>${bx.length ? `<div class="hide-m">${exTable(exSortUser(bx), false)}</div><div class="show-m">${exCardsB(exSortUser(bx))}</div>` : emptyBox('Alım siparişiniz yok', '')}</div>
-    ${bx.length ? `<div class="panel"><div class="panel-h"><h3>İşlem geçmişi</h3></div><div class="panel-b stack">${exSortUser(bx).slice(0, 10).map(o => `<details class="exlog"><summary><b class="mono">#${esc(o.id)}</b> · ${esc((srv(o.server) || {}).name || '')} · <span class="pill ${EXP[o.status]}">${EXS[o.status]}</span></summary><div class="feed" style="margin-top:8px">${(o.log || []).slice().reverse().map(e => `<div><span>${esc(e.x)}</span><time>${dtstr(e.t)}</time></div>`).join('')}</div></details>`).join('')}</div></div>` : ''}
+    ${bx.length ? `<div class="panel"><div class="panel-h"><h3>İşlem geçmişi</h3></div><div class="panel-b stack">${exSortUser(bx).slice(0, 10).map(o => `<details class="exlog"><summary><b class="mono">#${esc(o.id)}</b> · ${esc((srv(o.server) || {}).name || '')} · <span class="pill ${exStateOf(o)[1]}">${exStateOf(o)[0]}</span></summary><div class="feed" style="margin-top:8px">${(o.log || []).slice().reverse().map(e => `<div><span>${esc(e.x)}</span><time>${dtstr(e.t)}</time></div>`).join('')}</div></details>`).join('')}</div></div>` : ''}
     <div class="panel"><div class="panel-h"><h3>Satış emirlerim</h3></div>${myO.length ? `<div class="hide-m">${offerTable(myO, false, true)}</div><div class="show-m">${exCardsO(myO)}</div>` : emptyBox('Satış emriniz yok', 'Borsada “Siteye sat” sekmesinden emir verebilirsiniz.')}</div>`; }
 function p4AccEp(u) { const d = p4MeEp(); if (!d) return pLoading(); if (d.err) return p1Err(d);
   const E = S.epOrders.filter(o => o.u === u.id).sort((a, b) => b.t - a.t);
@@ -99,6 +99,7 @@ const p4AdmOrder = id => p1AdmLoad('adm:ex:o:' + id, 'admin/ex/orders/' + p4enc(
 const p4AdmOffers = hist => p1AdmLoad('adm:ex:of:' + (hist ? 1 : 0), 'admin/ex/offers' + (hist ? '?hist=1' : ''), x => { p4AdmUp(x); return { n: (x.offers || []).map(o => o.id + ':' + o.left + o.status).join(',') }; }, 15000);
 const p4AdmSet = () => p1AdmLoad('adm:ex:set', 'admin/ex/settings', x => { p4SetApply(x); return x; }, 30000);
 function p4SetApply(x) { if (!x) return; if (Array.isArray(x.markets)) S.exchange = x.markets; if (x.place != null) S.set.exPlace = x.place;
+  if (x.model) Object.assign(S.set, { exSpread: x.model.spread, exMinProfit: x.model.minProfit, exRefN: x.model.refN, exMaxSplit: x.model.maxSplit }); if (x.mstat) P4.mstat = x.mstat;
   if (Array.isArray(x.exFields)) S.exFields = x.exFields; if (Array.isArray(x.exFieldsBuy)) S.exFieldsBuy = x.exFieldsBuy; if (typeof x.exRules === 'string') S.exRules = x.exRules;
   // [borsa] yetkisi olmayan ayar çalışanı satış emirlerini göremez: tablodaki "en ucuz emir / stok" sütunları özetten
   if (!can('borsa') && x.stock) { S.exOffers = S.exOffers.filter(o => !String(o.id).startsWith('_s')); Object.entries(x.stock).forEach(([ex, s]) => S.exOffers.push({ id: '_s' + ex, u: '', ex, qty: s.n, left: s.n, price: s.min, t: 0, status: 'aktif', f: {} })); } }
@@ -111,12 +112,12 @@ function p4AdmBorsa(P, it) { const SB = admSubs(it); let sub = P.sub && SB.some(
   const wait = L => L.some(x => !x) ? pAdmPage(P, it, () => ({ body: pLoading() })) : (L.find(x => x && x.err) ? pAdmPage(P, it, () => ({ body: p1Err(L.find(x => x && x.err)) })) : null);
   if (sub === 'siparisler') { const L = [p4AdmList()]; if (P.id) L.push(p4AdmOrder(P.id)); return wait(L); }
   if (sub === 'emirler') return wait([p4AdmOffers(false), ui.bkHist ? p4AdmOffers(true) : {}]);
-  if (sub === 'kurlar' || sub === 'alanlar') return wait([p4AdmSet(), can('borsa') ? p4AdmOffers(false) : {}]);
+  if (sub === 'ayarlar' || sub === 'alanlar') return wait([p4AdmSet(), can('borsa') ? p4AdmOffers(false) : {}]);
   return null; }
 /* demo ekranının sunucuya göre düzeltmeleri: gizli alan düğmesi açıklaması, bildirim ayarları (Kurlar), bakiye bilgisi */
 function p4BorsaFix(html, sub) {
   if (sub === 'siparisler') html = html.replace(/(<button class="btn btn-sm" data-act="reveal">)(Şifreleri göster)(<\/button>)/, '$1$2 (kayda geçer)$3');
-  if (sub === 'kurlar') { const d = API.cache['adm:ex:set']; const n = d && d.v && d.v.notify; const i = html.indexOf('data-form="exrates"'), j = i < 0 ? -1 : html.indexOf('</form>', i);
+  if (sub === 'ayarlar') { const d = API.cache['adm:ex:set']; const n = d && d.v && d.v.notify; const i = html.indexOf('data-form="exrates"'), j = i < 0 ? -1 : html.indexOf('</form>', i);
     if (n && j > 0) html = html.slice(0, j + 7) + p4Notify(n) + html.slice(j + 7); }
   return html; }
 { const v0 = vAdmin; vAdmin = function (P) { P = P || admParse('yonetim'); if (!isPanel()) return v0(P);
@@ -126,7 +127,12 @@ function p4BorsaFix(html, sub) {
     return v0(P); }; }
 /* nav rozeti ve Bugün: açık borsa siparişi (GET admin/today → queues.borsa), EP stoğu azalan paket (queues.eplow) */
 { const q = admQ('borsa'); if (q) q.L = () => { const c = API.cache['adm:today']; const n = c && c.v && c.v.queues && c.v.queues.borsa != null ? +c.v.queues.borsa || 0 : S.exOrders.filter(o => exOpenSt(o.status)).length; return Array.from({ length: n }, () => ({ t: now(), status: 'bekliyor' })); }; }
-P2_Q.push(['borsa', 'borsa', 'borsa', '#yonetim/borsa/siparisler?f=bekliyor'], ['eplow', 'ep', 'ep', '#yonetim/ep/paketler']); // [anahtar, ADM_OPEN türü, yetki, adres]
+{ const q = admQ('exwait'); if (q) { q.L = () => { const c = API.cache['adm:today']; const n = c && c.v && c.v.queues && c.v.queues.exwait != null ? +c.v.queues.exwait || 0 : S.exOrders.filter(xoWaiting).length; return Array.from({ length: n }, () => ({ t: now(), status: 'bekliyor', qty: 1, fills: [], wait: { k: 'sira' } })); };
+  q.meta = L => `${NUM(L.length)} alım eşleşme bekliyor`; } }
+/* 0.9: R / AL / SAT tavanı sunucunun hesapladığı değerler (x.ref / x.buy / x.max); tarayıcı yeniden hesaplamaz. Server başına canlı durum ayarlar yanıtından. */
+exSyncAll = function () { };
+{ const m0 = exMStat; exMStat = x => (P4.mstat && P4.mstat[x.id]) ? Object.assign({ offers: 0, wait: 0, waitQty: 0, kar: 0, stok: 0, bolme: 0, teslim: 0 }, P4.mstat[x.id]) : m0(x); }
+P2_Q.push(['borsa', 'borsa', 'borsa', '#yonetim/borsa/siparisler?f=teslim'], ['exwait', 'exwait', 'borsa', '#yonetim/borsa/siparisler?f=bekleyen'], ['eplow', 'ep', 'ep', '#yonetim/ep/paketler']); // [anahtar, ADM_OPEN türü, yetki, adres]
 
 /* ================= Yönetim › EP mağazası ================= */
 const p4AdmEpProd = () => p1AdmLoad('adm:ep:p', 'admin/ep/products', x => { p4EpSet(x.epProducts); if (x.hh) S.set.hh = x.hh; return { p: (x.epProducts || []).map(p => p.id + ':' + p.codes.length + p.on + p.price + p.ep).join(','), h: JSON.stringify(x.hh) }; }, 20000);

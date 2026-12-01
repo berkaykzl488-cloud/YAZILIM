@@ -59,7 +59,7 @@ api "$J_A" POST withdrawals '{"amount":100,"iban":"TR330006100519786457841326","
 chk "A: IBAN, bildirim, dekontlu havale bildirimi, destek görseli, DM, çekim talebi" '[ "$IBA" != null ] && [ "$NA" != n ] && [ "$DA" != null ] && [ -n "$DA" ] && [ "$WA" != null ] && [ -n "$WA" ] && [ "$(sq "SELECT COUNT(*) FROM yp_dm_messages")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ticket_messages WHERE media_id IS NOT NULL")" = 1 ]'
 # borsa: pazar + satış emri (A) + alım siparişi (B)
 api "$J_ADM" POST admin/ex/markets "{\"server\":\"$SV\"}" -H "X-CSRF-Token: $CS_ADM"; X1="$(j '.data.markets[0].id')"
-api "$J_ADM" PUT admin/ex/markets "{\"markets\":[{\"id\":\"$X1\",\"on\":true,\"buy\":12.5,\"max\":10}]}" -H "X-CSRF-Token: $CS_ADM"
+api "$J_ADM" PUT admin/ex/markets "{\"markets\":[{\"id\":\"$X1\",\"on\":true}]}" -H "X-CSRF-Token: $CS_ADM"
 api "$J_ADM" POST admin/ex/power '{"on":true}' -H "X-CSRF-Token: $CS_ADM"
 api "$J_A" POST exchange/offers "{\"market\":\"$X1\",\"qty\":30,\"price\":9,\"ok\":true,\"f\":{\"f1\":\"hesap_a\",\"f2\":\"GizliSifre-A\",\"f3\":\"KarakterA\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_A"; EA="$(j .data.offer.id)"
 api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":5,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"; XB="$(j .data.order.id)"
@@ -173,10 +173,15 @@ for a in claim match done cancel; do
   chk "[borsa] kendi borsa siparişinde $a → 403 self_action" '[ "$CODE" = 403 ] && [ "$(j .code)" = self_action ]'
 done
 api "${SJ[borsa]}" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":8,\"ok\":true,\"f\":{\"f1\":\"h\",\"f2\":\"s\",\"f3\":\"k\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: ${SC[borsa]}"; ES="$(j .data.offer.id)"
-api "${SJ[borsa]}" POST "admin/ex/orders/$XB/pair" "{\"offer\":\"$ES\",\"qty\":5}" -H "X-CSRF-Token: ${SC[borsa]}"
-chk "[borsa] üyenin siparişine kendi satış emrini eşleme → 403 self_action" '[ "$CODE" = 403 ] && [ "$(j .code)" = self_action ]'
-api "${SJ[borsa]}" POST "admin/ex/orders/$XB/pair" "{\"offer\":\"$EA\",\"qty\":5}" -H "X-CSRF-Token: ${SC[borsa]}"
-chk "[borsa] üyeler arası eşleme → 200" '[ "$CODE" = 200 ]'
+# 0.9: eşleşme otomatik — üyenin alımı çalışanın (en ucuz) satış emriyle eşleşir; çalışan o parçayı teslim edemez
+api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":5,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"; XB2="$(j .data.order.id)"
+api "$J_ADM" GET "admin/ex/orders/$XB2" ""; PS="$(j .data.order.fills[0].fid)"
+chk "üyenin alımı çalışanın emriyle eşleşti" '[ -n "$PS" ] && [ "$PS" != null ] && [ "$(j .data.order.fills[0].of)" = "$ES" ]'
+api "${SJ[borsa]}" POST "admin/ex/orders/$XB2/parts/$PS/deliver" '{}' -H "X-CSRF-Token: ${SC[borsa]}"
+chk "[borsa] satıcısı olduğu parçayı teslim edildi işaretleme → 403 self_action" '[ "$CODE" = 403 ] && [ "$(j .code)" = self_action ]'
+api "$J_ADM" GET "admin/ex/orders/$XB" ""; PA="$(j .data.order.fills[0].fid)"
+api "${SJ[borsa]}" POST "admin/ex/orders/$XB/parts/$PA/deliver" '{}' -H "X-CSRF-Token: ${SC[borsa]}"
+chk "[borsa] üyeler arası parça teslimi → 200" '[ "$CODE" = 200 ]'
 mock '{"nvi":"ok"}'
 api "${SJ[cekim]}" POST me/tc/verify '{"tc":"12345678950","dt":"1991-01-01"}' -H "X-CSRF-Token: ${SC[cekim]}"
 api "${SJ[cekim]}" POST withdrawals '{"amount":100,"iban":"TR330006100519786457841326","bank":"Ziraat Bankası","name":"Calisan Test"}' -H "X-CSRF-Token: ${SC[cekim]}" -H "Idempotency-Key: $(ik)"; WS="$(j .data.withdrawal.id)"
