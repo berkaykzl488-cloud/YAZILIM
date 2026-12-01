@@ -151,7 +151,7 @@ sh('php', ['-r', '$i=imagecreatetruecolor(1200,630); imagefill($i,0,0,imagecolor
 
     /* ---------- 5. yayına alma kontrol listesi ---------- */
     await nav(M, 'yonetim/ayar/yayin', 1200);
-    ok('Yayına alma: 13 madde, sayaç, düzelt bağlantıları', await until(M, () => document.querySelectorAll('.p7chk .seochk > div').length === 13) && /\d+\/11 hazır/.test(await txt(M, '.p7chk')) && await M.locator('.p7chk .seochk a').count() > 0);
+    ok('Yayına alma: 14 madde, sayaç, düzelt bağlantıları', await until(M, () => document.querySelectorAll('.p7chk .seochk > div').length === 14) && /\d+\/11 hazır/.test(await txt(M, '.p7chk')) && await M.locator('.p7chk .seochk a').count() > 0);
     ok('kontrol değerleri: yasal ve ETBİS ve banka tamam, https eksik', await M.locator('[data-gl=legal].ok').count() === 1 && await M.locator('[data-gl=etbis].ok').count() === 1 && await M.locator('[data-gl=bank].ok').count() === 1 && await M.locator('[data-gl=https].no').count() === 1);
     await shot(M, 'yonetim-yayina-alma');
 
