@@ -231,6 +231,9 @@ final class Schema
                 continue;
             }
             $have = $db->columns($t);
+            foreach (self::widenEnums($db, $t, $def) as $w) {
+                $done[] = $w;
+            }
             foreach ($def['cols'] as $col => $spec) {
                 if (in_array(strtolower($col), $have, true)) {
                     continue;
@@ -265,6 +268,66 @@ final class Schema
         if ($db->tableExists('schema_migrations')) {
             $ver = 'schema:' . substr(sha1(json_encode($schema)), 0, 16);
             $db->insertIgnore('schema_migrations', ['version' => $ver, 'applied_at' => yp_now_ms()]);
+        }
+        return $done;
+    }
+
+    /**
+     * 0.9: var olan enum sütununa yeni değer eklendiyse (ör. kanal 'wa') sütunu genişletir; değer silmez.
+     * MySQL: ALTER TABLE … MODIFY (taze kurulumla aynı tanım). SQLite: CHECK kısıtı tablo tanımında güncellenir
+     * (yalnız izin verilen değerler artar; veri yeniden yazılmaz).
+     */
+    private static function widenEnums(Db $db, $t, array $def)
+    {
+        $done = [];
+        $enums = [];
+        foreach ($def['cols'] as $col => $spec) {
+            $c = self::parseCol($spec);
+            if ($c['type'] === 'enum') {
+                $enums[$col] = [$spec, $c];
+            }
+        }
+        if (!$enums) {
+            return $done;
+        }
+        $tbl = $db->prefix . $t;
+        if ($db->dialect === 'mysql') {
+            $types = [];
+            foreach ($db->all('SELECT COLUMN_NAME AS c, COLUMN_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$tbl]) as $r) {
+                $types[strtolower($r['c'])] = (string)$r['t'];
+            }
+            foreach ($enums as $col => list($spec, $c)) {
+                if (!isset($types[strtolower($col)]) || !preg_match("/^enum\\((.*)\\)$/i", $types[strtolower($col)], $m)) {
+                    continue;
+                }
+                $haveVals = preg_match_all("/'((?:[^']|'')*)'/", $m[1], $mm) ? str_replace("''", "'", $mm[1]) : [];
+                if (array_diff($c['args'], $haveVals)) {
+                    $db->pdo->exec('ALTER TABLE `' . $tbl . '` MODIFY ' . self::colDdl('mysql', $col, $spec));
+                    $done[] = 'sütun genişletildi: ' . $tbl . '.' . $col;
+                }
+            }
+            return $done;
+        }
+        $sql = $db->sqliteTableSql($t);
+        $new = $sql;
+        foreach ($enums as $col => list($spec, $c)) {
+            $ddl = self::colDdl('sqlite', $col, $spec);
+            $p = strpos($ddl, ' CHECK (');
+            if ($p === false) {
+                continue;
+            }
+            $want = substr($ddl, $p + 1);
+            if (strpos($new, $want) !== false) {
+                continue;
+            }
+            $rx = '/CHECK \(`' . preg_quote($col, '/') . '` IN \([^)]*\)(?: OR `' . preg_quote($col, '/') . '` IS NULL)?\)/';
+            $new = preg_replace($rx, str_replace(['\\', '$'], ['\\\\', '\\$'], $want), $new, 1, $n);
+            if ($n) {
+                $done[] = 'sütun genişletildi: ' . $tbl . '.' . $col;
+            }
+        }
+        if ($new !== $sql && $done) {
+            $db->sqliteRewriteTableSql($t, $new);
         }
         return $done;
     }

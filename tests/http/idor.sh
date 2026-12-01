@@ -220,8 +220,12 @@ api "${SJ[sms]}" PUT admin/settings/mail '{"brevo_key":"xkeysib-saldirgan-anahta
 chk "[sms] e-posta API anahtarını değiştiremez → 403" '[ "$CODE" = 403 ]'
 api "${SJ[sms]}" PUT admin/settings/mail '{"hourly":77,"fromName":"Yang Destek"}' -H "X-CSRF-Token: ${SC[sms]}"
 chk "[sms] saatlik sınır ve gönderen adı → 200" '[ "$CODE" = 200 ] && [ "$(j .data.mail.hourly)" = 77 ]'
-api "${SJ[sms]}" PUT admin/settings/sms '{"wa_phone_id":"1234567890","wa_token":"EAAsaldirgan"}' -H "X-CSRF-Token: ${SC[sms]}"
+api "${SJ[sms]}" PUT admin/settings/wa '{"wa_phone_id":"1234567890","wa_token":"EAAsaldirgan"}' -H "X-CSRF-Token: ${SC[sms]}"
 chk "[sms] WhatsApp hesabını değiştiremez → 403 admin_only" '[ "$CODE" = 403 ] && [ "$(j .code)" = admin_only ]'
+api "${SJ[sms]}" PUT admin/settings/sms '{"user":"8509999999","pass":"saldirgan-sifre","header":"SAHTE"}' -H "X-CSRF-Token: ${SC[sms]}"
+chk "[sms] 0.9 NetGSM hesap bilgilerini değiştiremez → 403 admin_only" '[ "$CODE" = 403 ] && [ "$(j .code)" = admin_only ]'
+api "${SJ[sms]}" PUT admin/settings/sms '{"hourly":55}' -H "X-CSRF-Token: ${SC[sms]}"
+chk "[sms] NetGSM saatlik sınırı değiştirebilir → 200" '[ "$CODE" = 200 ] && [ "$(j .data.sms.hourly)" = 55 ]'
 api "${SJ[ayar]}" PUT admin/settings/site '{"siteUrl":"https://saldirgan.example"}' -H "X-CSRF-Token: ${SC[ayar]}"
 chk "[ayar] site adresini değiştiremez (şifre sıfırlama bağlantıları) → 403" '[ "$CODE" = 403 ] && [ "$(j .code)" = admin_only ]'
 api "${SJ[ayar]}" PUT admin/settings/golive '{"demoMode":true}' -H "X-CSRF-Token: ${SC[ayar]}"

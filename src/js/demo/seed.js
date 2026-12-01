@@ -130,7 +130,7 @@ function seed(){
       {id:'havale',n:'Havale / EFT',t:'Banka transferi · onaylı',fee:0,on:true,manual:true,keys:{}},
       {id:'kripto',n:'Kripto (USDT)',t:'TRC20 ağı · onaylı',fee:0,on:true,manual:true,keys:{'Cüzdan adresi':'TDemoCuzdanAdresiBurayaYazilir000'}}
     ],
-    banks:[{b:'Ziraat Bankası',n:'YangPazar Bilişim Ltd. Şti.',i:'TR00 0001 0000 0000 0000 0000 01'},{b:'Garanti BBVA',n:'YangPazar Bilişim Ltd. Şti.',i:'TR00 0006 2000 0000 0000 0000 02'},{b:'Papara',n:'YangPazar',i:'Papara No: 0000000000'}],
+    banks:[{b:'Ziraat Bankası',n:'yangpazar.com (örnek hesap)',i:'TR00 0001 0000 0000 0000 0000 01'},{b:'Garanti BBVA',n:'yangpazar.com (örnek hesap)',i:'TR00 0006 2000 0000 0000 0000 02'},{b:'Papara',n:'YangPazar',i:'Papara No: 0000000000'}],
     deps:[{id:'d1',u:'u4',gw:'havale',amount:500,t:t-30*60000,status:'bekliyor',note:'Ziraat Bankası · Mert Y.'}],
     coupons:[{code:'HOSGELDIN',pct:5,max:50,on:true,used:[]},{code:'HAFTASONU',pct:3,max:100,on:true,used:[]}],
     raffles:[

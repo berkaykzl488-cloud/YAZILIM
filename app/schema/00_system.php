@@ -33,7 +33,7 @@ return [
     ],
     'outbox' => [
         // priority 0 = doğrulama kodu (hemen ve bütçeden bağımsız gönderilir); 5 = olağan
-        'cols'  => ['id' => 'pk', 'channel' => 'enum:mail,sms', 'user_id' => 'ref?', 'to_addr' => 'str:190', 'ev' => 'str:40=',
+        'cols'  => ['id' => 'pk', 'channel' => 'enum:mail,sms,wa', 'user_id' => 'ref?', 'to_addr' => 'str:190', 'ev' => 'str:40=',
                     'subject' => 'str:255=', 'body' => 'text', 'priority' => 'tinyint=5',
                     'status' => 'enum:queued,sending,sent,failed=queued', 'tries' => 'int=0', 'next_at' => 'bigint=0',
                     'last_error' => 'str:255?', 'provider' => 'str:20?', 'provider_id' => 'str:120?', 'created_at' => 'bigint', 'sent_at' => 'bigint?'],

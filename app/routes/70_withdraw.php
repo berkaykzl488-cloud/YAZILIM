@@ -17,6 +17,8 @@
  *   GET|POST admin/users/{id}/tc-full     [cekim|muhasebe]  tam TC göster (audit) / gir
  *   POST admin/users/{id}/tc-reset [uye] · tc-ask [cekim|muhasebe] · tc-approve [cekim|uye]
  *   GET  admin/settings/withdraw · PUT admin/settings/tc | wdfee | egp   [cekim]
+ *        0.9: egp gövdesi {issuer:{unvan, vd, vkn, mersis, sicil, adres, tel, email, kep}} şirket bilgisini (settings.company) de günceller;
+ *        e-Belge entegratörü ve API bilgileri: app/routes/76_ebelge.php
  */
 if (!defined('YP_APP')) { http_response_code(404); exit; }
 
@@ -188,15 +190,16 @@ return function (Router $r) {
     $r->post('admin/withdrawals/{id}/approve', function (Req $q, Db $db) use ($one) {
         $in = Api::body($q);
         $staff = Auth::$user;
-        list($w, $st, $notc) = $db->tx(function (Db $db) use ($q, $in, $staff) {
+        list($w, $st, $notc, $nocomp) = array_pad($db->tx(function (Db $db) use ($q, $in, $staff) {
             Perm::notSelf($staff, $db->val('SELECT user_id FROM {withdrawals} WHERE id=?', [Withdraw::id($q->param('id'))])); // P8b
             return Withdraw::approve($db, $staff, Withdraw::id($q->param('id')), $in);
-        });
+        }), 4, '');
         $p = $one($db, $w['id']);
         $msg = $st === 'already' ? 'Bu talep zaten onaylanmış' . ($w['egp_no'] ? ' (' . $w['egp_no'] . ').' : '.')
+            : ($nocomp ? 'Ödeme onaylandı ancak e-Gider Pusulası kesilmedi: ' . $nocomp
             : ($notc ? 'Ödeme onaylandı ancak e-Gider Pusulası kesilmedi: ' . Kimlik::NOTC . '. Talepte "Pusula Kes" ile tamamlayın.'
-                : ($w['egp_no'] ? 'Ödeme onaylandı ve ' . $w['egp_no'] . ' nolu e-Gider Pusulası kesildi.' : 'Ödeme gönderildi olarak işaretlendi.'));
-        return ['msg' => $msg, 'data' => ['withdrawal' => $p, 'already' => $st === 'already', 'noTc' => $notc], 'patch' => ['upsert' => ['wd' => [$p]]]];
+                : ($w['egp_no'] ? 'Ödeme onaylandı ve ' . $w['egp_no'] . ' nolu e-Gider Pusulası kesildi.' : 'Ödeme gönderildi olarak işaretlendi.')));
+        return ['msg' => $msg, 'data' => ['withdrawal' => $p, 'already' => $st === 'already', 'noTc' => $notc, 'noCompany' => $nocomp !== ''], 'patch' => ['upsert' => ['wd' => [$p]]]];
     }, $S('ui:act:wd-ok'));
 
     $r->post('admin/withdrawals/{id}/reject', function (Req $q, Db $db) use ($one) {
@@ -293,6 +296,9 @@ return function (Router $r) {
         $site = Rules::site($db);
         $tc = Settings::get('tc', $db);
         return ['tc' => ['req' => !empty($tc['req']), 'url' => ''], 'wdFee' => Settings::get('wdFee', $db), 'egp' => Settings::get('egp', $db),
+            // 0.9 e-Gider: düzenleyen bilgisi (settings.company), eksikler, entegratör (maskeli) ve entegratör alan şeması
+            'issuer' => \YP\Admin\Content::company($db), 'egpMissing' => Withdraw::egpMissing($db), 'egpIssued' => (int)$db->val('SELECT COUNT(*) FROM {withdrawals} WHERE egp_no IS NOT NULL'),
+            'ebelge' => \YP\EBelge\Connectors::view($db), 'integrators' => \YP\EBelge\Connectors::schema(), 'admin' => Perm::isAdmin(Auth::$user),
             'minWithdraw' => $site['minWithdraw'], 'wdDailyMax' => isset($site['wdDailyMax']) ? $site['wdDailyMax'] : 0,
             'tcCounts' => ['ok' => (int)$db->val("SELECT COUNT(*) FROM {users} WHERE role='member' AND tc_ok=1"),
                 'no' => (int)$db->val("SELECT COUNT(*) FROM {users} WHERE role='member' AND tc_ok=0"),
@@ -341,16 +347,33 @@ return function (Router $r) {
     $r->put('admin/settings/egp', function (Req $q, Db $db) use ($settingsBody) {
         $in = Api::body($q);
         $E = Settings::get('egp', $db);
-        foreach (['company' => 160, 'vd' => 80, 'vkn' => 20, 'mersis' => 20, 'addr' => 200, 'provider' => 80, 'descTpl' => 500] as $k => $max) {
-            if (isset($in[$k]) && is_string($in[$k]) && trim($in[$k]) !== '') {
+        unset($E['company'], $E['vd'], $E['vkn'], $E['mersis'], $E['addr'], $E['provider']); // 0.9: şirket bilgisi settings.company'de
+        foreach (['descTpl' => 500, 'unit' => 20, 'note' => 300] as $k => $max) {
+            if (isset($in[$k]) && is_string($in[$k])) {
                 $E[$k] = yp_str(trim($in[$k]), $max);
             }
         }
-        if (isset($in['vkn']) && is_string($in['vkn']) && trim($in['vkn']) !== '' && !preg_match('/^[0-9]{10,16}$/', trim($in['vkn']))) {
-            throw HttpError::validation(['egp_vkn' => 'VKN / MERSİS yalnız rakam olmalı (10–16 hane).']);
-        }
         if (isset($in['seri'])) {
-            $E['seri'] = Withdraw::seri(['seri' => (string)$in['seri']]);
+            $sr = is_string($in['seri']) ? trim($in['seri']) : '';
+            if ($sr !== '' && !preg_match('/^[A-Za-z]{3}$/', $sr)) {
+                throw HttpError::validation(['egp_seri' => 'Belge seri kodu tam 3 harf olmalı (ör. ABC).']);
+            }
+            $E['seri'] = strtoupper($sr);
+        }
+        // düzenleyen (şirket) bilgisi: tek kaynak settings.company (Site ayarları › Şirket bilgileri ile aynı kayıt)
+        if (isset($in['issuer']) && is_array($in['issuer'])) {
+            $patch = \YP\Admin\Site::companyPatch($in['issuer']);
+            $cur = \YP\Admin\Content::company($db);
+            $patch = array_filter($patch, function ($v, $k) use ($cur) {
+                return !isset($cur[$k]) || (string)$cur[$k] !== (string)$v;
+            }, ARRAY_FILTER_USE_BOTH);
+            if ($patch && !Perm::has(Auth::$user, 'ayar')) { // yasal sayfalardaki şirket bilgisiyle aynı kayıt: "Site ayarları" yetkisi gerekir
+                throw new HttpError(403, 'Şirket bilgilerini değiştirmek için "Site ayarları" yetkisi gerekir.', 'forbidden');
+            }
+            if ($patch) {
+                Settings::set('company', array_replace(\YP\Admin\Content::company($db), $patch), Auth::$user['id'], $db);
+                Audit::log($db, Auth::$user['id'], 'settings_company', 'settings', 'company', ['keys' => array_keys($patch), 'via' => 'egp']);
+            }
         }
         if (isset($in['stopaj']) && is_numeric($in['stopaj'])) {
             $E['stopaj'] = max(0, min(40, round((float)$in['stopaj'] * 2) / 2));
@@ -363,6 +386,7 @@ return function (Router $r) {
         }
         Settings::set('egp', $E, Auth::$user['id'], $db);
         Audit::log($db, Auth::$user['id'], 'settings_egp', 'settings', 'egp', ['seri' => $E['seri'], 'stopaj' => $E['stopaj'], 'auto' => $E['autoOnApprove']]);
-        return ['msg' => 'e-Gider Pusulası ayarları kaydedildi.', 'data' => $settingsBody($db), 'patch' => ['set' => ['wdTax' => !empty($E['on']) ? (float)$E['stopaj'] : 0]]];
+        $miss = Withdraw::egpMissing($db);
+        return ['msg' => 'e-Gider Pusulası ayarları kaydedildi.' . ($miss ? ' ' . Withdraw::NOCOMP . ' — eksik: ' . implode(', ', $miss) . '.' : ''), 'data' => $settingsBody($db), 'patch' => ['set' => ['wdTax' => !empty($E['on']) ? (float)$E['stopaj'] : 0]]];
     }, $S('ui:form:egpset'));
 };

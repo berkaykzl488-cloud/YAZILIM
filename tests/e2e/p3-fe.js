@@ -146,6 +146,21 @@ const mock = o => fs.writeFileSync(path.join(SITE, 'storage/test_mock.json'), JS
     const noEgp = await pcall(Bp, 'GET', 'admin/withdrawals/w1/egp');
     ok('üye pusula API\'sine erişemez (403)', noEgp.http === 403);
 
+    /* 0.9 e-Gider kartı: şirket bilgisi boşken uyarı; bilgiler + seri girilir; entegratör seçilince API alanları açılır */
+    await go(M, 'yonetim/cekim/ayarlar', 900); await M.waitForSelector('form[data-form=egpset]');
+    const eg0 = await txt(M, 'form[data-form=egpset]');
+    ok('e-Gider kartı: "Şirket bilgileri girilmedi — pusula oluşturulamaz" uyarısı, örnek değer yok', eg0.includes('Şirket bilgileri girilmedi — pusula oluşturulamaz') && (await M.inputValue('#egp_i_unvan')) === '' && (await M.inputValue('#egp_seri')) === ''
+      && !/YangPazar Bilişim|9340812450|Muğla/.test(await txt(M, '.apage')), eg0.slice(0, 400));
+    ok('e-Gider kartı: gruplar (şirket, belge no, tutar/kesinti, alıcı otomatik)', ['1. Şirket', '2. Belge numarası', '3. Tutar', '4. Alıcı'].every(x => eg0.includes(x)));
+    await M.fill('#egp_i_unvan', 'Test Oyun Ltd. Şti.'); await M.fill('#egp_i_vkn', '1234567890'); await M.fill('#egp_i_vd', 'Kadıköy'); await M.fill('#egp_i_adres', 'Test Cad. No:1 Kadıköy / İstanbul'); await M.fill('#egp_seri', 'ygp');
+    await M.click('form[data-form=egpset] button.btn-primary');
+    ok('e-Gider ayarları kaydedildi, uyarı kalktı', await toast(M, 'e-Gider Pusulası ayarları kaydedildi') && await until(M, () => !/pusula oluşturulamaz/.test((document.querySelector('form[data-form=egpset]') || {}).innerText || '')));
+    await M.selectOption('#eb_prov', 'uyumsoft');
+    ok('entegratör seçilince API alanları görünür (kullanıcı adı, şifre, şube)', await M.locator('#eb_uyumsoft_user').isVisible() && await M.locator('#eb_uyumsoft_pass').isVisible() && await M.locator('#eb_uyumsoft_sube').isVisible() && !(await M.locator('#eb_izibiz_user').isVisible()));
+    await M.fill('#eb_uyumsoft_user', 'ws-test'); await M.fill('#eb_uyumsoft_pass', 'UYUM-GIZLI-12');
+    await M.click('form[data-form=ebset] button.btn-primary');
+    ok('entegratör kaydedildi; şifre sayfaya geri gelmez', await toast(M, 'e-Belge entegratörü kaydedildi') && await until(M, () => /••••••12/.test((document.querySelector('form[data-form=ebset]') || {}).innerText || '')) && !(await M.content()).includes('UYUM-GIZLI'));
+    await shot(M, 'yonetim-egider-ayarlar');
     /* ---------- 7. yönetici: liste → İncele → adım adım (kontrol, gönder, sonuç), kopyalama, onay ---------- */
     await go(M, 'yonetim/cekim/talepler', 900); await M.waitForSelector('.wdtbl tbody tr');
     const head = await M.locator('.wdtbl thead').innerText();

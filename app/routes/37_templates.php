@@ -1,57 +1,57 @@
 <?php
 /**
- * Mesaj şablonları (PLAN §4 P6) [sms]. Katalog ve varsayılanlar: app/src/TplDefaults.php; kullanım: app/src/Templates.php.
- *   GET    admin/templates        tüm olaylar: ad, ne zaman, kime, e-posta konu/metin (kayıtlı ya da varsayılan), WhatsApp metni,
- *                                 açık/kapalı, değişkenler
- *   PUT    admin/templates/{k}    {mail:{s,b,on}, wa:{x,on}}: kayıt (settings.tpl + mail.ev / sms.ev)
+ * Mesaj şablonları (PLAN §4 P6; 0.9: WhatsApp ve SMS de) [sms]. Katalog ve varsayılanlar: app/src/TplDefaults.php;
+ * kullanım: app/src/Templates.php; hangi olay hangi kanaldan gider: app/src/Channels.php.
+ *   GET    admin/templates        tüm olaylar: ad, ne zaman, kime, grup (sipariş / para çekme / kod / yalnız site),
+ *                                 e-posta konu+metin, WhatsApp metni, SMS metni (kayıtlı ya da varsayılan), açık/kapalı, değişkenler
+ *   PUT    admin/templates/{k}    {mail:{s,b,on}, wa:{x,on}, sms:{x,on}} → settings.tpl + {mail,wa,sms}.ev
  *   DELETE admin/templates/{k}    varsayılana döndür
- * WhatsApp kuralları: doğrulama kodu ve şifre sıfırlama Meta'daki kimlik doğrulama şablonuyla gider; metni ve açık/kapalı ayarı
- * değiştirilemez. Diğer olayların WhatsApp metni bizim tarafımızdadır: bildirim (Utility) şablonunun {{1}} değişkenine yazılır
- * (şablonun kendisi Meta'da onaylıdır ve buradan değişmez). E-posta konusu ve metni her olay için düzenlenebilir; doğrulama kodu
- * ve şifre sıfırlama e-postasında {kod} zorunludur.
+ * 0.9 kuralı: e-posta / WhatsApp / SMS yalnız sipariş ve para çekme sonucu olaylarında (ve doğrulama kodu / şifre sıfırlamada)
+ * gider; diğer olaylar yalnız site içi bildirimdir ve burada kanal metni gösterilmez.
+ * WhatsApp: doğrulama kodu ve şifre sıfırlama Meta'daki kimlik doğrulama şablonuyla gider; metni değiştirilemez. Diğer olayların
+ * WhatsApp metni Meta'da onaylı bildirim (Utility) şablonunun {{1}} değişkenine yazılır. SMS metni olduğu gibi gider (karakter sayacı).
  */
 if (!defined('YP_APP')) { http_response_code(404); exit; }
 
 use YP\Audit;
 use YP\Auth;
+use YP\Channels;
 use YP\Db;
 use YP\Http\HttpError;
 use YP\Http\Req;
 use YP\Http\Router;
-use YP\Notify;
 use YP\Settings;
+use YP\Sms\NetGsm;
 use YP\Sms\Sms;
 use YP\Templates;
 use YP\TplDefaults;
 
 return function (Router $r) {
     $S = ['auth' => 'staff', 'perm' => 'sms'];
-    $evOn = function (array $cfg, $k) {
-        if (in_array($k, TplDefaults::ALWAYS, true)) {
-            return true;
-        }
-        if (isset($cfg['ev'][$k])) {
-            return !empty($cfg['ev'][$k]);
-        }
-        return in_array($k, Notify::DEFAULT_ON, true);
-    };
-    $one = function (Db $db, $k) use ($evOn) {
+    $GN = ['order' => 'Sipariş', 'money' => 'Para çekme', 'code' => 'Kod', 'site' => 'Yalnız site bildirimi'];
+    $one = function (Db $db, $k) use ($GN) {
         $tpl = Settings::get('tpl', $db) ?: [];
         $mail = Settings::get('mail', $db);
+        $wa = Settings::get('wa', $db);
         $sms = Settings::get('sms', $db);
-        $m = in_array($k, TplDefaults::MAIL, true);
-        $w = in_array($k, TplDefaults::WA, true);
+        $g = Channels::group($k);
+        $ext = $g !== 'site';
         $fixed = in_array($k, TplDefaults::WA_FIXED, true);
+        $need = in_array($k, TplDefaults::NEED_CODE, true);
         $info = TplDefaults::EV[$k];
+        $smsX = isset($tpl['sms'][$k]) ? $tpl['sms'][$k] : Templates::defSms($k);
         return [
             'k' => $k, 'name' => $info[0], 'when' => $info[1], 'to' => $info[2], 'always' => in_array($k, TplDefaults::ALWAYS, true),
-            'mail' => $m ? ['s' => isset($tpl['mail'][$k]['s']) ? $tpl['mail'][$k]['s'] : Templates::defSub($k),
+            'group' => $g, 'groupName' => $GN[$g],
+            'mail' => $ext ? ['s' => isset($tpl['mail'][$k]['s']) ? $tpl['mail'][$k]['s'] : Templates::defSub($k),
                 'b' => isset($tpl['mail'][$k]['b']) ? $tpl['mail'][$k]['b'] : Templates::defBody($k),
-                'def' => ['s' => Templates::defSub($k), 'b' => Templates::defBody($k)], 'custom' => isset($tpl['mail'][$k]), 'on' => $evOn($mail, $k),
-                'needCode' => in_array($k, TplDefaults::NEED_CODE, true)] : null,
-            'wa' => $w ? ['x' => !$fixed && isset($tpl['sms'][$k]) ? $tpl['sms'][$k] : Templates::defSms($k), 'def' => Templates::defSms($k),
-                'custom' => !$fixed && isset($tpl['sms'][$k]), 'on' => $evOn($sms, $k), 'fixed' => $fixed,
-                'kind' => Sms::kind($k), 'tpl' => $fixed ? (string)$sms['wa_otp_tpl'] : (string)$sms['wa_note_tpl']] : null,
+                'def' => ['s' => Templates::defSub($k), 'b' => Templates::defBody($k)], 'custom' => isset($tpl['mail'][$k]), 'on' => Channels::evOn($mail, $k),
+                'needCode' => $need] : null,
+            'wa' => $ext ? ['x' => !$fixed && isset($tpl['wa'][$k]) ? $tpl['wa'][$k] : Templates::defWa($k), 'def' => Templates::defWa($k),
+                'custom' => !$fixed && isset($tpl['wa'][$k]), 'on' => Channels::evOn($wa, $k), 'fixed' => $fixed,
+                'kind' => Sms::kind($k), 'tpl' => $fixed ? (string)$wa['wa_otp_tpl'] : (string)$wa['wa_note_tpl']] : null,
+            'sms' => $ext ? ['x' => $smsX, 'def' => Templates::defSms($k), 'custom' => isset($tpl['sms'][$k]), 'on' => Channels::evOn($sms, $k),
+                'needCode' => $need, 'parts' => NetGsm::parts(Templates::fill($smsX, Templates::vars(null)))] : null,
         ];
     };
     $key = function (Req $q) {
@@ -63,27 +63,39 @@ return function (Router $r) {
     };
 
     $r->get('admin/templates', function (Req $q, Db $db) use ($one) {
-        $sms = Settings::get('sms', $db);
+        $wa = Settings::get('wa', $db);
         $mail = Settings::get('mail', $db);
         return ['data' => [
             'templates' => array_map(function ($k) use ($db, $one) {
                 return $one($db, $k);
             }, array_keys(TplDefaults::EV)),
             'vars' => TplDefaults::VARS,
-            'channels' => ['mail' => !empty($mail['on']), 'wa' => !empty($sms['on']), 'waNote' => !empty($sms['wa_note_on']) && (string)$sms['wa_note_tpl'] !== '',
-                'waOtpTpl' => (string)$sms['wa_otp_tpl'], 'waNoteTpl' => (string)$sms['wa_note_tpl'], 'from' => (string)$mail['from'], 'fromName' => (string)$mail['fromName']],
+            'policy' => Channels::view($db),
+            'channels' => ['mail' => !empty($mail['on']), 'wa' => !empty($wa['on']), 'waNote' => Channels::ready($db, 'wa', 'note'),
+                'sms' => Channels::ready($db, 'sms'),
+                'waOtpTpl' => (string)$wa['wa_otp_tpl'], 'waNoteTpl' => (string)$wa['wa_note_tpl'], 'from' => (string)$mail['from'], 'fromName' => (string)$mail['fromName']],
         ]];
     }, $S);
 
     $r->put('admin/templates/{k}', function (Req $q, Db $db) use ($one, $key) {
         $k = $key($q);
+        if (!Channels::external($k)) {
+            throw new HttpError(422, 'Bu olay yalnız site içi bildirim olarak gider; e-posta, WhatsApp ve SMS metni yoktur.', 'site_only');
+        }
         $in = $q->body();
         $tpl = Settings::get('tpl', $db) ?: [];
-        $mailCfg = Settings::get('mail', $db);
-        $smsCfg = Settings::get('sms', $db);
+        $cfg = ['mail' => Settings::get('mail', $db), 'wa' => Settings::get('wa', $db), 'sms' => Settings::get('sms', $db)];
         $f = [];
         $always = in_array($k, TplDefaults::ALWAYS, true);
-        if (isset($in['mail']) && is_array($in['mail']) && in_array($k, TplDefaults::MAIL, true)) {
+        $need = in_array($k, TplDefaults::NEED_CODE, true);
+        $setOn = function ($ch, array $x) use (&$cfg, $k, $always) {
+            if (array_key_exists('on', $x) && !$always) {
+                $ev = isset($cfg[$ch]['ev']) && is_array($cfg[$ch]['ev']) ? $cfg[$ch]['ev'] : [];
+                $ev[$k] = yp_bool($x['on']);
+                $cfg[$ch]['ev'] = $ev;
+            }
+        };
+        if (isset($in['mail']) && is_array($in['mail'])) {
             $m = $in['mail'];
             $s = isset($m['s']) && is_string($m['s']) ? trim($m['s']) : null;
             $b = isset($m['b']) && is_string($m['b']) ? str_replace("\r\n", "\n", trim($m['b'])) : null;
@@ -93,7 +105,7 @@ return function (Router $r) {
             if ($b !== null && ($b === '' || yp_strlen($b) > 5000)) {
                 $f['mail_b'] = 'Metin 1-5000 karakter olmalı.';
             }
-            if ($b !== null && in_array($k, TplDefaults::NEED_CODE, true) && strpos($b, '{kod}') === false) {
+            if ($b !== null && $need && strpos($b, '{kod}') === false) {
                 $f['mail_b'] = 'Bu e-postada {kod} değişkeni olmalı; yoksa üyeye kod gitmez.';
             }
             if (!$f) {
@@ -106,15 +118,13 @@ return function (Router $r) {
                         $tpl['mail'][$k] = $nm;
                     }
                 }
-                if (array_key_exists('on', $m) && !$always) {
-                    $mailCfg['ev'][$k] = yp_bool($m['on']);
-                }
+                $setOn('mail', $m);
             }
         }
-        if (isset($in['wa']) && is_array($in['wa']) && in_array($k, TplDefaults::WA, true)) {
+        if (isset($in['wa']) && is_array($in['wa'])) {
             $w = $in['wa'];
             if (in_array($k, TplDefaults::WA_FIXED, true)) {
-                if (isset($w['x']) && is_string($w['x']) && trim($w['x']) !== Templates::defSms($k)) {
+                if (isset($w['x']) && is_string($w['x']) && trim($w['x']) !== Templates::defWa($k)) {
                     $f['wa_x'] = 'Bu ileti Meta\'da onaylı kimlik doğrulama şablonuyla gider; metni buradan değiştirilemez.';
                 }
             } else {
@@ -123,23 +133,43 @@ return function (Router $r) {
                     $f['wa_x'] = 'WhatsApp metni 1-900 karakter olmalı (tek satır; Meta bildirim şablonu değişkeni).';
                 }
                 if (!$f && $x !== null) {
-                    if ($x === Templates::defSms($k)) {
-                        unset($tpl['sms'][$k]);
+                    if ($x === Templates::defWa($k)) {
+                        unset($tpl['wa'][$k]);
                     } else {
-                        $tpl['sms'][$k] = $x;
+                        $tpl['wa'][$k] = $x;
                     }
                 }
-                if (!$f && array_key_exists('on', $w) && !$always) {
-                    $smsCfg['ev'][$k] = yp_bool($w['on']);
+                if (!$f) {
+                    $setOn('wa', $w);
                 }
+            }
+        }
+        if (isset($in['sms']) && is_array($in['sms'])) {
+            $m = $in['sms'];
+            $x = isset($m['x']) && is_string($m['x']) ? trim(preg_replace('/\s+/u', ' ', $m['x'])) : null;
+            if ($x !== null && ($x === '' || yp_strlen($x) > NetGsm::MAX)) {
+                $f['sms_x'] = 'SMS metni 1-' . NetGsm::MAX . ' karakter olmalı (155 karakteri geçen metin birden çok SMS olarak ücretlendirilir).';
+            } elseif ($x !== null && $need && strpos($x, '{kod}') === false) {
+                $f['sms_x'] = 'Bu SMS\'te {kod} değişkeni olmalı; yoksa üyeye kod gitmez.';
+            }
+            if (!$f && $x !== null) {
+                if ($x === Templates::defSms($k)) {
+                    unset($tpl['sms'][$k]);
+                } else {
+                    $tpl['sms'][$k] = $x;
+                }
+            }
+            if (!$f) {
+                $setOn('sms', $m);
             }
         }
         if ($f) {
             throw HttpError::validation($f);
         }
         Settings::set('tpl', $tpl, Auth::$user['id'], $db);
-        Settings::set('mail', $mailCfg, Auth::$user['id'], $db);
-        Settings::set('sms', $smsCfg, Auth::$user['id'], $db);
+        foreach ($cfg as $ch => $c) {
+            Settings::set($ch, $c, Auth::$user['id'], $db);
+        }
         Audit::log($db, Auth::$user['id'], 'template_save', 'template', $k);
         return ['msg' => 'Şablon kaydedildi.', 'data' => ['template' => $one($db, $k)]];
     }, ['auth' => 'staff', 'perm' => 'ui:form:tplsave']);
@@ -147,7 +177,7 @@ return function (Router $r) {
     $r->delete('admin/templates/{k}', function (Req $q, Db $db) use ($one, $key) {
         $k = $key($q);
         $tpl = Settings::get('tpl', $db) ?: [];
-        unset($tpl['mail'][$k], $tpl['sms'][$k]);
+        unset($tpl['mail'][$k], $tpl['wa'][$k], $tpl['sms'][$k]);
         Settings::set('tpl', $tpl, Auth::$user['id'], $db);
         Audit::log($db, Auth::$user['id'], 'template_default', 'template', $k);
         return ['msg' => 'Şablon varsayılana döndü.', 'data' => ['template' => $one($db, $k)]];

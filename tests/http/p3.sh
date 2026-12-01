@@ -224,6 +224,37 @@ chk "üye → 403" '[ "$CODE" = 403 ]'
 api "$J_C" GET "admin/withdrawals/$W1/egp" ""
 chk "üye pusula → 403" '[ "$CODE" = 403 ]'
 
+echo "=== 6b. 0.9 e-Gider: şirket bilgisi boşken pusula yok; entegratör API bilgileri (şifreli, yalnız yönetici) ==="
+api "$J_CK" GET admin/settings/withdraw ""
+chk "varsayılan: şirket bilgisi ve seri boş (örnek değer yok), 5 eksik" '[ "$CODE" = 200 ] && [ "$(j .data.issuer.unvan)" = "" ] && [ "$(j .data.egp.seri)" = "" ] && [ "$(j ".data.egpMissing | length")" = 5 ] && [ "$(j ".data.integrators | map(.id) | index(\"uyumsoft\")")" != null ] && ! echo "$BODY" | grep -q -e 9340812450 -e "YangPazar Bilişim"'
+api "$J_CK" POST "admin/withdrawals/$W1/egp" '{}' -H "X-CSRF-Token: $CS_CK"
+chk "şirket bilgisi yokken \"Onayla & Pusula Kes\" → 409 (ödeme onaylanmadı)" '[ "$CODE" = 409 ] && [ "$(j .code)" = egp_company ] && echo "$(j .error)" | grep -q "Şirket bilgileri girilmedi — pusula oluşturulamaz" && [ "$(sq "SELECT status FROM yp_withdrawals WHERE id=${W1#w}")" = bekliyor ]'
+api "$J_CK" PUT admin/settings/egp '{"issuer":{"unvan":"Deneme Ltd"}}' -H "X-CSRF-Token: $CS_CK"
+chk "[cekim] şirket bilgisini değiştiremez (Site ayarları yetkisi) → 403" '[ "$CODE" = 403 ]'
+api "$J_ADM" PUT admin/settings/egp '{"seri":"YG"}' -H "X-CSRF-Token: $CS_ADM"
+chk "seri 3 harf değil → 422" '[ "$CODE" = 422 ]'
+api "$J_ADM" PUT admin/settings/egp '{"seri":"ygp","unit":"Adet","issuer":{"type":"sirket","unvan":"Test Oyun Ltd. Şti.","vkn":"1234567890","vd":"Kadıköy","adres":"Test Cad. No:1 Kadıköy / İstanbul","mersis":"0123456789012345"}}' -H "X-CSRF-Token: $CS_ADM"
+chk "yönetici şirket bilgisini ve seriyi girdi → eksik yok; aynı kayıt yasal sayfalarda" '[ "$CODE" = 200 ] && [ "$(j ".data.egpMissing | length")" = 0 ] && [ "$(j .data.egp.seri)" = YGP ] && [ "$(j .data.issuer.unvan)" = "Test Oyun Ltd. Şti." ]'
+api "$J_CK" PUT admin/settings/ebelge '{"provider":"uyumsoft","vals":{"user":"x"}}' -H "X-CSRF-Token: $CS_CK"
+chk "[cekim] entegratör API bilgilerini değiştiremez → 403 admin_only" '[ "$CODE" = 403 ] && [ "$(j .code)" = admin_only ]'
+api "$J_ADM" PUT admin/settings/ebelge '{"provider":"uyumsoft","env":"test","vals":{"user":"ws-uyum","pass":"UYUMSOFT-GIZLI-91","sube":"MERKEZ"}}' -H "X-CSRF-Token: $CS_ADM"
+chk "Uyumsoft kaydedildi: şifre maskeli, veritabanında şifreli" '[ "$CODE" = 200 ] && [ "$(j .data.ebelge.vals.uyumsoft.pass)" = "••••••91" ] && [ "$(j .data.ebelge.vals.uyumsoft.user)" = ws-uyum ] && [ "$(j .data.ebelge.configured)" = true ] && ! echo "$BODY" | grep -q UYUMSOFT-GIZLI && ! db_grep UYUMSOFT-GIZLI && ! db_grep ws-uyum'
+api "$J_ADM" PUT admin/settings/ebelge '{"provider":"uyumsoft","vals":{"pass":"••••••91","url":"https://169.254.169.254/x"}}' -H "X-CSRF-Token: $CS_ADM"
+chk "servis adresi yalnız entegratörün alan adı → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.eb_url)" != null ]'
+mock '{"nvi":"ok","ebelge":"ok"}'
+api "$J_CK" POST admin/settings/ebelge/test '{}' -H "X-CSRF-Token: $CS_CK"
+chk "Bağlantıyı test et (Uyumsoft, sahte): servise ulaşıldı, kullanıcı bilgisi ilk gönderimde doğrulanır" '[ "$CODE" = 200 ] && [ "$(j .data.ok)" = null ] && echo "$(j .msg)" | grep -q "Uyumsoft (test ortamı): Servis adresine ulaşıldı" && grep -q "efatura-test.uyumsoft.com.tr" "$RUN/storage/test_ebelge.jsonl"'
+api "$J_ADM" PUT admin/settings/ebelge '{"provider":"izibiz","vals":{"user":"izi-kul","pass":"IZIBIZ-GIZLI-55"}}' -H "X-CSRF-Token: $CS_ADM"
+api "$J_ADM" POST admin/settings/ebelge/test '{}' -H "X-CSRF-Token: $CS_ADM"
+chk "İzibiz (sahte): gerçek giriş denemesi başarılı" '[ "$CODE" = 200 ] && [ "$(j .data.ok)" = true ] && echo "$(j .msg)" | grep -q "Giriş başarılı"'
+mock '{"nvi":"ok","ebelge":"auth"}'
+api "$J_ADM" POST admin/settings/ebelge/test '{}' -H "X-CSRF-Token: $CS_ADM"
+chk "İzibiz (sahte): şifre hatalı → başarısız, Türkçe" '[ "$CODE" = 200 ] && [ "$(j .data.ok)" = false ] && echo "$(j .msg)" | grep -q "Giriş yapılamadı"'
+mock '{"nvi":"ok"}'
+chk "entegratör sırları istek kaydına ve günlüklere yazılmadı" '! grep -q -e IZIBIZ-GIZLI -e UYUMSOFT-GIZLI "$RUN/storage/test_ebelge.jsonl" && ! cat "$RUN"/storage/log/*.log 2>/dev/null | grep -q -e IZIBIZ-GIZLI -e UYUMSOFT-GIZLI && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE data LIKE '\''%GIZLI%'\''")" = 0 ]'
+api "$J_ADM" PUT admin/settings/ebelge '{"provider":"uyumsoft"}' -H "X-CSRF-Token: $CS_ADM"
+chk "entegratör değişince öncekinin bilgisi korunur" '[ "$(j .data.ebelge.vals.uyumsoft.pass)" = "••••••91" ] && [ "$(j .data.ebelge.vals.izibiz.pass)" = "••••••55" ]'
+
 echo "=== 7. Onay: iki kez onay tek numara; paralel onaylarda boşluksuz seri ==="
 api "$J_CK" GET "admin/withdrawals?f=bekliyor" ""
 chk "[cekim] bekleyen 4 talep, rozet" '[ "$(j .data.counts.bekliyor)" = 4 ] && [ "$(j .data.pendingNet)" = 1050 ]'
@@ -275,7 +306,7 @@ chk "üye: red gerekçesi görünür" '[ "$(j ".data.wd[] | select(.id==\"$WR\")
 echo "=== 9. Ayarlar: işlem ücreti, kesinti oranı ==="
 api "$J_CK" PUT admin/settings/wdfee '{"on":true,"type":"sabit","val":5}' -H "X-CSRF-Token: $CS_CK"
 chk "ücret: 5 TL sabit" '[ "$CODE" = 200 ] && [ "$(j .data.wdFee.val)" = 5 ]'
-api "$J_CK" PUT admin/settings/egp '{"stopaj":2.5,"company":"YangPazar Test Ltd","seri":"tst"}' -H "X-CSRF-Token: $CS_CK"
+api "$J_CK" PUT admin/settings/egp '{"stopaj":2.5,"seri":"tst"}' -H "X-CSRF-Token: $CS_CK"
 chk "e-Gider: stopaj %2,5, seri TST" '[ "$(j .data.egp.stopaj)" = 2.5 ] && [ "$(j .data.egp.seri)" = TST ]'
 api "$J_X" GET boot ""
 chk "boot (ziyaretçi): wdFee açık, wdTax 2.5, e-Gider bilgisi yok" '[ "$(j .data.set.wdFee.on)" = true ] && [ "$(j .data.set.wdTax)" = 2.5 ] && ! echo "$BODY" | grep -qiE "$BANNED"'

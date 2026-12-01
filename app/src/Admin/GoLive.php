@@ -47,8 +47,8 @@ final class GoLive
         $sent = $db->tableExists('outbox') ? (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE channel='mail' AND status='sent' AND ev='test'") : 0;
         $add('mail', $mailOk && $sent > 0, 'E-posta ayarlandı ve denendi', !$mailOk ? 'E-posta servisi (Brevo / Mailjet / SMTP) açık değil ya da gönderen adresi eksik.'
             : ($sent ? 'Deneme e-postası başarıyla gönderildi.' : 'Ayarlar kayıtlı; bir deneme e-postası gönderin.'), '#yonetim/sms/eposta');
-        $sms = Settings::get('sms', $db);
-        $add('whatsapp', \YP\Sms\Sms::canSend(is_array($sms) ? $sms : [], 'tfa'), 'WhatsApp Business ayarlandı', 'İsteğe bağlı: doğrulama kodları ve bildirimler WhatsApp\'tan da gidebilir.', '#yonetim/sms/whatsapp', true);
+        $add('whatsapp', \YP\Channels::ready($db, 'wa', 'tfa'), 'WhatsApp Business ayarlandı', 'İsteğe bağlı: doğrulama kodları ve sipariş bildirimleri WhatsApp\'tan da gidebilir.', '#yonetim/sms/whatsapp', true);
+        $add('netgsm', \YP\Channels::ready($db, 'sms', 'tfa'), 'SMS (NetGSM) ayarlandı', 'İsteğe bağlı: doğrulama kodları ve sipariş bildirimleri SMS ile de gidebilir.', '#yonetim/sms/sms', true);
         $L = Content::legalStatus($db);
         $miss = array_map(function ($k) {
             return Content::COMPANY[$k][0];

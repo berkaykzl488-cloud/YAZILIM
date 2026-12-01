@@ -229,7 +229,7 @@ return function (Router $r) {
         $days = in_array($days, [14, 30, 60, 90, 180], true) ? $days : 30;
         $wb = \YP\Settings::get('winback', $db);
         return ['data' => ['days' => $days, 'users' => Winback::inactive($db, $days), 'history' => Winback::history($db),
-            'msg' => is_array($wb) && isset($wb['msg']) ? $wb['msg'] : '', 'mailOn' => !empty(\YP\Settings::get('mail', $db)['on']), 'smsOn' => \YP\Sms\Sms::canSend(\YP\Settings::get('sms', $db), 'winback'),
+            'msg' => is_array($wb) && isset($wb['msg']) ? $wb['msg'] : '', 'mailOn' => !empty(\YP\Settings::get('mail', $db)['on']), 'smsOn' => \YP\Sms\Sms::canSend(\YP\Settings::get('wa', $db), 'winback'),
             'canGift' => \YP\Perm::has(Auth::$user, 'bakiye')]];
     }, ['auth' => 'staff', 'perm' => 'uye', 'csrf' => false]);
 

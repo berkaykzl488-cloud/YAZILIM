@@ -2,7 +2,7 @@
    İç kanal / yetki adı "sms" olarak kaldı (users.tfa, outbox, settings.sms, yetki anahtarı); üyenin ve yöneticinin gördüğü
    her metin "WhatsApp" der. Demo (index.html) değişmez: paylaşılan dosyalardaki SMS metinleri burada, yalnız canlıda düzeltilir.
    PERMS_PROD: tools/gen-permmap.php bu tabloyu okuyup app/src/PermMap.php etiketlerine yazar (sunucu hata mesajları da WhatsApp der). */
-const PERMS_PROD = {uye:'Üyeler & bakiye görüntüleme, WhatsApp',sms:'E-posta & WhatsApp'};
+const PERMS_PROD = {uye:'Üyeler & bakiye görüntüleme, WhatsApp',sms:'E-posta, WhatsApp & SMS'};
 if(YP_PROD){
 Object.assign(PERMS_,PERMS_PROD); Object.assign(PERMS,PERMS_PROD);
 
@@ -11,8 +11,7 @@ Object.assign(PERMS_,PERMS_PROD); Object.assign(PERMS,PERMS_PROD);
   if(it){ it.l='E-posta & WhatsApp'; it.desc='Mesaj şablonları, e-posta ve WhatsApp ayarları, gönderim kayıtları.'; it.kw='whatsapp e-posta mail şablon meta doğrulama kodu';
     const s=(it.subs||[]).find(x=>x.s==='sms'); if(s){ s.s='whatsapp'; s.l='WhatsApp'; s.kw='whatsapp meta cloud api şablon kod'; } } }
 ACT.ntab=(d)=>admGo('sms',({tpl:'sablonlar',mail:'eposta',sms:'whatsapp',log:'kayitlar'})[d.t]||(d.t&&d.t!=='undefined'?d.t:'whatsapp'));
-/* eski bağlantı (#yonetim/sms/sms) → #yonetim/sms/whatsapp */
-{ const v0=vAdmin; vAdmin=function(P){ if(P&&P.k==='sms'&&P.sub==='sms'){ P=Object.assign({},P,{sub:'whatsapp'}); try{ history.replaceState(null,'','#yonetim/sms/whatsapp'); }catch(e){} } return v0.call(this,P); }; }
+/* 0.9: #yonetim/sms/sms yeniden SMS (NetGSM) sayfasıdır (98n-notify.js) */
 
 /* ---- Hesabım › 2 adımlı doğrulama: "WhatsApp ile kod"; WhatsApp kapalıyken seçilemez ---- */
 tfaPanel=function(u){ if(!S.set.tfaOn) return ''; const m=u.tfa||''; const wa=!!API.smsOn;

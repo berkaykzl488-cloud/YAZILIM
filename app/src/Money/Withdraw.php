@@ -56,6 +56,32 @@ final class Withdraw
         return is_array($e) ? $e : [];
     }
 
+    /** 0.9: düzenleyen (şirket) bilgileri tek kaynaktan — Yönetim › Site ayarları › Şirket bilgileri (settings.company) */
+    const EGP_NEED = ['unvan' => 'Şirket unvanı', 'vkn' => 'VKN / TCKN', 'vd' => 'Vergi dairesi', 'adres' => 'Şirket adresi'];
+    const NOCOMP = 'Şirket bilgileri girilmedi — pusula oluşturulamaz';
+
+    /** Pusula için eksik bilgilerin adları (boş dizi = pusula oluşturulabilir) */
+    public static function egpMissing(Db $db)
+    {
+        $c = \YP\Admin\Content::company($db);
+        $miss = [];
+        foreach (self::EGP_NEED as $k => $l) {
+            if (trim((string)$c[$k]) === '') {
+                $miss[] = $l;
+            }
+        }
+        if (self::seri(self::egpCfg($db)) === '') {
+            $miss[] = 'Belge seri kodu (3 harf)';
+        }
+        return $miss;
+    }
+
+    public static function egpBlocked(Db $db)
+    {
+        $m = self::egpMissing($db);
+        return $m ? self::NOCOMP . ' (eksik: ' . implode(', ', $m) . '). Yönetim › Para çekme › Ayarlar › e-Gider Pusulası bölümünden tamamlayın.' : '';
+    }
+
     /** JS r2: Math.round(n*100)/100 (aynı kayan nokta işlem sırası — parite) */
     private static function r2($n)
     {
@@ -340,7 +366,11 @@ final class Withdraw
         $E = self::egpCfg($db);
         $want = isset($in['egp']) ? Api::bool($in['egp']) : (!empty($E['on']) && (!isset($E['autoOnApprove']) || $E['autoOnApprove'] !== false));
         $notc = false;
+        $nocomp = '';
         if ($want) {
+            $nocomp = self::egpBlocked($db);
+        }
+        if ($want && $nocomp === '') {
             $u = $db->one('SELECT * FROM {users} WHERE id=?', [(int)$w['user_id']]);
             if (Kimlik::hasFull($u)) {
                 $w = self::issue($db, $staff, $w, $u, isset($in['desc']) ? $in['desc'] : null);
@@ -351,7 +381,7 @@ final class Withdraw
         Audit::log($db, $staff['id'], 'withdraw_approve', 'withdrawal', $ref, ['net' => (int)$w['net'], 'fee' => $fee, 'stopaj' => (int)$w['stopaj'],
             'egp' => $w['egp_no'], 'journal' => $jid]);
         Notify::send($db, $w['user_id'], Rules::tl($w['net']) . ' çekim talebiniz IBAN\'ınıza gönderildi.', '#hesabim', 'withdraw', ['tutar' => Rules::tl($w['net'])]);
-        return [$w, 'ok', $notc];
+        return [$w, 'ok', $notc, $nocomp];
     }
 
     /** POST admin/withdrawals/{id}/reject [cekim] {why}. Tutar çekilebilir bakiyeye iade edilir. */
@@ -409,8 +439,9 @@ final class Withdraw
 
     public static function seri(array $E)
     {
+        // 0.9: örnek "YGP" varsayılanı kaldırıldı; seri girilmeden pusula oluşturulmaz ('' döner)
         $s = strtoupper(preg_replace('/[^A-Za-z]/', '', isset($E['seri']) ? (string)$E['seri'] : ''));
-        return str_pad(substr($s !== '' ? $s : 'YGP', 0, 3), 3, 'X');
+        return $s === '' ? '' : str_pad(substr($s, 0, 3), 3, 'X');
     }
 
     /** Mal / Hizmet açıklaması: şablon ({banka}, {iban}, {uye}) ya da verilen metin */
@@ -425,6 +456,9 @@ final class Withdraw
     public static function docData(Db $db, array $w, array $u, $no, $ettn, $t, $desc, $tckn)
     {
         $E = self::egpCfg($db);
+        $C = \YP\Admin\Content::company($db);
+        $site = Settings::get('site', $db);
+        $eb = \YP\EBelge\Connectors::cfg($db);
         return [
             'v' => 1, 'no' => $no, 'ettn' => $ettn, 't' => (int)$t, 'wid' => self::ref($w['id']),
             'sellerName' => self::fullName($u) !== '' ? self::fullName($u) : $u['name'], 'userName' => $u['name'], 'tckn' => (string)$tckn,
@@ -432,9 +466,11 @@ final class Withdraw
             'bank' => $w['bank'] !== '' ? $w['bank'] : '-', 'iban' => self::fmtIban(self::ibanOf($w)),
             'amount' => (int)$w['amount'], 'fee' => (int)$w['fee'], 'brut' => (int)$w['brut'], 'stopajPct' => round((int)$w['stopaj_bp'] / 100, 2),
             'stopaj' => (int)$w['stopaj'], 'net' => (int)$w['net'], 'desc' => (string)$desc,
-            'company' => (string)(isset($E['company']) ? $E['company'] : ''), 'vd' => (string)(isset($E['vd']) ? $E['vd'] : ''),
-            'vkn' => (string)(isset($E['vkn']) ? $E['vkn'] : ''), 'mersis' => (string)(isset($E['mersis']) ? $E['mersis'] : ''),
-            'compAddr' => (string)(isset($E['addr']) ? $E['addr'] : ''), 'provider' => (string)(isset($E['provider']) ? $E['provider'] : ''),
+            // düzenleyen: settings.company (0.9 tek kaynak)
+            'company' => $C['unvan'], 'vd' => $C['vd'], 'vkn' => $C['vkn'], 'mersis' => $C['mersis'], 'sicil' => $C['sicil'],
+            'compAddr' => $C['adres'], 'compTel' => $C['tel'], 'compMail' => $C['email'], 'web' => isset($site['siteUrl']) ? (string)$site['siteUrl'] : '',
+            'unit' => isset($E['unit']) && trim((string)$E['unit']) !== '' ? (string)$E['unit'] : 'Adet', 'note' => isset($E['note']) ? (string)$E['note'] : '',
+            'provider' => $eb['provider'] !== '' ? \YP\EBelge\Connectors::LIST[$eb['provider']][0] : '',
         ];
     }
 
@@ -474,6 +510,10 @@ final class Withdraw
             }
             return self::row($db, $w['id']);
         }
+        $blk = self::egpBlocked($db);
+        if ($blk !== '') {
+            throw new HttpError(409, $blk, 'egp_company');
+        }
         $E = self::egpCfg($db);
         $seri = self::seri($E);
         $t = $w['paid_at'] ? (int)$w['paid_at'] : yp_now_ms();
@@ -502,6 +542,10 @@ final class Withdraw
             throw new HttpError(409, Kimlik::NOTC . '. Önce tam numarayı girin veya üyeden yeniden doğrulama isteyin.', 'tc_full');
         }
         $was = $w['egp_no'];
+        $blk = $was ? '' : self::egpBlocked($db);
+        if ($blk !== '') {
+            throw new HttpError(409, $blk, 'egp_company'); // ödeme de onaylanmaz: önce şirket bilgileri
+        }
         if ($w['status'] === 'bekliyor') {
             list($w) = self::approve($db, $staff, $w['id'], ['egp' => true] + $in);
             return [$w, false];

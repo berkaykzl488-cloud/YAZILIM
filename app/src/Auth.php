@@ -225,6 +225,7 @@ final class Auth
     public static function bumpSessionVer(Db $db, $userId)
     {
         $db->exec('UPDATE {users} SET session_ver=session_ver+1 WHERE id=?', [(int)$userId]);
+        Tfa::forgetAll($db, $userId); // 0.9: güvenilir cihazlar da silinir (çerez imzası zaten session_ver'e bağlı)
         return (int)$db->val('SELECT session_ver FROM {users} WHERE id=?', [(int)$userId]);
     }
 

@@ -316,7 +316,7 @@ section('schema', function () {
     })());
     ok('MySQL DDL: AUTO_INCREMENT pk', strpos($all, '`id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY') !== false);
     ok('MySQL DDL: ENUM + varsayılan', strpos($all, "`role` ENUM('member','staff','admin') NOT NULL DEFAULT 'member'") !== false
-        && strpos($all, "`tfa` ENUM('','sms','mail') NOT NULL DEFAULT ''") !== false);
+        && strpos($all, "`tfa` ENUM('','sms','mail','wa') NOT NULL DEFAULT ''") !== false);
     ok('MySQL DDL: benzersiz + FK', strpos($all, 'UNIQUE KEY `yp_users__uq_name_norm` (`name_norm`)') !== false
         && strpos($all, 'FOREIGN KEY (`user_id`) REFERENCES `yp_users` (`id`) ON DELETE CASCADE') !== false);
     ok('MySQL DDL: bileşik PK', strpos($all, 'PRIMARY KEY (`user_id`,`ikey`)') !== false);
@@ -648,25 +648,37 @@ section('tfa', function () {
     ok('süresi dolan kod → tfa_expired', throws(function () use ($db, $t3, $u) {
         Tfa::verify($db, $t3['id'], $u['id'], '123456', ['login']);
     })->errCode === 'tfa_expired');
-    // WhatsApp (iç kanal 'sms') kapalıyken girişte e-postaya düşer; aç/kapat'ta hata
+    // WhatsApp (0.9 kanal 'wa') kapalıyken girişte e-postaya düşer; aç/kapat'ta hata
     RateLimit::reset('tfa_m:' . $u['id'] . ':mail');
-    $t4 = Tfa::start($db, $u, 'login', 'sms');
+    $t4 = Tfa::start($db, $u, 'login', 'wa');
     ok('WhatsApp kapalı: giriş kodu e-postaya düşer', $t4['ch'] === 'mail');
     ok('WhatsApp kapalı: diğer kanala geçiş düğmesi gösterilmez (alt=false)', $t4['alt'] === false);
     $e = throws(function () use ($db, $u) {
+        Tfa::start($db, $u, 'enable', 'wa');
+    });
+    $e2 = throws(function () use ($db, $u) {
         Tfa::start($db, $u, 'enable', 'sms');
     });
+    ok('SMS kapalı: SMS ile açma 422 (Türkçe)', $e2 && $e2->errCode === 'tfa_channel' && $e2->getMessage() === 'SMS ile doğrulama şu an kullanılamıyor.');
     ok('WhatsApp kapalı: WhatsApp ile açma 422 (Türkçe)', $e && $e->errCode === 'tfa_channel' && $e->getMessage() === 'WhatsApp ile doğrulama şu an kullanılamıyor.');
     // kanal değiştirme (WhatsApp açık)
     $fs = new FakeSms();
     Sms::$factory = function () use ($fs) {
         return $fs;
     };
-    Settings::set('sms', array_merge(Settings::get('sms'), ['on' => true, 'wa_phone_id' => '106540352242922', 'wa_token' => 'EAAG-test']));
+    Settings::set('wa', array_merge(Settings::get('wa'), ['on' => true, 'wa_phone_id' => '106540352242922', 'wa_token' => 'EAAG-test']));
     RateLimit::reset('tfa_h:' . $u['id']);
     $t5 = Tfa::resend($db, $u, $t4['id'], ['login'], true);
-    ok('kanal değiştir → WhatsApp, numara E.164 (90…), ev=tfa', $t5['ch'] === 'sms' && $fs->sent[0][0] === '905551112233' && preg_match('/\d{6}/', $fs->sent[0][1]) && $fs->sent[0][2]['ev'] === 'tfa');
-    ok('WhatsApp açık: e-postaya geri geçiş düğmesi var', $t5['alt'] === true);
+    ok('kanal değiştir → WhatsApp, numara E.164 (90…), ev=tfa', $t5['ch'] === 'wa' && $db->val("SELECT channel FROM {outbox} WHERE ev='tfa' ORDER BY id DESC LIMIT 1") === 'wa' && $fs->sent[0][0] === '905551112233' && preg_match('/\d{6}/', $fs->sent[0][1]) && $fs->sent[0][2]['ev'] === 'tfa');
+    ok('WhatsApp açık: e-postaya geri geçiş düğmesi var', $t5['alt'] === true && $t5['altCh'] === 'mail');
+    // SMS (NetGSM) da açık: üç kanal sırayla (mail → wa → sms → mail)
+    Settings::set('sms', array_merge(Settings::get('sms'), ['on' => true, 'user' => '8501112233', 'pass' => 'gizli-sms', 'header' => 'YANGPAZAR']));
+    RateLimit::reset('tfa_h:' . $u['id']);
+    RateLimit::reset('tfa_m:' . $u['id'] . ':sms');
+    $t6 = Tfa::resend($db, $u, $t4['id'], ['login'], true);
+    ok('WhatsApp → SMS geçişi: kanal sms, NetGSM numarası 5…', $t6['ch'] === 'sms' && $t6['altCh'] === 'mail' && end($fs->sent)[0] === '5551112233'
+        && $db->val("SELECT channel FROM {outbox} WHERE ev='tfa' ORDER BY id DESC LIMIT 1") === 'sms');
+    Settings::set('sms', array_merge(Settings::get('sms'), ['on' => false]));
     ok('açma doğrulamasında kanal değişmez', throws(function () use ($db, $u) {
         RateLimit::reset('tfa_m:' . $u['id'] . ':mail');
         $t = Tfa::start($db, $u, 'enable', 'mail');
@@ -810,7 +822,21 @@ section('sms', function () {
     ok('numara biçimi', Sms::normalize('0555 111 22 33') === '5551112233' && Sms::normalize('+90 555 111 2233') === '5551112233' && Sms::normalize('0212 111 22 33') === '');
     ok('fromSettings: eksik bilgi → yok', Sms::fromSettings(['provider' => 'whatsapp', 'wa_phone_id' => '123456', 'wa_token' => '']) === null);
     ok('fromSettings: WhatsApp', Sms::fromSettings(['provider' => 'whatsapp', 'wa_phone_id' => '123456', 'wa_token' => 'EAAG']) instanceof WhatsApp);
-    ok('sağlayıcı listesinde yalnız WhatsApp (NetGSM yok)', array_keys(Sms::providers()) === ['whatsapp'] && !class_exists('YP\\Sms\\NetGsm'));
+    ok('0.9: sağlayıcılar WhatsApp + NetGSM', array_keys(Sms::providers()) === ['whatsapp', 'netgsm']);
+    ok('fromSettings: NetGSM eksik bilgi → yok', Sms::fromSettings(['provider' => 'netgsm', 'user' => 'u', 'pass' => '', 'header' => 'H']) === null);
+    ok('fromSettings: NetGSM', Sms::fromSettings(['provider' => 'netgsm', 'user' => 'u', 'pass' => 'p', 'header' => 'H']) instanceof \YP\Sms\NetGsm);
+    // NetGSM gönderimi (sahte HTTP): Basic yetki, başlık, TR kodlama, kod 00 → başarılı; 30 → kalıcı hata; 80 → yeniden dene
+    $calls = [];
+    $ng = new \YP\Sms\NetGsm(['user' => '8501112233', 'pass' => 'S1fre', 'header' => 'YANGPAZAR'], fakeHttp($calls, [[200, '{"code":"00","jobid":"123"}'], [200, '{"code":"30"}'], [200, '{"code":"80"}']]));
+    $r = $ng->send('5551112233', "Şifre kodunuz:\n 123456", ['ev' => 'tfa']);
+    ok('NetGSM: başarılı, jobid', $r['ok'] && $r['id'] === '123');
+    ok('NetGSM: URL, Basic, gövde', $calls[0]['url'] === 'https://api.netgsm.com.tr/sms/rest/v2/send' && in_array('Authorization: Basic ' . base64_encode('8501112233:S1fre'), $calls[0]['o']['headers'], true)
+        && $calls[0]['o']['json']['msgheader'] === 'YANGPAZAR' && $calls[0]['o']['json']['encoding'] === 'TR' && $calls[0]['o']['json']['messages'][0] === ['msg' => 'Şifre kodunuz: 123456', 'no' => '5551112233']);
+    $r = $ng->send('5551112233', 'x');
+    ok('NetGSM kod 30 → Türkçe, yeniden deneme yok', !$r['ok'] && !$r['retry'] && strpos($r['error'], 'kullanıcı kodu') !== false);
+    $r = $ng->send('5551112233', 'x');
+    ok('NetGSM kod 80 → yeniden denenir', !$r['ok'] && $r['retry']);
+    ok('NetGSM: SMS sayısı (155 / Türkçe)', \YP\Sms\NetGsm::parts(str_repeat('a', 160)) === 1 && \YP\Sms\NetGsm::parts(str_repeat('ş', 156)) === 2);
 });
 
 section('outbox', function () {
@@ -855,16 +881,19 @@ section('outbox', function () {
     $id2 = Outbox::queue($db2, 'mail', null, 'a@b.co', 'x', 's', 'b');
     Outbox::tick($db2, $mb);
     ok('kalıcı hata → hemen failed', $db2->val('SELECT status FROM {outbox} WHERE id=?', [$id2]) === 'failed');
-    // WhatsApp (iç kanal 'sms') bütçesi ayrı
+    // WhatsApp ('wa') ve SMS ('sms') bütçeleri ayrı
     $db3 = freshDb();
     $fs = new FakeSms();
+    Settings::set('wa', array_merge(Settings::get('wa'), ['hourly' => 12]));
     Settings::set('sms', array_merge(Settings::get('sms'), ['hourly' => 12]));
     for ($i = 0; $i < 3; $i++) {
-        Outbox::queue($db3, 'sms', null, '0555 111 22 3' . $i, 'x', '', 'mesaj');
+        Outbox::queue($db3, 'wa', null, '0555 111 22 3' . $i, 'x', '', 'mesaj');
     }
-    Outbox::queue($db3, 'sms', null, '0212 111 22 33', 'x', '', 'sabit hat');
+    Outbox::queue($db3, 'wa', null, '0212 111 22 33', 'x', '', 'sabit hat');
+    Outbox::queue($db3, 'sms', null, '0555 999 88 77', 'x', '', 'sms mesaj');
     $s = Outbox::tick($db3, null, $fs);
-    ok('WhatsApp: saatlik 12 → tik başına 1, numara 90…', $s['sms'] === 1 && count($fs->sent) === 1 && $fs->sent[0][0] === '905551112230');
+    ok('WhatsApp: saatlik 12 → tik başına 1, numara 90…; SMS ayrı bütçe, numara 5…', $s['wa'] === 1 && $s['sms'] === 1 && count($fs->sent) === 2
+        && $fs->sent[0][0] === '905551112230' && $fs->sent[1][0] === '5559998877', $s);
     for ($i = 0; $i < 4; $i++) {
         Outbox::tick($db3, null, $fs);
     }
@@ -874,15 +903,33 @@ section('outbox', function () {
 section('notify', function () {
     $db = freshDb();
     $u = mkUser($db, 'Deniz');
-    $nid = Notify::send($db, $u['id'], 'Hoş geldin', '#hesabim', 'welcome');
+    $nid = Notify::send($db, $u['id'], 'Siparişiniz alındı', '#siparis-1', 'order_new', ['no' => '1001']);
     ok('bildirim satırı', (int)$db->val('SELECT COUNT(*) FROM {notifications} WHERE user_id=?', [$u['id']]) === 1 && $nid > 0);
     ok('e-posta kapalıyken kuyruğa eklenmez', (int)$db->val('SELECT COUNT(*) FROM {outbox}') === 0);
     Settings::set('mail', array_merge(Settings::get('mail'), ['on' => true]));
-    Notify::send($db, $u['id'], 'Hoş geldin', '#hesabim', 'welcome');
+    // 0.9: hoş geldin ve diğer sipariş dışı olaylar yalnız site bildirimi
+    foreach (['welcome', 'pass', 'listing_ok', 'deposit_ok', 'withdraw_req', 'tc_ok', 'message', 'raffle'] as $ev) {
+        Notify::send($db, $u['id'], 'x', '#hesabim', $ev);
+    }
+    ok('0.9: sipariş dışı olaylar (hoş geldin, şifre, ilan, yükleme, kimlik…) → yalnız site bildirimi, e-posta yok',
+        (int)$db->val('SELECT COUNT(*) FROM {outbox}') === 0 && (int)$db->val('SELECT COUNT(*) FROM {notifications} WHERE user_id=?', [$u['id']]) === 9);
+    Notify::send($db, $u['id'], 'Siparişiniz alındı', '#siparis-1', 'order_new', ['no' => '1001', 'tutar' => '50,00 TL']);
     $o = $db->one('SELECT * FROM {outbox} LIMIT 1');
-    ok('e-posta açık + olay açık → kuyrukta, şablonlu', $o && $o['subject'] === 'yangpazar.com ailesine hoş geldin Ali!' && strpos($o['body'], 'Merhaba Ali') === 0 && (int)$o['priority'] === 5);
+    ok('sipariş olayı + e-posta açık → kuyrukta, şablonlu', $o && $o['channel'] === 'mail' && $o['subject'] === 'Siparişiniz alındı · #1001' && strpos($o['body'], 'Merhaba Ali') === 0 && (int)$o['priority'] === 5);
+    Settings::set('mail', array_merge(Settings::get('mail'), ['ev' => ['sold' => false]]));
     Notify::send($db, $u['id'], 'x', '', 'sold');
     ok('olay kapalıysa e-posta yok', (int)$db->val('SELECT COUNT(*) FROM {outbox}') === 1);
+    Settings::set('notify', ['order' => ['mail' => false]]);
+    Notify::send($db, $u['id'], 'x', '', 'completed');
+    ok('politikada sipariş × e-posta kapalı → e-posta yok', (int)$db->val('SELECT COUNT(*) FROM {outbox}') === 1);
+    Settings::set('notify', ['order' => ['mail' => true, 'sms' => true]]);
+    Settings::set('sms', array_merge(Settings::get('sms'), ['on' => true, 'user' => 'u1', 'pass' => 'p1', 'header' => 'YP']));
+    Notify::send($db, $u['id'], 'x', '', 'withdraw', ['tutar' => '95,00 TL']);
+    ok('para çekme sonucu: e-posta + SMS (politika varsayılanı: SMS kapalı → yalnız e-posta)', (int)$db->val("SELECT COUNT(*) FROM {outbox} WHERE ev='withdraw'") === 1);
+    Notify::send($db, $u['id'], 'x', '', 'delivered', ['no' => '1001']);
+    ok('sipariş olayı: SMS açık → e-posta + SMS kuyrukta', $db->val("SELECT GROUP_CONCAT(channel) FROM (SELECT channel FROM {outbox} WHERE ev='delivered' ORDER BY channel) x") === 'mail,sms');
+    Settings::set('sms', array_merge(Settings::get('sms'), ['on' => false]));
+    Settings::set('notify', []);
     Settings::set('mail', array_merge(Settings::get('mail'), ['on' => true, 'brevo_key' => 'xkeysib-GIZLI', 'provider' => 'brevo']));
     $raw = $db->val("SELECT v FROM {settings} WHERE k='mail'");
     ok('mail ayarı veritabanında şifreli', strpos($raw, 'GIZLI') === false && (int)$db->val("SELECT secret FROM {settings} WHERE k='mail'") === 1);

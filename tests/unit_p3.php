@@ -36,7 +36,15 @@ function p3Db()
     if (!Store::exists('app')) {
         Store::write('app', ['pepper' => base64_encode(random_bytes(32))]);
     }
+    p3Company();
     return $db;
+}
+
+/** 0.9: pusula için şirket bilgisi ve seri (boşken pusula oluşturulmaz — ayrı bölüm: egp-09) */
+function p3Company()
+{
+    Settings::set('company', ['type' => 'sirket', 'unvan' => 'Test Ltd', 'vkn' => '1234567890', 'vd' => 'Kadıköy', 'adres' => 'Test Cad. No:1 İstanbul']);
+    Settings::set('egp', array_merge(Settings::get('egp'), ['seri' => 'YGP']));
 }
 /** Doğrulanmış üye (tam TC ile) */
 function p3Member(Db $db, $name, $tc, array $x = [])
@@ -403,4 +411,74 @@ section('p3-integrations', function () {
     ok('bildirim: doğru hash, tanınmayan sipariş → OK (bakiye yok)', Paytr::notify($db, ['merchant_oid' => 'YPYOK1', 'status' => 'success', 'total_amount' => '1000', 'hash' => $h]) === [200, 'OK']
         && (int)$db->val("SELECT COUNT(*) FROM {audit_log} WHERE action='paytr_unknown_oid'") === 1);
     Paytr::$override = false;
+});
+
+section('egp-09', function () {
+    $db = freshDb();
+    Paytr::$override = false;
+    Nvi::$fn = function () {
+        return 'ok';
+    };
+    $adm = mkUser($db, 'EgAdm', ['role' => 'admin']);
+    ok('varsayılan: şirket bilgisi ve seri boş (örnek değer yok)', Settings::get('egp')['seri'] === '' && \YP\Admin\Content::company($db)['unvan'] === ''
+        && !isset(Settings::get('egp')['company']) && Withdraw::seri(Settings::get('egp')) === '');
+    $miss = Withdraw::egpMissing($db);
+    ok('eksikler listelenir (unvan, VKN, vergi dairesi, adres, seri)', count($miss) === 5, $miss);
+    $u = p3Member($db, 'EgUye', P3_TC1);
+    p3Fund($db, $adm, $u, 20000, true);
+    $w = p3Req($db, $u, ['amount' => 100, 'iban' => P3_IBAN, 'bank' => 'Ziraat', 'name' => 'Deniz Yılmaz']);
+    $e = throws(function () use ($db, $adm, $w) {
+        $db->tx(function (Db $db) use ($adm, $w) {
+            Withdraw::issueFor($db, $adm, $w['id'], []);
+        });
+    });
+    ok('şirket bilgisi yokken "Onayla & Pusula Kes" → 409 egp_company, ödeme onaylanmaz', $e instanceof HttpError && $e->errCode === 'egp_company'
+        && strpos($e->getMessage(), 'Şirket bilgileri girilmedi — pusula oluşturulamaz') === 0 && Withdraw::find($db, $w['id'])['status'] === 'bekliyor');
+    list($w1, $st, $notc, $nocomp) = $db->tx(function (Db $db) use ($adm, $w) {
+        return Withdraw::approve($db, $adm, $w['id']);
+    });
+    ok('otomatik pusula açıkken onay: ödeme yapılır, pusula kesilmez (uyarı), sıra tüketilmez', $st === 'ok' && $w1['egp_no'] === null && $nocomp !== ''
+        && (int)$db->val('SELECT COUNT(*) FROM {doc_sequences}') === 0);
+    p3Company();
+    $db->tx(function (Db $db) use ($adm, $w) {
+        Withdraw::issueFor($db, $adm, $w['id'], []);
+    });
+    $w2 = Withdraw::find($db, $w['id']);
+    $d = Withdraw::doc($w2);
+    ok('bilgiler girilince pusula kesilir; düzenleyen şirket bilgisi settings.company\'den', $w2['egp_no'] === 'YGP' . date('Y') . '000000001'
+        && $d['company'] === 'Test Ltd' && $d['vkn'] === '1234567890' && $d['compAddr'] === 'Test Cad. No:1 İstanbul' && $d['unit'] === 'Adet');
+
+    // e-Belge entegratörü: şema, şifreli saklama, maskeli görünüm, adres kısıtı, test sahtesi
+    $L = \YP\EBelge\Connectors::schema();
+    $ids = array_column($L, 'id');
+    ok('entegratör listesi (Uyumsoft, eFinans, eLogo, Sovos, İzibiz, Mysoft, NES, Paraşüt, Bizim Hesap, GİB, yok)',
+        !array_diff(['uyumsoft', 'efinans', 'elogo', 'sovos', 'izibiz', 'mysoft', 'nes', 'parasut', 'bizimhesap', 'gib', 'none'], $ids));
+    $uy = $L[array_search('uyumsoft', $ids, true)];
+    ok('Uyumsoft alanları: kullanıcı adı, şifre (gizli), şube, servis adresi', array_column($uy['fields'], 'k') === ['user', 'pass', 'sube', 'url']
+        && $uy['fields'][1]['type'] === 'secret' && $uy['fields'][0]['required']);
+    \YP\EBelge\Connectors::save($db, $adm, ['provider' => 'uyumsoft', 'env' => 'test', 'vals' => ['user' => 'ws-kullanici', 'pass' => 'GizliSifre-123', 'sube' => 'MERKEZ']]);
+    $raw = (string)$db->val("SELECT v FROM {settings} WHERE k='ebelge'");
+    ok('API bilgileri veritabanında şifreli', strpos($raw, 'GizliSifre') === false && strpos($raw, 'ws-kullanici') === false
+        && (int)$db->val("SELECT secret FROM {settings} WHERE k='ebelge'") === 1);
+    $v = \YP\EBelge\Connectors::view($db);
+    $vv = json_decode(json_encode($v['vals']), true);
+    ok('görünüm: şifre maskeli, kullanıcı adı açık, tamam', $vv['uyumsoft']['pass'] === '••••••23' && $vv['uyumsoft']['user'] === 'ws-kullanici' && $v['configured']);
+    \YP\EBelge\Connectors::save($db, $adm, ['provider' => 'uyumsoft', 'vals' => ['pass' => '••••••23', 'user' => 'ws-kullanici']]);
+    Settings::clearCache();
+    ok('maskeli şifre gönderilince eski değer korunur', \YP\EBelge\Connectors::cfg($db)['vals']['uyumsoft']['pass'] === 'GizliSifre-123');
+    $e = throws(function () use ($db, $adm) {
+        \YP\EBelge\Connectors::save($db, $adm, ['provider' => 'uyumsoft', 'vals' => ['url' => 'https://169.254.169.254/latest']]);
+    });
+    ok('servis adresi yalnız entegratörün alan adı (SSRF)', $e instanceof HttpError && isset($e->extra['fields']['eb_url']));
+    ok('urlOk: https + alt alan adı kabul, http / başka alan ret', \YP\EBelge\Connectors::urlOk('uyumsoft', 'https://efatura-test.uyumsoft.com.tr/x')
+        && !\YP\EBelge\Connectors::urlOk('uyumsoft', 'http://efatura.uyumsoft.com.tr') && !\YP\EBelge\Connectors::urlOk('uyumsoft', 'https://uyumsoft.com.tr.evil.com'));
+    ok('audit kaydında sır yok', strpos(json_encode($db->all("SELECT data FROM {audit_log} WHERE action='ebelge_save'")), 'GizliSifre') === false);
+    \YP\EBelge\Connectors::$testFn = function ($id, $c) {
+        return ['ok' => $c['vals'][$id]['pass'] === 'GizliSifre-123', 'msg' => 'sahte'];
+    };
+    $r = \YP\EBelge\Connectors::test($db, $adm);
+    ok('bağlantı testi seçili entegratörün kayıtlı bilgileriyle çalışır', $r['ok'] === true && strpos($r['msg'], 'Uyumsoft (test ortamı)') === 0);
+    \YP\EBelge\Connectors::$testFn = null;
+    \YP\EBelge\Connectors::save($db, $adm, ['provider' => 'gib']);
+    ok('GİB portalı: API yok, açıklama döner (ok=null)', \YP\EBelge\Connectors::test($db, $adm)['ok'] === null);
 });

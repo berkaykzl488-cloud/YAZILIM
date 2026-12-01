@@ -74,27 +74,7 @@ function vAdmin(P){
       <div class="row3"><div class="fld"><label for="wf_t">Ücret türü</label><select class="inp" id="wf_t"><option value="sabit" ${(S.set.wdFee||{}).type!=='yuzde'?'selected':''}>Sabit tutar (TL)</option><option value="yuzde" ${(S.set.wdFee||{}).type==='yuzde'?'selected':''}>Yüzde (%)</option></select></div><div class="fld"><label for="wf_v">Ücret</label><input class="inp mono" id="wf_v" type="number" step="0.01" min="0" value="${(S.set.wdFee||{}).val??5}"></div><div class="row2"><div class="fld"><label for="wf_min">En az (TL)</label><input class="inp mono" id="wf_min" type="number" step="0.01" min="0" value="${(S.set.wdFee||{}).min||0}"></div><div class="fld"><label for="wf_max">En fazla (TL)</label><input class="inp mono" id="wf_max" type="number" step="0.01" min="0" value="${(S.set.wdFee||{}).max||0}"></div></div></div>
       <span class="muted" style="font-size:12px">En az / en fazla yalnızca yüzde ücrette kullanılır (0 = sınırsız). Ücret çekilen tutardan düşülür; üye talep ederken gönderilecek net tutarı görür. Reddedilen talepte ücret alınmaz. Şu an: <b>${wdFeeTxt()}</b></span>
       <div><button class="btn btn-primary btn-sm">Kaydet</button></div></form>
-    <form class="panel panel-b stack" data-form="egpset">
-      <div class="hstack" style="justify-content:space-between;flex-wrap:wrap">
-        <div><h3 class="ph3">e-Gider Pusulası (GİB e-Belge) ayarları</h3><span class="muted" style="font-size:12.5px">Vergi mükellefi olmayan kullanıcılara şirket hesabından IBAN'a EFT/Havale yapıldığında kesilecek resmi e-Gider Pusulası yapılandırması</span></div>
-        <span class="egp-badge">✔ GİB VUK Md. 234 Uyumlu</span>
-      </div>
-      <div class="row3">
-        <div class="fld"><label for="egp_comp">Şirket Unvanı</label><input class="inp" id="egp_comp" value="${esc(egpCfg().company)}" required></div>
-        <div class="fld"><label for="egp_vd">Vergi Dairesi</label><input class="inp" id="egp_vd" value="${esc(egpCfg().vd)}" required></div>
-        <div class="fld"><label for="egp_vkn">VKN / MERSİS</label><input class="inp mono" id="egp_vkn" value="${esc(egpCfg().vkn)}" required></div>
-      </div>
-      <div class="row3">
-        <div class="fld"><label for="egp_seri">Belge Seri Kodu (3 Harf)</label><input class="inp mono" id="egp_seri" maxlength="3" value="${esc(egpCfg().seri||'YGP')}" style="text-transform:uppercase" required></div>
-        <div class="fld"><label for="egp_stopaj">GV Stopaj Oranı (%)</label><input class="inp mono" id="egp_stopaj" type="number" min="0" max="40" step="0.5" value="${+egpCfg().stopaj||0}"><span class="muted" style="font-size:11.5px">%0 = kesintisiz · uygulanırsa net tutardan düşülür</span></div>
-        <div class="fld"><label for="egp_prov">e-Belge Entegratörü</label><select class="inp" id="egp_prov">${['GİB e-Belge / QNB eFinans','GİB e-Arşiv Portal','Paraşüt / e-Mikro','Uyumsoft e-Belge','Logo e-Logo','Sovos / Foriba'].map(p=>`<option ${egpCfg().provider===p?'selected':''}>${p}</option>`).join('')}</select></div>
-      </div>
-      <div class="fld"><label for="egp_desc">Varsayılan Mal / Hizmet Açıklama Şablonu ({banka}, {iban}, {uye} değişkenleri kullanılabilir)</label><input class="inp" id="egp_desc" value="${esc(egpCfg().descTpl||'')}"></div>
-      <div class="hstack" style="justify-content:space-between;flex-wrap:wrap">
-        <label class="chk" for="egp_auto"><input type="checkbox" id="egp_auto" ${egpCfg().autoOnApprove!==false?'checked':''}> Çekim talebi "Gönderildi" onaylandığında üyenin sistemde kayıtlı bilgileriyle otomatik <b>e-Gider Pusulası</b> oluştur</label>
-        <button class="btn btn-primary btn-sm">e-Gider Pusulası Ayarlarını Kaydet</button>
-      </div>
-    </form>
+    ${egpSetCard()}
     <div class="panel panel-b note-row"><span class="muted">En az çekim tutarı: <a href="#yonetim/ayar/genel">Site ayarları › Genel</a></span>${can('muhasebe')||can('odeme')?'<span class="muted">Paraşüt / Bizim Hesap ve PayTR bağlantısı: <a href="#yonetim/entegrasyon">Yönetim › Entegrasyonlar</a></span>':''}</div>`;
     actions=`<button type="button" class="btn btn-primary" data-act="egp-find">Belgeyi aç</button>`;
     B.talepler=admWdTalepler(P_); } // 0.9: liste → İncele → adım adım (96-arayuz09.js)

@@ -6,7 +6,7 @@ function addTx(u,l,a){S.tx.unshift({id:uid('t'),u,l,a:r2(a),t:now()})}
 function wdFee(a){ const f=S.set.wdFee||{}; if(!f.on||!(a>0)) return 0; let x=f.type==='yuzde'?a*(+f.val||0)/100:(+f.val||0); if(f.type==='yuzde'){ if(+f.min>0) x=Math.max(x,+f.min); if(+f.max>0) x=Math.min(x,+f.max); } return r2(Math.min(x,a)); }
 function wdFeeTxt(){ const f=S.set.wdFee||{}; if(!f.on) return 'Ücretsiz'; return f.type==='yuzde'?`%${f.val}${+f.min>0?' (en az '+TL(f.min)+')':''}${+f.max>0?' (en fazla '+TL(f.max)+')':''}`:TL(f.val)+' / işlem'; }
 function egpCfg(){
-  if(!S.set.egp) S.set.egp={on:true,autoOnApprove:true,seri:'YGP',seq:103,stopaj:0,company:'YangPazar Bilişim ve Dijital Oyun Hizmetleri Ltd. Şti.',vd:'Muğla Vergi Dairesi',vkn:'9340812450',mersis:'0934081245000001',addr:'Menteşe / Muğla, Türkiye',provider:'GİB e-Belge / QNB eFinans',descTpl:'213 Sayılı VUK Md. 234 kapsamında vergi mükellefi olmayan gerçek kişiden dijital oyun içi varlık / yang / item tedariki ve bakiye ödemesi ({banka} - {iban})'};
+  if(!S.set.egp) S.set.egp={on:true,autoOnApprove:true,seri:'',seq:0,stopaj:0,company:'',vd:'',vkn:'',mersis:'',addr:'',provider:'',descTpl:'213 Sayılı VUK Md. 234 kapsamında vergi mükellefi olmayan gerçek kişiden dijital oyun içi varlık / yang / item tedariki ve bakiye ödemesi ({banka} - {iban})'};
   return S.set.egp;
 }
 // R9: üye formunda yalnız "Vergi kesintisi (%X)" gösterilir; oran 0 (veya kesinti kapalı) ise satır hiç yok.
@@ -56,7 +56,7 @@ function issueEgp(w, opts){
   // Ödenmiş çekimde tutarlar kilitli: defterdeki ödenen net/stopaj ile belge aynı kalır.
   const lock=opts.lockAmounts!=null?!!opts.lockAmounts:!!prev;
   const yr=new Date(w.pt||now()).getFullYear();
-  const seri=(E.seri||'YGP').toUpperCase().slice(0,3).padEnd(3,'X');
+  const seri=(E.seri||'').toUpperCase().slice(0,3).padEnd(3,'X'); // 0.9: örnek seri yok; boşken pusula kesilmez (64-egp-set.js)
   // Mevcut belge düzenlenirse no / ETTN / tarih korunur; önizleme sıra numarası tüketmez.
   const no=prev?prev.no:(opts.no||(preview?'TASLAK (onayda numaralanır)':`${seri}${yr}${String(++E.seq).padStart(9,'0')}`));
   const fee=w.fee||0, brut=r2(w.amount-fee);
@@ -88,12 +88,12 @@ function issueEgp(w, opts){
     stopaj,
     net,
     desc,
-    company:E.company||'YangPazar Bilişim Ltd. Şti.',
-    vd:E.vd||'Muğla Vergi Dairesi',
-    vkn:E.vkn||'9340812450',
-    mersis:E.mersis||'0934081245000001',
-    compAddr:E.addr||'Muğla, Türkiye',
-    provider:E.provider||'GİB e-Belge'
+    company:E.company||'',
+    vd:E.vd||'',
+    vkn:E.vkn||'',
+    mersis:E.mersis||'',
+    compAddr:E.addr||'',
+    provider:E.provider||''
   };
   if(!preview) w.egp=g;
   return g;
