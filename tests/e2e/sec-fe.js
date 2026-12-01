@@ -173,7 +173,7 @@ const XL = `javascript:window.__xss='link'`;
     /* ---------- 7. tarayıcı: yönetici (çalışan ekranları üye metinlerini gösterir) ---------- */
     const PM = await asUser(ADM, 'yonetici');
     for (const h of ['yonetim', 'yonetim/siparis', 'yonetim/siparis?f=itiraz', 'siparis-' + O1, 'yonetim/ilan/moderasyon', 'yonetim/mesaj', 'yonetim/destek/talepler', 'yonetim/uye/uyeler',
-      'yonetim/uye/bakiye', 'yonetim/seo', 'yonetim/seo/backlink', 'yonetim/seo/rehber', 'yonetim/server/pvp', 'yonetim/borsa/siparisler', 'yonetim/borsa/emirler', 'yonetim/borsa/kurlar',
+      'yonetim/uye/bakiye', 'yonetim/seo', 'yonetim/seo/backlink', 'yonetim/seo/rehber', 'yonetim/server/pvp', 'yonetim/borsa/siparisler', 'yonetim/borsa/emirler', 'yonetim/borsa/ayarlar',
       'yonetim/odeme/yuklemeler', 'yonetim/cekim/talepler', 'yonetim/muhasebe/rapor', 'yonetim/sms/eposta', 'yonetim/sms/kayitlar', 'yonetim/sms/sablonlar', 'yonetim/entegrasyon',
       'yonetim/ayar/genel', 'yonetim/ayar/yayin', 'yonetim/bakim', 'yonetim/bakim/yedekler', 'yonetim/calisan', 'yonetim/kampanya/kupon', 'yonetim/reklam/tum', 'yonetim/ep/paketler', 'yonetim/vip/davet']) await visit(PM, h, h, 600);
     await shot(PM, 'yonetim-siparis');

@@ -4,8 +4,8 @@ const ADM_NAV=[
   {g:null,items:[{k:'panel',l:'Bugün',desc:'Bekleyen işler; en acil olanlar üstte.',kw:'bugün özet genel bakış gelir kpi iş kuyruğu'}]},
   {g:'Siparişler & teslimat',items:[
     {k:'siparis',l:'Siparişler & itirazlar',p:'siparis',q:['siparis'],desc:'Escrow siparişleri. İtiraz kararı sipariş sayfasında verilir.',kw:'sipariş itiraz escrow havuz iade teslim'},
-    {k:'borsa',l:'Borsa',p:['borsa','borsa_ayar'],q:['borsa'],desc:'Yang Borsası alım siparişleri, satış emirleri, kurlar ve bilgi alanları.',kw:'borsa yang won teslimat eşle',subs:[
-      {s:'siparisler',l:'Siparişler',p:'borsa',q:['borsa']},{s:'emirler',l:'Satış emirleri',p:'borsa',kw:'satış emri'},{s:'kurlar',l:'Kurlar',p:'borsa_ayar',kw:'kur fiyat teslimat yeri borsaya server ekle'},{s:'alanlar',l:'Bilgi alanları',p:'borsa_ayar',kw:'alan form satış kuralları'}]}]},
+    {k:'borsa',l:'Borsa',p:['borsa','borsa_ayar'],q:['borsa'],desc:'Yang Borsası: teslim edilecek alımlar (adım adım), satış emirleri, otomatik fiyat ayarları ve bilgi alanları.',kw:'borsa yang won teslimat eşleşme kârsız',subs:[
+      {s:'siparisler',l:'Siparişler',p:'borsa',q:['borsa']},{s:'emirler',l:'Satış emirleri',p:'borsa',kw:'satış emri'},{s:'ayarlar',l:'Fiyat ve ayarlar',p:'borsa_ayar',kw:'kur fiyat makas kâr teslimat yeri borsaya server ekle'},{s:'alanlar',l:'Bilgi alanları',p:'borsa_ayar',kw:'alan form satış kuralları'}]}]},
   {g:'Finans',items:[
     {k:'odeme',l:'Ödemeler',p:'odeme',q:['odeme'],desc:'Havale ve kripto yüklemelerini onaylayın; ödeme yöntemlerini ve hesapları yönetin.',kw:'ödeme yükleme havale eft kripto paytr dekont txid',subs:[
       {s:'yuklemeler',l:'Yükleme onayları',q:['odeme']},{s:'yontemler',l:'Ödeme yöntemleri',kw:'paytr pos yöntem komisyon bedel'},{s:'hesaplar',l:'Banka & kripto hesapları',kw:'banka iban cüzdan kripto ağ'}]},

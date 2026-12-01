@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# P4 uçtan uca HTTP testleri: Yang Borsası (alım siparişi, satış emri, operatör konsolu, kapat/aç), EP mağazası, izinler, defter.
+# P4 + 0.9 uçtan uca HTTP testleri: Yang Borsası (0.9: otomatik fiyat R / AL / SAT tavanı, otomatik eşleşme, bölme, kârsız uyarısı, kalanı iptal, parça teslim, eşzamanlılık), EP mağazası, izinler, defter.
 # Canlıdaki yükseltme senaryosu: P3 sürümü ($P3_REF) sihirbazla kurulur, üzerinde veri oluşur (bakiye, çekim talebi) →
 # P4 kodu (çalışma ağacı) üzerine kopyalanır → ilk istek ex_* / ep_* tablolarını ve göç 0005'i ekler, veri korunur.
 # Üç oturum: alıcı (B), satıcı (C, satış emri), operatör ([borsa]); ayrıca [borsa_ayar], [ep], [ilan] çalışanları ve yönetici.
@@ -138,19 +138,24 @@ chk "[borsa] ayar/EP yapamaz, [borsa_ayar] operatörlük/EP yapamaz, [ep] borsa 
 api "$J_X" POST exchange/orders '{}' -H "X-CSRF-Token: x"
 chk "girişsiz alım siparişi → 401/403" '[ "$CODE" = 401 ] || [ "$CODE" = 403 ]'
 
-echo "=== 5. [borsa_ayar]: pazarlar, kurlar, alanlar, bildirimler ==="
+echo "=== 5. [borsa_ayar]: pazarlar, fiyat kuralları (0.9: kur girilmez), alanlar, bildirimler ==="
 SV1=$(sq "SELECT 'sv'||id FROM yp_servers WHERE sec='pvp' ORDER BY id LIMIT 1"); SV2=$(sq "SELECT 'sv'||id FROM yp_servers WHERE sec='pvp' ORDER BY id LIMIT 1 OFFSET 1"); SVT=$(sq "SELECT 'sv'||id FROM yp_servers WHERE sec='tr' ORDER BY id LIMIT 1")
 api "$J_AY" POST admin/ex/markets "{\"server\":\"$SV1\"}" -H "X-CSRF-Token: $CS_AY"
 X1="$(j ".data.markets[0].id")"
-chk "server borsaya eklendi (kapalı, fiyatsız)" '[ "$CODE" = 200 ] && [ "$(j .data.markets[0].on)" = false ] && [ "$(j .data.markets[0].buy)" = null ] && [ "$(j .data.markets[0].server)" = "$SV1" ]'
+chk "server borsaya eklendi (kapalı, fiyat oluşmadı)" '[ "$CODE" = 200 ] && [ "$(j .data.markets[0].on)" = false ] && [ "$(j .data.markets[0].buy)" = null ] && [ "$(j .data.markets[0].server)" = "$SV1" ]'
 api "$J_AY" POST admin/ex/markets "{\"server\":\"$SV1\"}" -H "X-CSRF-Token: $CS_AY"
 chk "aynı server iki kez → 422" '[ "$CODE" = 422 ]'
 api "$J_AY" POST admin/ex/markets "{\"server\":\"$SV2\"}" -H "X-CSRF-Token: $CS_AY"; X2="$(j ".data.markets[1].id")"
 api "$J_AY" POST admin/ex/markets "{\"server\":\"$SVT\"}" -H "X-CSRF-Token: $CS_AY"; X3="$(j ".data.markets[2].id")"
-api "$J_AY" PUT admin/ex/markets "{\"place\":\"CH1 · Kırmızı bayrak\",\"markets\":[{\"id\":\"$X1\",\"on\":true,\"unit\":\"100M\",\"buy\":12.5,\"max\":10},{\"id\":\"$X2\",\"on\":true,\"buy\":\"\",\"max\":8},{\"id\":\"$X3\",\"on\":true,\"buy\":3,\"max\":2.5,\"margin\":0}]}" -H "X-CSRF-Token: $CS_AY"
-chk "kurlar kaydedildi: fiyatsız satır açılamaz, teslimat yeri" '[ "$CODE" = 200 ] && [ "$(j ".data.markets[0].on")" = true ] && [ "$(j ".data.markets[0].buy")" = 12.5 ] && [ "$(j ".data.markets[1].on")" = false ] && [ "$(j .data.place)" = "CH1 · Kırmızı bayrak" ] && [ "$(j ".data.markets[2].margin")" = 0 ]'
+chk "varsayılan fiyat kuralları: makas %10, asgari kâr %3, referans 5 emir, bölme hakkı 3" '[ "$(j .data.model.spread)" = 10 ] && [ "$(j .data.model.minProfit)" = 3 ] && [ "$(j .data.model.refN)" = 5 ] && [ "$(j .data.model.maxSplit)" = 3 ]'
+api "$J_AY" PUT admin/ex/markets "{\"place\":\"CH1 · Kırmızı bayrak\",\"model\":{\"spread\":10,\"minProfit\":9.5},\"markets\":[{\"id\":\"$X1\",\"on\":true}]}" -H "X-CSRF-Token: $CS_AY"
+chk "asgari kâr makastan büyük (%9,5 > %9,09) → 422, hiçbir şey kaydedilmez" '[ "$CODE" = 422 ] && [ "$(j .fields.exm_minProfit)" != null ] && [ "$(sq "SELECT is_on FROM yp_ex_markets WHERE id=${X1#x}")" = 0 ]'
+api "$J_AY" PUT admin/ex/markets "{\"place\":\"CH1 · Kırmızı bayrak\",\"model\":{\"spread\":10,\"minProfit\":3,\"refN\":5,\"maxSplit\":3},\"markets\":[{\"id\":\"$X1\",\"on\":true,\"unit\":\"100M\",\"buy\":12.5,\"max\":10},{\"id\":\"$X2\",\"on\":false},{\"id\":\"$X3\",\"on\":true}]}" -H "X-CSRF-Token: $CS_AY"
+chk "ayarlar kaydedildi: fiyatı oluşmamış server açılabilir, elle fiyat yok sayılır, teslimat yeri" '[ "$CODE" = 200 ] && [ "$(j ".data.markets[0].on")" = true ] && [ "$(j ".data.markets[0].buy")" = null ] && [ "$(j ".data.markets[0].max")" = null ] && [ "$(j ".data.markets[1].on")" = false ] && [ "$(j .data.place)" = "CH1 · Kırmızı bayrak" ] && [ "$(sq "SELECT COALESCE(buy,0) FROM yp_ex_markets WHERE id=${X1#x}")" = 0 ]'
 api "$J_AY" PUT admin/ex/markets "{\"markets\":[{\"id\":\"$X2\",\"server\":\"$SV1\"}]}" -H "X-CSRF-Token: $CS_AY"
 chk "iki satırda aynı server → 422" '[ "$CODE" = 422 ]'
+api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":1,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"
+chk "fiyat oluşmadan alım → 409 ex_price" '[ "$CODE" = 409 ] && [ "$(j .code)" = ex_price ]'
 api "$J_AY" POST admin/ex/fields/buy '{}' -H "X-CSRF-Token: $CS_AY"
 chk "alım alanı eklendi (b2)" '[ "$(j ".data.exFieldsBuy | length")" = 2 ] && [ "$(j .data.exFieldsBuy[1].id)" = b2 ]'
 api "$J_AY" PUT admin/ex/fields/buy '{"fields":[{"id":"b1","label":"Karakter adı","type":"text","req":true,"secret":false},{"id":"b2","label":"Kanal","type":"select","opts":"CH1,CH2","req":false,"secret":false}]}' -H "X-CSRF-Token: $CS_AY"
@@ -167,15 +172,20 @@ chk "bildirim anahtarları: e-posta borsa kapalı, SMS çağrı + borsa açık, 
 api "$J_X" GET exchange ""
 chk "herkese açık: yalnız açık pazarlar (2)" '[ "$(j ".data.markets | length")" = 2 ]'
 
-echo "=== 6. Satıcı C (2. oturum): satış emirleri — gizli alanlar şifreli, satıcı kimliği maskeli ==="
+echo "=== 6. Satıcı C (2. oturum): satış emirleri — R ve SAT tavanı, gizli alanlar şifreli, satıcı kimliği maskeli ==="
 OFF() { api "$1" POST exchange/offers "{\"market\":\"$2\",\"qty\":$3,\"price\":$4,\"ok\":true,\"f\":{\"f1\":\"hesap_$5\",\"f2\":\"$PW-$5\",\"f3\":\"Karakter$5\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $6"; }
+fid() { sq "SELECT 'p'||id FROM yp_ex_fills WHERE order_id=$(oidn $1) AND offer_id=${2#E}"; }
+mq()  { sq "SELECT COALESCE(SUM(qty),0) FROM yp_ex_fills WHERE order_id=$(oidn $1)"; }
+mkt() { api "$J_X" GET exchange ""; j ".data.markets[] | select(.id==\"$1\") | .$2"; }
 OFF "$J_C" "$X1" 30 10 c1 "$CS_C"; E1="$(j .data.offer.id)"
-chk "C emri yayında (#$E1, 1. sıra)" '[ "$CODE" = 200 ] && [ "$(j .data.rank)" = 1 ] && [ "$(j .data.offer.left)" = 30 ] && [ "$(j .data.offer.f.f2)" = "••••••" ] && [ "$(j .data.offer.f.f1)" = hesap_c1 ]'
+chk "ilk emir (tavan yokken serbest) yayında (#$E1, 1. sıra)" '[ "$CODE" = 200 ] && [ "$(j .data.rank)" = 1 ] && [ "$(j .data.offer.left)" = 30 ] && [ "$(j .data.offer.f.f2)" = "••••••" ] && [ "$(j .data.offer.f.f1)" = hesap_c1 ]'
+chk "fiyat oluştu: R 10, AL 11, SAT tavanı 10" '[ "$(mkt $X1 ref)" = 10 ] && [ "$(mkt $X1 buy)" = 11 ] && [ "$(mkt $X1 max)" = 10 ]'
 OFF "$J_D" "$X1" 20 9.5 d1 "$CS_D"; E2="$(j .data.offer.id)"
-OFF "$J_C" "$X1" 50 10 c2 "$CS_C"; E3="$(j .data.offer.id)"
-chk "D daha ucuz → 1. sıra" '[ "$(j .data.rank)" = 3 ] && [ -n "$E2" ]'
-api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":10.01,\"ok\":true,\"f\":{\"f1\":\"a\",\"f2\":\"b\",\"f3\":\"c\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"
-chk "tavan fiyat (10 TL) aşımı → 422" '[ "$CODE" = 422 ] && j .fields.ex_price | grep -q "en fazla"'
+chk "D daha ucuz → 1. sıra" '[ "$(j .data.rank)" = 1 ] && [ -n "$E2" ]'
+api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":9.76,\"ok\":true,\"f\":{\"f1\":\"a\",\"f2\":\"b\",\"f3\":\"c\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"
+chk "SAT tavanı: R (9,75) üstünde emir → 422" '[ "$CODE" = 422 ] && j .fields.ex_price | grep -q "en fazla"'
+OFF "$J_C" "$X1" 50 9.7 c2 "$CS_C"; E3="$(j .data.offer.id)"
+chk "C 9,70 → 2. sıra; R = (9,50 + 9,70 + 10) / 3 = 9,73, AL 10,70" '[ "$(j .data.rank)" = 2 ] && [ "$(mkt $X1 ref)" = 9.73 ] && [ "$(mkt $X1 buy)" = 10.7 ] && [ "$(sq "SELECT ref FROM yp_ex_markets WHERE id=${X1#x}")" = 973 ]'
 api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":9,\"ok\":true,\"f\":{\"f1\":\"a\",\"f3\":\"c\",\"f6\":\"Hemen\"}}" -H "X-CSRF-Token: $CS_C"
 chk "zorunlu gizli alan (şifre) boş → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.exf_f2)" != null ]'
 api "$J_C" POST exchange/offers "{\"market\":\"$X1\",\"qty\":5,\"price\":9,\"ok\":true,\"f\":{\"f1\":\"a\",\"f2\":\"b\",\"f3\":\"c\",\"f6\":\"Yarın akşam\"}}" -H "X-CSRF-Token: $CS_C"
@@ -186,20 +196,23 @@ chk "ziyaretçi: defter maskeli (u=xs…, alan yok, ad 2 harf), şifre/hesap ad�
 api "$J_C" GET exchange ""
 chk "C kendi emirlerini görür (gizli maskeli), diğer satıcı maskeli" '[ "$(j ".data.mine.offers | length")" = 2 ] && [ "$(j ".data.book | map(select(.u==\"$UC\")) | length")" = 2 ] && [ "$(j ".data.book | map(select(.u|startswith(\"xs\"))) | length")" = 1 ] && ! echo "$BODY" | grep -q "$PW"'
 
-echo "=== 7. Alıcı B (1. oturum): alım siparişi — Idempotency, önce kredi, ESCROW:EX ==="
+echo "=== 7. Alıcı B (1. oturum): alım — Idempotency, önce kredi, ESCROW:EX, anında eşleşme (tamamını karşılayan en ucuz tek emir) ==="
 api "$J_X" GET "exchange/quote?m=$X1&qty=60" ""
-chk "sunucu exQuote: 60 × 12,5 = 750, stok 100, eksik 0" '[ "$(j .data.total)" = 750 ] && [ "$(j .data.stock)" = 100 ] && [ "$(j .data.miss)" = 0 ] && [ "$(j .data.ok)" = true ]'
+chk "quote: 60 × 10,70 = 642; hemen eşleşir 60 (2 parça), stok 100" '[ "$(j .data.price)" = 10.7 ] && [ "$(j .data.total)" = 642 ] && [ "$(j .data.now)" = 60 ] && [ "$(j .data.parts)" = 2 ] && [ "$(j .data.stock)" = 100 ] && [ "$(j .data.ok)" = true ]'
 api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":40,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B"
 chk "Idempotency-Key olmadan → 400" '[ "$CODE" = 400 ] && [ "$(j .code)" = idem_key ]'
+api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":40,\"price\":9.99,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"
+chk "pencerede görülen fiyat eskiyse → 409 ex_price_changed, para çekilmez" '[ "$CODE" = 409 ] && [ "$(j .code)" = ex_price_changed ] && [ "$(wal $UB)" = "100000/30000" ]'
 KEY=$(ik)
-api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":40,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $KEY"
+api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":40,\"price\":10.7,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $KEY"
 O1="$(j .data.order.id)"
-chk "sipariş #$O1: 40 × 12,5 = 500; önce kredi 300 + nakit 200 (çekilebilir bakiye korunur)" '[ "$CODE" = 200 ] && [ "$(j .data.order.total)" = 500 ] && [ "$(j .data.order.paid.nw)" = 300 ] && [ "$(j .data.order.paid.w)" = 200 ] && [ "$(wal $UB)" = "80000/0" ] && [ "$(j .data.order.status)" = bekliyor ]'
-chk "ESCROW:EX = 500, kayıt satin_alma, patch me" '[ "$(acct ESCROW:EX)" = 50000 ] && [ "$(sq "SELECT kind FROM yp_journal WHERE ref_type='\''exorder'\'' ORDER BY id DESC LIMIT 1")" = satin_alma ] && [ "$(j .patch.me.bal)" = 800 ] && escrow_ok'
-api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":40,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $KEY"
-chk "aynı anahtar → aynı sipariş, ikinci ödeme yok" '[ "$(j .data.order.id)" = "$O1" ] && [ "$(j .replayed)" = true ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_orders")" = 1 ] && [ "$(wal $UB)" = "80000/0" ]'
+chk "sipariş #$O1: 40 × 10,70 = 428 (fiyat sabit); önce kredi 300 + nakit 128" '[ "$CODE" = 200 ] && [ "$(j .data.order.total)" = 428 ] && [ "$(j .data.order.price)" = 10.7 ] && [ "$(j .data.order.paid.nw)" = 300 ] && [ "$(j .data.order.paid.w)" = 128 ] && [ "$(wal $UB)" = "87200/0" ]'
+chk "anında eşleşti: tamamını karşılayan en ucuz tek emir (#$E3, 9,70 × 40)" '[ "$(j .data.matched)" = 40 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_fills WHERE order_id=$(oidn $O1)")" = 1 ] && [ "$(sq "SELECT offer_id||'\''/'\''||qty||'\''/'\''||price||'\''/'\''||sell FROM yp_ex_fills WHERE order_id=$(oidn $O1)")" = "${E3#E}/40/970/1070" ] && [ "$(sq "SELECT left_qty FROM yp_ex_offers WHERE id=${E3#E}")" = 10 ] && echo "$(j .msg)" | grep -q "eşleşti"'
+chk "ESCROW:EX = 428, kayıt satin_alma, patch me" '[ "$(acct ESCROW:EX)" = 42800 ] && [ "$(sq "SELECT kind FROM yp_journal WHERE ref_type='\''exorder'\'' ORDER BY id DESC LIMIT 1")" = satin_alma ] && [ "$(j .patch.me.bal)" = 872 ] && escrow_ok'
+api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":40,\"price\":10.7,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $KEY"
+chk "aynı anahtar → aynı sipariş, ikinci ödeme yok" '[ "$(j .data.order.id)" = "$O1" ] && [ "$(j .replayed)" = true ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_orders")" = 1 ] && [ "$(wal $UB)" = "87200/0" ]'
 api "$J_X" GET exchange ""
-chk "borsa kartı: stok 100, net stok (satışta − eşlenmemiş açık sipariş) 60; sıra başı 9,5 kitapta" '[ "$(j ".data.stock[\"$X1\"]")" = 100 ] && [ "$(j ".data.net[\"$X1\"]")" = 60 ] && [ "$(j ".data.book | map(select(.ex==\"$X1\")) | min_by(.price) | .price")" = 9.5 ]'
+chk "borsa kartı: satışta 60, sıra başı 9,5" '[ "$(j ".data.stock[\"$X1\"]")" = 60 ] && [ "$(j ".data.net[\"$X1\"]")" = 60 ] && [ "$(j ".data.book | map(select(.ex==\"$X1\")) | min_by(.price) | .price")" = 9.5 ]'
 api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":4000,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"
 chk "bakiye yetersiz → 409 insufficient" '[ "$CODE" = 409 ] && [ "$(j .code)" = insufficient ]'
 api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":1,\"f\":{}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"
@@ -210,33 +223,27 @@ api "$J_E" GET "admin/ex/orders/$O1" ""
 chk "başka üye siparişi göremez (403)" '[ "$CODE" = 403 ]'
 api "$J_E" PUT "exchange/orders/$O1/fields" '{"f":{"b1":"Hack"}}' -H "X-CSRF-Token: $CS_E"
 chk "başka üye bilgileri değiştiremez (403)" '[ "$CODE" = 403 ]'
+api "$J_E" POST "exchange/orders/$O1/cancel-rest" '{}' -H "X-CSRF-Token: $CS_E"
+chk "başka üye kalanı iptal edemez (403)" '[ "$CODE" = 403 ]'
 
-echo "=== 8. Operatör (3. oturum): üstlen, eşle, gizli bilgi (audit), kısmi teslim, çağır, hazırım ==="
-api "$J_OP" GET "admin/ex/orders?f=bekliyor" ""
-chk "operatör listesi: 1 açık sipariş, alıcı ad soyad + telefon" '[ "$(j ".data.orders | length")" = 1 ] && [ "$(j .data.orders[0].id)" = "$O1" ] && [ "$(j ".data.users[] | select(.id==\"$UB\") | .tel")" = "0555 111 22 02" ] && [ "$(j .data.escrow)" = 500 ]'
+echo "=== 8. Operatör (3. oturum): adım 1 listesi, 2 bilgiler (gizli bilgi audit'li), çağır/hazırım, 3 teslim edildi → satıcıya ödeme ==="
+api "$J_OP" GET "admin/ex/orders?f=teslim" ""
+chk "adım 1: teslim bekleyen 1 alım, alıcı ad soyad + telefon" '[ "$(j ".data.orders | length")" = 1 ] && [ "$(j .data.orders[0].id)" = "$O1" ] && [ "$(j ".data.users[] | select(.id==\"$UB\") | .tel")" = "0555 111 22 02" ] && [ "$(j .data.escrow)" = 428 ] && [ "$(j .data.counts._teslim)" = 1 ] && [ "$(j .data.counts._bekleyen)" = 0 ]'
 api "$J_OP" POST "admin/ex/orders/$O1/claim" '{}' -H "X-CSRF-Token: $CS_OP"
 chk "üstlenildi → islemde, staff=operatör" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = islemde ] && [ "$(j .data.order.staff)" = "$UOP" ]'
 api "$J_ADM" POST "admin/ex/orders/$O1/claim" '{}' -H "X-CSRF-Token: $CS_ADM"
 chk "başka çalışan üstlenemez → 409" '[ "$CODE" = 409 ]'
-api "$J_OP" POST "admin/ex/orders/$O1/pair" "{\"offer\":\"$E1\",\"qty\":25}" -H "X-CSRF-Token: $CS_OP"
-chk "C emri #$E1 ile 25 eşlendi (alıcı fiyatı 12,5, satıcı 10)" '[ "$CODE" = 200 ] && [ "$(j .data.order.fills[0].qty)" = 25 ] && [ "$(j .data.order.fills[0].sell)" = 12.5 ] && [ "$(j .data.order.fills[0].price)" = 10 ] && [ "$(sq "SELECT left_qty FROM yp_ex_offers WHERE id=${E1#E}")" = 5 ]'
-api "$J_OP" POST "admin/ex/orders/$O1/pair" "{\"offer\":\"$E1\",\"qty\":30}" -H "X-CSRF-Token: $CS_OP"
-chk "kalandan fazla eşleme → 422" '[ "$CODE" = 422 ]'
+api "$J_OP" POST "admin/ex/orders/$O1/pair" "{\"offer\":\"$E1\",\"qty\":5}" -H "X-CSRF-Token: $CS_OP"
+chk "elle eşleme kaldırıldı (pair yok)" '[ "$CODE" = 404 ] || [ "$CODE" = 405 ]'
 api "$J_OP" GET "admin/ex/orders/$O1" ""
-chk "ayrıntı: şifre maskeli (açılmadan)" '[ "$(j ".data.offers[] | select(.id==\"$E1\") | .f.f2")" = "••••••" ] && ! echo "$BODY" | grep -q "$PW"'
+F1="$(j .data.order.fills[0].fid)"
+chk "adım 2: eşleşen satıcı + fiyatlar (alıcı 10,70, satıcı 9,70), şifre maskeli" '[ "$(j .data.order.fills[0].of)" = "$E3" ] && [ "$(j .data.order.fills[0].sell)" = 10.7 ] && [ "$(j .data.order.fills[0].price)" = 9.7 ] && [ -n "$F1" ] && [ "$(j ".data.offers[] | select(.id==\"$E3\") | .f.f2")" = "••••••" ] && ! echo "$BODY" | grep -q "$PW"'
 NA=$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='ex_reveal'")
 api "$J_OP" GET "admin/ex/orders/$O1?reveal=1" ""
-chk "[borsa] şifreyi açar, her gösterim audit'e yazılır" '[ "$CODE" = 200 ] && [ "$(j ".data.offers[] | select(.id==\"$E1\") | .f.f2")" = "$PW-c1" ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_reveal'\''")" = $((NA+1)) ] && [ "$(sq "SELECT actor_id FROM yp_audit_log WHERE action='\''ex_reveal'\'' ORDER BY id DESC LIMIT 1")" = "${UOP#u}" ]'
+chk "[borsa] şifreyi açar, her gösterim audit'e yazılır" '[ "$CODE" = 200 ] && [ "$(j ".data.offers[] | select(.id==\"$E3\") | .f.f2")" = "$PW-c2" ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_reveal'\''")" = $((NA+1)) ] && [ "$(sq "SELECT actor_id FROM yp_audit_log WHERE action='\''ex_reveal'\'' ORDER BY id DESC LIMIT 1")" = "${UOP#u}" ]'
 chk "audit kaydında şifre yok" '[ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE data LIKE '\''%$PW%'\''")" = 0 ]'
 api "$J_AY" GET "admin/ex/orders/$O1?reveal=1" ""
 chk "[borsa_ayar] açamaz → 403" '[ "$CODE" = 403 ]'
-api "$J_OP" POST "admin/ex/orders/$O1/deliver" '{"qty":30}' -H "X-CSRF-Token: $CS_OP"
-chk "eşlenenden fazla teslim → 422" '[ "$CODE" = 422 ]'
-CW0=$(sq "SELECT cash FROM yp_wallets WHERE user_id=${UC#u}"); CW0=${CW0:-0}
-api "$J_OP" POST "admin/ex/orders/$O1/deliver" '{"qty":10}' -H "X-CSRF-Token: $CS_OP"
-chk "kısmi teslim 10/40: C'ye 10×10 = 100 nakit, REV:borsa 25, havuz 375" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = kismen ] && [ "$(j .data.order.delivered)" = 10 ] && [ "$(sq "SELECT cash FROM yp_wallets WHERE user_id=${UC#u}")" = $((CW0+10000)) ] && [ "$(acct REV:borsa)" = 2500 ] && [ "$(acct ESCROW:EX)" = 37500 ] && escrow_ok'
-api "$J_OP" POST "admin/ex/orders/$O1/deliver" '{"qty":5}' -H "X-CSRF-Token: $CS_OP"
-chk "teslim azaltılamaz → 422" '[ "$CODE" = 422 ]'
 api "$J_OP" POST "admin/ex/orders/$O1/call" '{"msg":""}' -H "X-CSRF-Token: $CS_OP"
 chk "çağrı: varsayılan mesaj karakter adıyla, üyeye bildirim" '[ "$CODE" = 200 ] && [ "$(j .data.order.called)" -gt 0 ] && j .data.order.callMsg | grep -q KarakterB && [ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UB#u} AND x LIKE '\''%KarakterB%'\''")" -ge 1 ]'
 api "$J_B" POST "exchange/orders/$O1/ready" '{}' -H "X-CSRF-Token: $CS_B"
@@ -245,77 +252,108 @@ api "$J_B" GET poll ""
 SIG1="$(j .data.exSig)"
 chk "yoklama: üyeye borsa imzası" '[ -n "$SIG1" ] && [ "$SIG1" != null ]'
 api "$J_OP" GET poll ""
-chk "yoklama: [borsa] için açık sipariş sayısı" '[ "$(j .data.exStaff.open)" = 1 ]'
+chk "yoklama: [borsa] için açık sipariş ve eşleşemeyen alım sayısı" '[ "$(j .data.exStaff.open)" = 1 ] && [ "$(j .data.exStaff.wait)" = 0 ]'
 api "$J_OP" GET admin/today ""
-chk "Bugün: borsa kuyruğu 1" '[ "$(j .data.queues.borsa)" = 1 ]'
-
-echo "=== 9. Eşleme sil, otomatik eşleşme (pay %12), tamamla: fiyat farkı iadesi, gizli bilgiler silinir ==="
-api "$J_OP" POST "admin/ex/orders/$O1/unpair" "{\"offer\":\"$E1\"}" -H "X-CSRF-Token: $CS_OP"
-chk "eşleme sil: teslim edilmeyen 15 adet C emrine döner" '[ "$CODE" = 200 ] && [ "$(sq "SELECT left_qty FROM yp_ex_offers WHERE id=${E1#E}")" = 20 ] && [ "$(j .data.order.fills[0].qty)" = 10 ]'
-api "$J_OP" POST "admin/ex/orders/$O1/match" '{}' -H "X-CSRF-Token: $CS_OP"
-chk "otomatik eşleşme: eksik 30 adet en ucuzdan (D 20 × 9,5 → 10,64; C 10 × 10 aynı fiyatlı eşlemeyle birleşir, JS gibi)" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_fills WHERE order_id=$(oidn $O1)")" = 2 ] && [ "$(sq "SELECT qty FROM yp_ex_fills WHERE order_id=$(oidn $O1) AND offer_id=${E1#E}")" = 20 ] && [ "$(sq "SELECT sell FROM yp_ex_fills WHERE order_id=$(oidn $O1) AND offer_id=${E2#E}")" = 1064 ] && [ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E2#E}")" = satildi ]'
-DW0=$(sq "SELECT cash FROM yp_wallets WHERE user_id=${UD#u}"); DW0=${DW0:-0}; BW0=$(wal $UB)
-api "$J_OP" POST "admin/ex/orders/$O1/done" '{}' -H "X-CSRF-Token: $CS_OP"
-# kalan teslim: D 20×9,5=190 (val 212,8), C 10×10 (merge: C emri aynı fiyatla mevcut eşleme 10 → 20, sell 12,5) → val 125
-chk "tamamlandı: D'ye 190 nakit, fiyat farkı iadesi alıcının KREDİ kovasına (önce kredi)" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = tamam ] && [ "$(sq "SELECT cash FROM yp_wallets WHERE user_id=${UD#u}")" = $((DW0+19000)) ] && [ "$(j .data.order.delivered)" = 40 ]'
-TOT=$(sq "SELECT total FROM yp_ex_orders WHERE id=$(oidn $O1)"); BACK=$((50000 - TOT))
-chk "fiyat farkı: $BACK kuruş iade, toplam = eşlemelerin alıcı değeri, havuz 0" '[ "$BACK" -gt 0 ] && [ "$(wal $UB)" = "80000/$BACK" ] && [ "$(acct ESCROW:EX)" = 0 ] && escrow_ok && [ "$(sq "SELECT released FROM yp_ex_orders WHERE id=$(oidn $O1)")" = "$TOT" ]'
-chk "gizli bilgiler: biten D emri NULL; aktif C emirleri durur; sipariş alanları NULL" '[ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E2#E} AND value_enc IS NOT NULL")" = 0 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E1#E} AND value_enc IS NOT NULL")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_order_fields WHERE order_id=$(oidn $O1) AND value_enc IS NOT NULL")" = 0 ]'
-api "$J_OP" GET "admin/ex/orders/$O1?reveal=1" ""
-chk "bittikten sonra açma: D şifresi boş (silindi)" '[ "$(j ".data.offers[] | select(.id==\"$E2\") | .f.f2")" = "" ]'
-chk "alıcı hacmi ve puanı teslim değeri kadar arttı" '[ "$(sq "SELECT vol FROM yp_users WHERE id=${UB#u}")" = "$TOT" ] && [ "$(sq "SELECT pts FROM yp_users WHERE id=${UB#u}")" -gt 0 ]'
-api "$J_OP" POST "admin/ex/orders/$O1/cancel" '{}' -H "X-CSRF-Token: $CS_OP"
-chk "kapanmış sipariş iptal edilemez → 409" '[ "$CODE" = 409 ]'
+chk "Bugün: teslim bekleyen borsa alımı 1, kârsız/eşleşemeyen 0" '[ "$(j .data.queues.borsa)" = 1 ] && [ "$(j .data.queues.exwait)" = 0 ]'
+CW0=$(sq "SELECT cash FROM yp_wallets WHERE user_id=${UC#u}"); CW0=${CW0:-0}
+api "$J_OP" POST "admin/ex/orders/$O1/parts/$F1/deliver" '{}' -H "X-CSRF-Token: $CS_OP"
+chk "adım 3 teslim edildi: C'ye 40 × 9,70 = 388 nakit, REV:borsa 40, sipariş tamamlandı, havuz 0" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = tamam ] && [ "$(j .data.order.delivered)" = 40 ] && [ "$(sq "SELECT cash FROM yp_wallets WHERE user_id=${UC#u}")" = $((CW0+38800)) ] && [ "$(acct REV:borsa)" = 4000 ] && [ "$(acct ESCROW:EX)" = 0 ] && escrow_ok'
+chk "alıcı hacmi ve puanı teslim değeri kadar; sipariş gizli alanları silindi; aktif kalan emir #$E3 bilgisi durur" '[ "$(sq "SELECT vol FROM yp_users WHERE id=${UB#u}")" = 42800 ] && [ "$(sq "SELECT pts FROM yp_users WHERE id=${UB#u}")" -gt 0 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_order_fields WHERE order_id=$(oidn $O1) AND value_enc IS NOT NULL")" = 0 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E3#E} AND value_enc IS NOT NULL")" = 1 ]'
+api "$J_OP" POST "admin/ex/orders/$O1/parts/$F1/deliver" '{}' -H "X-CSRF-Token: $CS_OP"
+chk "kapanmış siparişte tekrar teslim → 409" '[ "$CODE" = 409 ]'
 api "$J_B" GET me/exchange ""
-chk "alıcı: Borsa işlemlerim — tamamlandı, işlem geçmişi, eşlemelerde satıcı/fiyat yok" '[ "$(j .data.orders[0].status)" = tamam ] && [ "$(j ".data.orders[0].log | length")" -ge 6 ] && [ "$(j .data.orders[0].fills[0].u)" = null ] && [ "$(j .data.orders[0].fills[0].price)" = null ]'
+chk "alıcı: Borsa işlemlerim — tamamlandı, işlem geçmişi, eşlemelerde satıcı/fiyat yok" '[ "$(j .data.orders[0].status)" = tamam ] && [ "$(j ".data.orders[0].log | length")" -ge 4 ] && [ "$(j .data.orders[0].fills[0].u)" = null ] && [ "$(j .data.orders[0].fills[0].price)" = null ]'
 api "$J_B" GET poll ""
 chk "yoklama imzası değişti" '[ "$(j .data.exSig)" != "$SIG1" ]'
 
-echo "=== 10. Bilgi iste → üye bilgileri günceller; iptal ve iade (kısmi teslim sonrası) ==="
-api "$J_E" POST exchange/orders "{\"market\":\"$X1\",\"qty\":10,\"f\":{\"b1\":\"KarE\"}}" -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"; O2="$(j .data.order.id)"
-chk "E sipariş: 125 TL yalnız nakitten" '[ "$CODE" = 200 ] && [ "$(wal $UE)" = "37500/0" ] && [ "$(j .data.order.paid.w)" = 125 ]'
-api "$J_OP" POST "admin/ex/orders/$O2/info" '{"msg":"Karakter bulunamadı"}' -H "X-CSRF-Token: $CS_OP"
+echo "=== 9. 1000'lik örnek gibi: 2-3 parçaya bölme, kalan bekler → yeni emirle otomatik eşleşir, kârsız uyarısı, kalanı iptal, teslim alınamadı ==="
+api "$J_ADM" POST admin/balance "{\"user\":\"Uye_E\",\"amount\":500,\"w\":true,\"note\":\"Havale (test)\"}" -H "X-CSRF-Token: $CS_ADM"
+api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":60,\"f\":{\"b1\":\"KarakterB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"; O2="$(j .data.order.id)"
+chk "alım 60: tek emir yetmez → 3 parça (9,50 × 20 + 9,70 × 10 + 10 × 30), satıştaki tüm emirler bitti" '[ "$CODE" = 200 ] && [ "$(mq $O2)" = 60 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_fills WHERE order_id=$(oidn $O2)")" = 3 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offers WHERE market_id=${X1#x} AND status='\''aktif'\''")" = 0 ]'
+chk "kitap boş: son bilinen R (9,73) ile AL 10,70 görünmeye devam eder" '[ "$(mkt $X1 buy)" = 10.7 ] && [ "$(mkt $X1 live)" = false ]'
+api "$J_E" POST exchange/orders "{\"market\":\"$X1\",\"qty\":30,\"f\":{\"b1\":\"KarE\"}}" -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"; O3="$(j .data.order.id)"
+chk "satıcı yokken alım: alındı, eşleşme bekliyor (para havuzda)" '[ "$CODE" = 200 ] && [ "$(j .data.matched)" = 0 ] && [ "$(mq $O3)" = 0 ] && [ "$(wal $UE)" = "67900/0" ] && escrow_ok'
+api "$J_OP" GET "admin/ex/orders?f=bekleyen" ""
+chk "operatör: eşleşme bekleyen 1 alım, neden: satıcı yok" '[ "$(j ".data.orders | length")" = 1 ] && [ "$(j .data.orders[0].wait.k)" = stok ]'
+api "$J_OP" GET admin/today ""
+chk "Bugün: kârsız / eşleşemeyen alım uyarısı 1" '[ "$(j .data.queues.exwait)" = 1 ]'
+OFF "$J_D" "$X1" 50 9 d2 "$CS_D"; E4="$(j .data.offer.id)"
+chk "yeni satış emri bekleyen alımla kendiliğinden eşleşti (30 / 50)" '[ "$CODE" = 200 ] && [ "$(j .data.matched)" = 30 ] && [ "$(mq $O3)" = 30 ] && [ "$(sq "SELECT left_qty FROM yp_ex_offers WHERE id=${E4#E}")" = 20 ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UE#u} AND x LIKE '\''%eşleşti%'\''")" -ge 1 ]'
+api "$J_E" POST exchange/orders "{\"market\":\"$X1\",\"qty\":25,\"f\":{\"b1\":\"KarE\"}}" -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"; O4="$(j .data.order.id)"
+chk "alım 25 (AL 9,90): emirdeki 20 adet eşleşti, kalan 5 bekliyor" '[ "$(j .data.order.price)" = 9.9 ] && [ "$(mq $O4)" = 20 ] && [ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E4#E}")" = satildi ]'
+api "$J_AY" PUT admin/ex/markets '{"model":{"spread":20,"minProfit":18}}' -H "X-CSRF-Token: $CS_AY"
+chk "makas %20 iken asgari kâr en fazla %16,66 → 422" '[ "$CODE" = 422 ] && j .fields.exm_minProfit | grep -q "16,66"'
+api "$J_AY" PUT admin/ex/markets '{"model":{"spread":20,"minProfit":15}}' -H "X-CSRF-Token: $CS_AY"
+chk "ayar: makas %20, asgari kâr %15" '[ "$CODE" = 200 ] && [ "$(j .data.model.spread)" = 20 ] && [ "$(j .data.model.minProfit)" = 15 ]'
+OFF "$J_C" "$X1" 5 9 c3 "$CS_C"; E5="$(j .data.offer.id)"
+chk "kârsız: 9,00'lık emir 9,90 ödeyen alıma eşlenmez ((9,90 − 9) / 9,90 = %9,1 < %15)" '[ "$CODE" = 200 ] && [ "$(j .data.matched)" = 0 ] && [ "$(mq $O4)" = 20 ]'
+api "$J_OP" GET "admin/ex/orders/$O4" ""
+chk "operatör uyarısı: Kârsız (en fazla 8,41 olmalı)" '[ "$(j .data.order.wait.k)" = kar ] && [ "$(j .data.order.wait.max)" = 8.41 ] && j .data.order.wait.x | grep -q "Kârsız"'
+api "$J_AY" GET admin/ex/settings ""
+chk "ayarlar: server başına canlı durum (1 kârsız alım, R, AL, tavan)" '[ "$(j ".data.mstat[\"$X1\"].kar")" = 1 ] && [ "$(j ".data.mstat[\"$X1\"].wait")" = 1 ] && [ "$(j ".data.markets[0].ref")" = 9 ] && [ "$(j ".data.markets[0].buy")" = 10.8 ]'
+EW0=$(wal $UE)
+api "$J_E" POST "exchange/orders/$O4/cancel-rest" '{}' -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"
+chk "alıcı kalanı iptal etti: 5 × 9,90 = 49,50 iade; eşleşen 20 adet teslim edilmeye devam eder" '[ "$CODE" = 200 ] && [ "$(j .data.order.qty)" = 20 ] && [ "$(j .data.order.total)" = 198 ] && [ "$(wal $UE)" = "$(( ${EW0%/*} + 4950 ))/0" ] && [ "$(j .data.order.status)" != iptal ] && escrow_ok'
+api "$J_E" POST "exchange/orders/$O4/cancel-rest" '{}' -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"
+chk "iptal edilecek kalan yok → 409" '[ "$CODE" = 409 ]'
+api "$J_AY" PUT admin/ex/markets '{"model":{"spread":10,"minProfit":3}}' -H "X-CSRF-Token: $CS_AY"
+chk "ayarlar geri alındı (%10 / %3)" '[ "$CODE" = 200 ] && [ "$(j .data.model.spread)" = 10 ]'
+FD=$(fid $O2 $E2)
+api "$J_OP" POST "admin/ex/orders/$O2/parts/$FD/fail" '{}' -H "X-CSRF-Token: $CS_OP"
+chk "teslim alınamadı: D emri kapandı, 20 adet siparişten çıktı; kalan C emriyle (5) yeniden eşleşti (bölme hakkı: 1 parça kaldı)" '[ "$CODE" = 200 ] && [ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E2#E}")" = iptal ] && [ "$(mq $O2)" = 45 ] && [ "$(sq "SELECT qty FROM yp_ex_fills WHERE order_id=$(oidn $O2) AND offer_id=${E5#E}")" = 5 ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UD#u} AND x LIKE '\''%teslim alınamadı%'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_part_fail'\''")" = 1 ]'
+chk "bölme hakkı doldu: kalan 15 bekliyor" '[ "$(sq "SELECT COUNT(DISTINCT offer_id) FROM yp_ex_fills WHERE order_id=$(oidn $O2)")" = 3 ]'
+NN=0; while P=$(sq "SELECT 'p'||id FROM yp_ex_fills WHERE order_id=$(oidn $O2) AND paid_qty<qty LIMIT 1"); [ -n "$P" ] && [ $((NN+=1)) -le 6 ]; do
+  api "$J_OP" POST "admin/ex/orders/$O2/parts/$P/deliver" '{}' -H "X-CSRF-Token: $CS_OP"; done
+chk "3 parça teslim edildi → Kısmen (45 / 60, kalan 15 eşleşme bekliyor)" '[ "$(sq "SELECT status||'\''/'\''||delivered FROM yp_ex_orders WHERE id=$(oidn $O2)")" = "kismen/45" ]'
+BW0=$(wal $UB)
+api "$J_B" POST "exchange/orders/$O2/cancel-rest" '{}' -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"
+chk "kalan 15 iptal: 15 × 10,70 = 160,50 iade, eşleşenin hepsi teslim edildiği için sipariş tamamlandı" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = tamam ] && [ "$(wal $UB)" = "$(( ${BW0%/*} + 16050 ))/0" ] && escrow_ok'
+api "$J_OP" POST "admin/ex/orders/$O4/parts/$(fid $O4 $E4)/deliver" '{}' -H "X-CSRF-Token: $CS_OP"
+chk "kalanı iptal edilmiş alımın parçası teslim → tamamlandı" '[ "$(j .data.order.status)" = tamam ] && escrow_ok'
+
+echo "=== 10. Bilgi iste → üye bilgileri günceller; yönetim iptali (eşlenen adet emre döner) ==="
+api "$J_OP" POST "admin/ex/orders/$O3/info" '{"msg":"Karakter bulunamadı"}' -H "X-CSRF-Token: $CS_OP"
 chk "bilgi istendi → bilgi, not" '[ "$(j .data.order.status)" = bilgi ] && [ "$(j .data.order.note)" = "Karakter bulunamadı" ]'
-api "$J_E" PUT "exchange/orders/$O2/fields" '{"f":{"b1":"KarE2"}}' -H "X-CSRF-Token: $CS_E"
+api "$J_E" PUT "exchange/orders/$O3/fields" '{"f":{"b1":"KarE2"}}' -H "X-CSRF-Token: $CS_E"
 chk "üye bilgileri güncelledi → bekliyor" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = bekliyor ] && [ "$(j .data.order.f.b1)" = KarE2 ] && [ "$(j .data.order.note)" = "" ]'
-api "$J_OP" POST "admin/ex/orders/$O2/pair" "{\"offer\":\"$E3\",\"qty\":6}" -H "X-CSRF-Token: $CS_OP"
-api "$J_OP" POST "admin/ex/orders/$O2/deliver" '{"qty":2}' -H "X-CSRF-Token: $CS_OP"
-api "$J_OP" POST "admin/ex/orders/$O2/cancel" '{}' -H "X-CSRF-Token: $CS_OP"
-chk "kalanı iptal: 2 × 12,5 teslim, 100 TL iade (nakit), 4 adet C emrine döner" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = iptal ] && [ "$(wal $UE)" = "47500/0" ] && [ "$(sq "SELECT left_qty FROM yp_ex_offers WHERE id=${E3#E}")" = 48 ] && [ "$(j .data.order.total)" = 25 ] && escrow_ok'
-chk "iptal audit'e yazıldı, iade defterde (iade)" '[ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_cancel'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_journal WHERE kind='\''iade'\'' AND ref_type='\''exorder'\''")" -ge 2 ]'
+EW0=$(wal $UE)
+api "$J_OP" POST "admin/ex/orders/$O3/cancel" '{}' -H "X-CSRF-Token: $CS_OP"
+chk "yönetim iptali: 30 × 10,70 = 321 iade (nakit), 30 adet D emrine döner (yeniden satışta)" '[ "$CODE" = 200 ] && [ "$(j .data.order.status)" = iptal ] && [ "$(wal $UE)" = "$(( ${EW0%/*} + 32100 ))/0" ] && [ "$(sq "SELECT left_qty||'\''/'\''||status FROM yp_ex_offers WHERE id=${E4#E}")" = "30/aktif" ] && escrow_ok'
+chk "iptal audit'e yazıldı, iade defterde (iade)" '[ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_cancel'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_journal WHERE kind='\''iade'\'' AND ref_type='\''exorder'\''")" -ge 3 ]'
 
 echo "=== 11. Satış emri iptali: sahibi / başka üye 403 / operatör ==="
-api "$J_E" POST "exchange/offers/$E3/cancel" '{}' -H "X-CSRF-Token: $CS_E"
+api "$J_E" POST "exchange/offers/$E4/cancel" '{}' -H "X-CSRF-Token: $CS_E"
 chk "başka üye iptal edemez → 403" '[ "$CODE" = 403 ]'
-api "$J_C" POST "exchange/offers/$E3/cancel" '{}' -H "X-CSRF-Token: $CS_C"
-chk "sahibi iptal etti, gizli bilgiler silindi" '[ "$CODE" = 200 ] && [ "$(j .data.offer.status)" = iptal ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E3#E} AND value_enc IS NOT NULL")" = 0 ]'
-OFF "$J_D" "$X1" 5 8 d2 "$CS_D"; E4="$(j .data.offer.id)"
-api "$J_OP" POST "exchange/offers/$E4/cancel" '{}' -H "X-CSRF-Token: $CS_OP"
+api "$J_D" POST "exchange/offers/$E4/cancel" '{}' -H "X-CSRF-Token: $CS_D"
+chk "sahibi iptal etti, gizli bilgiler silindi" '[ "$CODE" = 200 ] && [ "$(j .data.offer.status)" = iptal ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E4#E} AND value_enc IS NOT NULL")" = 0 ]'
+OFF "$J_D" "$X1" 5 9 d3 "$CS_D"; E6="$(j .data.offer.id)"
+api "$J_OP" POST "exchange/offers/$E6/cancel" '{}' -H "X-CSRF-Token: $CS_OP"
 chk "[borsa] operatör iptal edebilir (audit)" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_offer_cancel'\''")" = 1 ]'
 
-echo "=== 12. 7 günlük güvenlik ağı (cron): eski gizli bilgi silinir, aktif emir kapanır ==="
-chk "C emri #$E1 hâlâ aktif ve şifresi kayıtlı" '[ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E1#E}")" = aktif ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E1#E} AND value_enc IS NOT NULL")" = 1 ]'
+echo "=== 12. 7 günlük güvenlik ağı (cron): eski gizli bilgi silinir, aktif emir kapanır; eşleşme turu (ex_match) ==="
+OFF "$J_C" "$X1" 10 8.5 c4 "$CS_C"; E7="$(j .data.offer.id)"
+chk "C emri #$E7 aktif ve şifresi kayıtlı" '[ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E7#E}")" = aktif ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E7#E} AND value_enc IS NOT NULL")" = 1 ]'
 cron_at $(( $(nowms) + 6*86400000 )) >/dev/null
-chk "6. gün: dokunulmadı" '[ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E1#E} AND value_enc IS NOT NULL")" = 1 ]'
+chk "6. gün: dokunulmadı" '[ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E7#E} AND value_enc IS NOT NULL")" = 1 ]'
 OUT=$(cron_at $(( $(nowms) + 8*86400000 )))
-chk "8. gün: şifre NULL, emir kapandı, satıcıya bildirim, audit" '[ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E1#E} AND value_enc IS NOT NULL")" = 0 ] && [ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E1#E}")" = iptal ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UC#u} AND x LIKE '\''%7 gün%'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_secret_wipe'\''")" -ge 1 ]'
+chk "8. gün: şifre NULL, emir kapandı, satıcıya bildirim, audit" '[ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE offer_id=${E7#E} AND value_enc IS NOT NULL")" = 0 ] && [ "$(sq "SELECT status FROM yp_ex_offers WHERE id=${E7#E}")" = iptal ] && [ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE user_id=${UC#u} AND x LIKE '\''%7 gün%'\''")" = 1 ] && [ "$(sq "SELECT COUNT(*) FROM yp_audit_log WHERE action='\''ex_secret_wipe'\''")" -ge 1 ]'
 chk "veritabanında hiçbir gizli değer yok" '[ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE value_enc IS NOT NULL")" = 0 ]'
 
-echo "=== 13. Borsayı kapat (exShutdown): herkese iade, toplam denetimi; kapalıyken işlem yok; aç ==="
-OFF "$J_C" "$X1" 40 9 c3 "$CS_C"; E5="$(j .data.offer.id)"
-OFF "$J_D" "$X3" 40 2 d3 "$CS_D"; E6="$(j .data.offer.id)"
-api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":8,\"f\":{\"b1\":\"KarB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"; O3="$(j .data.order.id)"
-api "$J_E" POST exchange/orders "{\"market\":\"$X3\",\"qty\":20,\"f\":{\"b1\":\"KarE\"}}" -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"; O4="$(j .data.order.id)"
-api "$J_D" POST exchange/orders "{\"market\":\"$X3\",\"qty\":10,\"f\":{\"b1\":\"KarD\"}}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"; O5="$(j .data.order.id)"
-api "$J_OP" POST "admin/ex/orders/$O4/pair" "{\"offer\":\"$E6\",\"qty\":15}" -H "X-CSRF-Token: $CS_OP"
-api "$J_OP" POST "admin/ex/orders/$O4/deliver" '{"qty":5}' -H "X-CSRF-Token: $CS_OP"
-chk "3 açık sipariş (biri kısmi teslimli), 2 aktif emir" '[ "$(sq "SELECT COUNT(*) FROM yp_ex_orders WHERE status IN ('\''bekliyor'\'','\''islemde'\'','\''bilgi'\'','\''kismen'\'')")" = 3 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offers WHERE status='\''aktif'\''")" = 2 ]'
+echo "=== 13. Borsayı kapat (exShutdown): herkese iade, toplam denetimi; kapalıyken işlem yok; aç; eşzamanlı iki alım tek emre ==="
+OFF "$J_C" "$X1" 40 8 c5 "$CS_C"; E8="$(j .data.offer.id)"
+OFF "$J_D" "$X3" 40 2 d4 "$CS_D"; E9="$(j .data.offer.id)"
+api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":8,\"f\":{\"b1\":\"KarB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"; O5="$(j .data.order.id)"
+api "$J_E" POST exchange/orders "{\"market\":\"$X3\",\"qty\":20,\"f\":{\"b1\":\"KarE\"}}" -H "X-CSRF-Token: $CS_E" -H "Idempotency-Key: $(ik)"; O6="$(j .data.order.id)"
+api "$J_D" POST exchange/orders "{\"market\":\"$X3\",\"qty\":10,\"f\":{\"b1\":\"KarD\"}}" -H "X-CSRF-Token: $CS_D" -H "Idempotency-Key: $(ik)"; O7="$(j .data.order.id)"
+chk "kendi satış emriyle eşleşilmez (D'nin alımı bekliyor), diğerleri eşleşti" '[ "$(mq $O7)" = 0 ] && [ "$(mq $O5)" = 8 ] && [ "$(mq $O6)" = 20 ]'
+api "$J_OP" POST "admin/ex/orders/$O6/parts/$(fid $O6 $E9)/deliver" '{}' -H "X-CSRF-Token: $CS_OP"
+chk "[borsa] satıcısı olmadığı alımda teslim edebilir; 3 açık sipariş, 2 aktif emir" '[ "$CODE" = 200 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_orders WHERE status IN ('\''bekliyor'\'','\''islemde'\'','\''bilgi'\'','\''kismen'\'')")" = 2 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offers WHERE status='\''aktif'\''")" = 2 ]'
 EXP=$(sq "SELECT SUM(total-released) FROM yp_ex_orders WHERE status IN ('bekliyor','islemde','bilgi','kismen')")
 WSUM0=$(sq "SELECT SUM(cash+credit) FROM yp_wallets"); ESC0=$(acct ESCROW:EX)
 api "$J_OP" POST admin/ex/power '{"on":false}' -H "X-CSRF-Token: $CS_OP"
-chk "kapatıldı: 3 sipariş + 2 emir iptal, iade = beklenen ($EXP kuruş)" '[ "$CODE" = 200 ] && [ "$(j .data.shutdown.orders)" = 3 ] && [ "$(j .data.shutdown.offers)" = 2 ] && [ "$(j .data.shutdown.refunded)" = "$EXP" ] && [ "$(j .data.shutdown.expected)" = "$EXP" ] && [ "$(j .data.set.exOn)" = false ]'
+chk "kapatıldı: 2 sipariş + 2 emir iptal, iade = beklenen ($EXP kuruş)" '[ "$CODE" = 200 ] && [ "$(j .data.shutdown.orders)" = 2 ] && [ "$(j .data.shutdown.offers)" = 2 ] && [ "$(j .data.shutdown.refunded)" = "$EXP" ] && [ "$(j .data.shutdown.expected)" = "$EXP" ] && [ "$(j .data.set.exOn)" = false ]'
 chk "toplam denetimi: cüzdanlar + havuz değişmedi, ESCROW:EX 0, açık sipariş yok" '[ "$(acct ESCROW:EX)" = 0 ] && [ "$(sq "SELECT SUM(cash+credit) FROM yp_wallets")" = $((WSUM0 + ESC0)) ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_orders WHERE status IN ('\''bekliyor'\'','\''islemde'\'','\''bilgi'\'','\''kismen'\'')")" = 0 ] && escrow_ok'
-chk "B, E, D'ye bilgilendirme; gizli bilgiler silindi" '[ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE x LIKE '\''Yang Borsası kısa bir süreliğine%'\''")" = 4 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE value_enc IS NOT NULL")" = 0 ]'
+chk "B, D, C'ye bilgilendirme; gizli bilgiler silindi" '[ "$(sq "SELECT COUNT(*) FROM yp_notifications WHERE x LIKE '\''Yang Borsası kısa bir süreliğine%'\''")" = 3 ] && [ "$(sq "SELECT COUNT(*) FROM yp_ex_offer_fields WHERE value_enc IS NOT NULL")" = 0 ]'
 api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":1,\"f\":{\"b1\":\"KarB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"
 chk "kapalıyken alım → 409 ex_closed" '[ "$CODE" = 409 ] && [ "$(j .code)" = ex_closed ]'
 OFF "$J_C" "$X1" 1 5 cz "$CS_C"
@@ -324,7 +362,16 @@ api "$J_X" GET boot ""
 chk "boot: exOn false, kapalı mesajı" '[ "$(j .data.set.exOn)" = false ] && [ -n "$(j .data.set.exOffMsg)" ]'
 api "$J_OP" PUT admin/ex/offmsg '{"msg":"Bakımdayız, akşam açılıyor."}' -H "X-CSRF-Token: $CS_OP"
 api "$J_OP" POST admin/ex/power '{"on":true}' -H "X-CSRF-Token: $CS_OP"
-chk "açıldı: etkilenen 4 üyeye haber" '[ "$CODE" = 200 ] && [ "$(j .data.notified)" = 4 ] && [ "$(j .data.set.exOn)" = true ] && [ "$(j .data.set.exOffMsg)" = "Bakımdayız, akşam açılıyor." ]'
+chk "açıldı: etkilenen 3 üyeye haber; kitap boşken son bilinen fiyat görünür" '[ "$CODE" = 200 ] && [ "$(j .data.notified)" = 3 ] && [ "$(j .data.set.exOn)" = true ] && [ "$(j .data.set.exOffMsg)" = "Bakımdayız, akşam açılıyor." ] && [ "$(mkt $X3 buy)" = 2.2 ]'
+# eşzamanlılık: 10 adetlik tek emre aynı anda iki 10'luk alım → yalnız biri alır, diğeri bekler (aynı adet iki kez satılmaz)
+OFF "$J_C" "$X3" 10 2 c6 "$CS_C"; E10="$(j .data.offer.id)"
+for pair in "$J_B:$CS_B" "$J_E:$CS_E"; do
+  curl -s -b "${pair%%:*}" -X POST -H "X-CSRF-Token: ${pair#*:}" -H "Idempotency-Key: cx-$(ik)" -H 'Content-Type: application/json' \
+    --data "{\"market\":\"$X3\",\"qty\":10,\"f\":{\"b1\":\"Kar\"}}" -o "$RUN/cx$RANDOM$RANDOM.json" "$(url exchange/orders)" & PIDS+=($!)
+done
+wjobs
+CXOK=$(cat "$RUN"/cx*.json | jq -s '[.[] | select(.ok==true)] | length'); CXM=$(cat "$RUN"/cx*.json | jq -rs '[.[] | .data.matched] | sort | map(tostring) | join(",")')
+BODY="cx: $CXOK $CXM $(cat "$RUN"/cx*.json | head -c 900)"; chk "eşzamanlı 2 alım: ikisi de alındı; biri 10 eşleşti, diğeri 0 (bekliyor); emirden toplam 10 adet" '[ "$CXOK" = 2 ] && [ "$CXM" = "0,10" ] && [ "$(sq "SELECT COALESCE(SUM(qty),0) FROM yp_ex_fills WHERE offer_id=${E10#E}")" = 10 ] && [ "$(sq "SELECT left_qty||'\''/'\''||status FROM yp_ex_offers WHERE id=${E10#E}")" = "0/satildi" ] && escrow_ok' "$CXOK $CXM $(cat "$RUN"/cx*.json | head -c 600)"
 api "$J_OP" PUT admin/ex/switch '{"k":"exBuyOn"}' -H "X-CSRF-Token: $CS_OP"
 api "$J_B" POST exchange/orders "{\"market\":\"$X1\",\"qty\":1,\"f\":{\"b1\":\"KarB\"}}" -H "X-CSRF-Token: $CS_B" -H "Idempotency-Key: $(ik)"
 chk "alım anahtarı kapalı → 409; satış emri açık" '[ "$CODE" = 409 ] && OFF "$J_C" "$X1" 1 5 cy "$CS_C" && [ "$CODE" = 200 ]'
@@ -400,7 +447,7 @@ chk "EP satışı kapalı PVP servera paket → 422" '[ "$CODE" = 422 ]'
 echo "=== 16. JS ↔ PHP parite (asıl 50-exchange.js işlevleri) ==="
 PAR=$(php "$REPO/tests/http/p4-parity.php" 600 2>&1); PRC=$?
 echo "$PAR" | sed 's/^/      /'
-for fn in exQuote exApplyFills exPair exUnpair exDeliver "exFinish/exCancelOrder"; do
+for fn in exRefK exAlK exOkK exMaxSellK exPlanK; do
   L=$(echo "$PAR" | grep "^PARITE $fn " | awk '{print $3}')
   chk "parite $fn: $L" '[ -n "$L" ] && [ "${L%/*}" = "${L#*/}" ]'
 done

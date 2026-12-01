@@ -3,8 +3,9 @@
  * Yang Borsası ve EP mağazası (PLAN §3.6 — P4). Para: BIGINT kuruş. Zamanlar: BIGINT unix ms.
  * Kurulu sitede bu tablolar ilk istekte otomatik eklenir (YP\Updater); mevcut veriye dokunulmaz.
  *
- *   ex_markets        borsadaki server satırı (S.exchange): buy = siteden satın al fiyatı (alıcı bunu öder), max = satış emri tavanı,
- *                     margin_bp = otomatik eşleşmede satış emri fiyatına eklenen pay (NULL → genel ayar ex.exMargin)
+ *   ex_markets        borsadaki server satırı (S.exchange). 0.9: fiyat elle girilmez; ref = son bilinen R (en ucuz N satış emrinin
+ *                     ortalaması, kuruş; kitap boşalınca bu kullanılır), ref_at = hesaplandığı an. AL = R × (1 + makas), SAT tavanı = R.
+ *                     buy / max / margin_bp eski elle girilen kur sütunlarıdır (0.9'dan beri kullanılmaz; silinmez, veri korunur)
  *   ex_fields         bilgi alanları (S.exFieldsBuy = fset 'buy', S.exFields = fset 'sell'); fkey ön yüz kimliği (b1, f2 …)
  *   ex_orders         alım siparişi. total alıcının ödediği (siparişte ESCROW:EX'e geçer), released = teslimle havuzdan çıkan
  *                     (satıcılara + REV:borsa). Açık siparişlerin (total − released) toplamı = ESCROW:EX bakiyesi (Ledger::check)
@@ -22,7 +23,7 @@ if (!defined('YP_APP')) { http_response_code(404); exit; }
 return [
     'ex_markets' => [
         'cols'   => ['id' => 'pk', 'server_id' => 'ref', 'unit' => 'str:40=', 'buy' => 'bigint?', 'max' => 'bigint=0', 'margin_bp' => 'int?',
-                     'is_on' => 'tinyint=0', 'sort' => 'int=0', 'created_at' => 'bigint=0', 'updated_at' => 'bigint=0'],
+                     'is_on' => 'tinyint=0', 'sort' => 'int=0', 'created_at' => 'bigint=0', 'updated_at' => 'bigint=0', 'ref' => 'bigint?', 'ref_at' => 'bigint?'],
         'unique' => [['server_id']],
     ],
     'ex_fields' => [
