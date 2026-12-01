@@ -8,11 +8,6 @@
        (yalnız dolu alanlar)
    Üye ekranlarında e-Gider / pusula ifadesi YOKTUR (yalnız "İşlem ücreti" ve "Vergi kesintisi"). Satır içi on*= işleyicisi yok (CSP). */
 const UI9_PROD = typeof YP_PROD !== 'undefined' && !!YP_PROD;
-const UI9_SV = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-
-/* ================= üst satır: marka yazısı (dar ekranda ".com" gizlenir, logo hiç bozulmaz) ================= */
-function brandName() { const n = String(S.set.siteName || ''); const m = n.match(/^(.+?)(\.[a-z]{2,6}(?:\.[a-z]{2})?)$/i);
-  return m ? `<span class="bn">${esc(m[1])}</span><span class="bn-tld">${esc(m[2])}</span>` : `<span class="bn">${esc(n)}</span>`; }
 
 /* ================= siparişler: tablo + mobil kart ================= */
 const ordHot = (role, o) => (role === 's' && o.status === 'odendi') || (role === 'b' && o.status === 'teslim');
@@ -158,27 +153,6 @@ if (UI9_PROD && typeof p2A === 'function') {
     if (typeof p3Drop === 'function') p3Drop(); closeConfirm(false); render(); });
 }
 
-/* ================= alt bilgi parçaları ================= */
-const SOC = { facebook: ['Facebook', '<path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H7v3.5h2V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/>'],
-  instagram: ['Instagram', '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17.2 6.8h.01"/>'],
-  x: ['X', '<path d="M4.5 4h4L19.5 20h-4z"/><path d="M19 4l-6.2 7M11.2 13L5 20"/>'],
-  tiktok: ['TikTok', '<path d="M14 3.5v11a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 3.5c.4 2.6 2.4 4.6 5 4.8"/>'],
-  youtube: ['YouTube', '<rect x="2.8" y="5.5" width="18.4" height="13" rx="4"/><path d="M10.2 9.4v5.2l4.4-2.6z"/>'],
-  discord: ['Discord', '<path d="M8.6 7.6a13 13 0 0 1 6.8 0"/><path d="M7.3 16.6a13 13 0 0 0 9.4 0"/><path d="M9 6.8L7.8 5.2C6.2 5.5 4.8 6.1 3.8 7 2.4 10 2 13.3 2.4 16.6c1.3 1 2.8 1.7 4.3 2l1-1.6"/><path d="M15 6.8l1.2-1.6c1.6.3 3 .9 4 1.8 1.4 3 1.8 6.3 1.4 9.6-1.3 1-2.8 1.7-4.3 2l-1-1.6"/><circle cx="9.2" cy="12.4" r="1.1"/><circle cx="14.8" cy="12.4" r="1.1"/>'] };
-const socLinks = () => { const s = S.set.social || {}; return Object.keys(SOC).filter(k => typeof s[k] === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(s[k])).map(k => [k, s[k]]); };
-const socHtml = () => { const L = socLinks(); return L.length ? `<ul class="ft-soc" aria-label="Sosyal medya">${L.map(([k, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener me" aria-label="${SOC[k][0]}" title="${SOC[k][0]}">${UI9_SV(SOC[k][1])}</a></li>`).join('')}</ul>` : ''; };
-/* ödeme logoları: marka dosyası kullanılmaz; sade, tek renk yazı / şekil çizimleri */
-const PAYLOGO = '<ul class="ft-pay" aria-label="Ödeme yöntemleri">'
-  + '<li title="Visa"><svg viewBox="0 0 48 20" role="img" aria-label="Visa"><text x="24" y="15" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" font-style="italic" letter-spacing=".5" fill="#1a1f71">VISA</text></svg></li>'
-  + '<li title="Mastercard"><svg viewBox="0 0 48 20" role="img" aria-label="Mastercard"><circle cx="19.5" cy="10" r="7" fill="#eb001b"/><circle cx="28.5" cy="10" r="7" fill="#f79e1b" fill-opacity=".9"/></svg></li>'
-  + '<li title="Troy"><svg viewBox="0 0 48 20" role="img" aria-label="Troy"><text x="24" y="14.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13.5" font-weight="700" fill="#14303f">troy</text></svg></li>'
-  + '<li title="PayTR"><svg viewBox="0 0 48 20" role="img" aria-label="PayTR"><text x="24" y="14.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="800" fill="#16325c">PayTR</text></svg></li></ul>';
-/** şirket künyesi: yalnız dolu alanlar (şirket kurulana kadar boş → hiç görünmez) */
-function ftCompany() { const c = S.set.company || {}; const v = k => typeof c[k] === 'string' && c[k].trim() ? esc(c[k].trim()) : '';
-  const L = [v('unvan') && `<b>${v('unvan')}</b>`, v('adres'), (v('vd') || v('vkn')) && [v('vd') && 'Vergi dairesi: ' + v('vd'), v('vkn') && 'VKN: <span class="mono">' + v('vkn') + '</span>'].filter(Boolean).join(' · '),
-    v('mersis') && 'MERSİS: <span class="mono">' + v('mersis') + '</span>', v('tel') && 'Tel: ' + v('tel'), v('email') && 'E-posta: ' + v('email'), v('kep') && 'KEP: ' + v('kep')].filter(Boolean);
-  return L.length ? `<address class="ft-co">${L.map(x => `<span>${x}</span>`).join('')}</address>` : ''; }
-
 /* ================= yönetim: sosyal medya hesapları (Site ayarları › Genel) ================= */
 function socForm() { const s = S.set.social || {};
   return `<form class="panel" data-form="social"><div class="panel-h"><h3>Sosyal medya hesapları</h3><span class="muted fs12">Sitenin alt kısmında simge olarak görünür; boş bırakılan gizlenir</span></div><div class="panel-b"><div class="socgrid">${Object.entries(SOC).map(([k, [l]]) => `<div class="fld"><label for="so_${k}">${l}</label><input class="inp mono" id="so_${k}" type="url" inputmode="url" maxlength="200" value="${esc(s[k] || '')}" placeholder="https://${k === 'x' ? 'x.com' : k === 'discord' ? 'discord.gg' : k + '.com'}/…"></div>`).join('')}</div></div>${aSave('Hesapları kaydet')}</form>`; }
@@ -190,3 +164,5 @@ FORM.social = (f) => { const body = {}; Object.keys(SOC).forEach(k => { const e 
     catch (e) { delete f.dataset.ikey; } })()); };
 
 ACT['home-vit-all'] = () => { ui.homeVitAll = true; render(); };
+/* sihirbaz alanları her değişiklikte saklanır: arka plandaki yükleme sayfayı yeniden çizse de yazılanlar ve adım kaybolmaz */
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => { const f = e.target && e.target.closest && e.target.closest('form.wdf'); if (f && me()) wdSave(f); }, true));
