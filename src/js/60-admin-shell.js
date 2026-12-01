@@ -9,7 +9,7 @@ const ADM_NAV=[
   {g:'Finans',items:[
     {k:'odeme',l:'Ödemeler',p:'odeme',q:['odeme'],desc:'Havale ve kripto yüklemelerini onaylayın; ödeme yöntemlerini ve hesapları yönetin.',kw:'ödeme yükleme havale eft kripto paytr dekont txid',subs:[
       {s:'yuklemeler',l:'Yükleme onayları',q:['odeme']},{s:'yontemler',l:'Ödeme yöntemleri',kw:'paytr pos yöntem komisyon bedel'},{s:'hesaplar',l:'Banka & kripto hesapları',kw:'banka iban cüzdan kripto ağ'}]},
-    {k:'cekim',l:'Para çekme',p:'cekim',q:['cekim'],desc:'Adı, IBAN\'ı, tutarı ve açıklamayı sırayla kopyalayıp banka uygulamasına yapıştırın. Gönderdikten sonra "Gönderildi & Pusula Kes" ile kapatın.',kw:'çekim iban eft pusula e-gider ygp para çek',subs:[
+    {k:'cekim',l:'Para çekme',p:'cekim',q:['cekim'],desc:'Talebi açın, bilgileri kontrol edin, parayı bankadan gönderin ve sonucu kaydedin. Her adım ayrı bölümde.',kw:'çekim iban eft pusula e-gider ygp para çek',subs:[
       {s:'talepler',l:'Talepler',q:['cekim']},{s:'ayarlar',l:'Ayarlar',kw:'tc kimlik doğrulama işlem ücreti e-gider ayarları stopaj'}]},
     {k:'muhasebe',l:'Muhasebe & raporlar',p:'muhasebe',desc:'Günlük raporlar, Excel çıktıları ve e-Gider Pusulası doğrulama. Paraşüt / Bizim Hesap bağlantısı <a href="#yonetim/entegrasyon">Entegrasyonlar</a> sayfasında.',kw:'muhasebe excel rapor vergi matrah',subs:[
       {s:'rapor',l:'Günlük rapor',kw:'excel günlük rapor aralık'},{s:'egider',l:'e-Gider & vergi',kw:'e-gider pusula belge doğrula vergi matrah'}]}]},

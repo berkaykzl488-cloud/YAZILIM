@@ -180,6 +180,16 @@ api "$J_SE" GET admin/pages ""
 chk "[seo] çalışanı yasal sayfaları düzenleyemez → 403" '[ "$CODE" = 403 ]'
 api "$J_AY" GET admin/pages ""
 chk "[ayar]: 6 sayfa, eksik alanlar (unvan…) ve uyarı işaretli önizleme" '[ "$CODE" = 200 ] && [ "$(j ".data.pages | length")" = 6 ] && [ "$(j .data.legal.ok)" = false ] && j ".data.legal.missingCompany[]" | grep -qx unvan && j "[.data.pages[] | select(.k==\"kvkk\")][0].html" | grep -q "class=\"ph\""'
+api "$J_X" GET boot ""
+chk "0.9 boot: şirket bilgisi boşken set.company boş (alt bilgide künye yok), sosyal medya boş" '[ "$(j ".data.set.company | length")" = 0 ] && [ "$(j ".data.set.social | length")" = 0 ]'
+api "$J_SE" PUT admin/settings/social '{"instagram":"https://instagram.com/yp"}' -H "X-CSRF-Token: $CS_SE"
+chk "0.9 sosyal medya: [seo] çalışanı değiştiremez → 403" '[ "$CODE" = 403 ]'
+api "$J_AY" PUT admin/settings/social '{"instagram":"http://instagram.com/yp","x":"https://evil.example/x","youtube":"javascript:alert(1)","myspace":"https://myspace.com/a"}' -H "X-CSRF-Token: $CS_AY"
+chk "0.9 sosyal medya: http, yabancı alan adı, javascript: ve bilinmeyen alan → 422" '[ "$CODE" = 422 ] && [ "$(j .fields.instagram)" != null ] && [ "$(j .fields.x)" != null ] && [ "$(j .fields.youtube)" != null ] && [ "$(j .fields.myspace)" != null ]'
+api "$J_AY" PUT admin/settings/social '{"instagram":"https://www.instagram.com/yangpazar","x":"https://x.com/yangpazar","discord":"https://discord.gg/abc"}' -H "X-CSRF-Token: $CS_AY"
+chk "0.9 sosyal medya kaydedildi" '[ "$CODE" = 200 ] && [ "$(j .data.social.instagram)" = "https://www.instagram.com/yangpazar" ] && [ "$(j .data.social.facebook)" = "" ]'
+api "$J_X" GET boot ""
+chk "0.9 boot: yalnız dolu sosyal hesaplar (3)" '[ "$(j ".data.set.social | length")" = 3 ] && [ "$(j .data.set.social.x)" = "https://x.com/yangpazar" ] && [ "$(j .data.set.social.facebook)" = null ]'
 api "$J_AY" PUT admin/settings/company '{"vkn":"12ab","mersis":"123","email":"posta-degil","kep":"x"}' -H "X-CSRF-Token: $CS_AY"
 chk "şirket bilgisi doğrulaması → 422 (VKN, MERSİS, e-posta, KEP)" '[ "$CODE" = 422 ] && [ "$(j .fields.vkn)" != null ] && [ "$(j .fields.mersis)" != null ] && [ "$(j .fields.email)" != null ] && [ "$(j .fields.kep)" != null ]'
 api "$J_AY" PUT admin/settings/company '{"unvan":"<b>x</b>"}' -H "X-CSRF-Token: $CS_AY"
@@ -189,6 +199,8 @@ chk "şirket bilgisi kaydedildi; yasal sayfalar tam" '[ "$CODE" = 200 ] && [ "$(
 api "$J_X" GET pages/iletisim ""
 H="$(j .data.page.html)"
 chk "İletişim/Künye: unvan, VKN, MERSİS, KEP dolu; köşeli parantez yok" 'echo "$H" | grep -q "YangPazar Bilişim Ltd. Şti." && echo "$H" | grep -q "1234567890" && echo "$H" | grep -q "0123456789012345" && echo "$H" | grep -q "yangpazar@hs01.kep.tr" && ! echo "$H" | grep -q "\[" && echo "$H" | grep -q "<table>"'
+api "$J_X" GET boot ""
+chk "0.9 boot: alt bilgi künyesi dolu alanlarla (unvan, MERSİS, tel); iç alanlar (hosting) gönderilmez" '[ "$(j .data.set.company.unvan)" = "YangPazar Bilişim Ltd. Şti." ] && [ "$(j .data.set.company.mersis)" = "0123456789012345" ] && [ "$(j .data.set.company.hosting)" = null ]'
 api "$J_AY" PUT admin/pages/hakkimizda '{"title":"Hakkımızda","body":"Biz **güvenli** pazarız.<script>alert(1)</script>\n\n[ŞİRKET UNVANI] tarafından işletilir. <iframe src=x></iframe>"}' -H "X-CSRF-Token: $CS_AY"
 chk "sayfa düzenlendi; script içeriğiyle atıldı" '[ "$CODE" = 200 ] && ! sq "SELECT body FROM yp_pages WHERE k='\''hakkimizda'\''" | grep -qiE "script|alert|iframe"'
 api "$J_X" GET pages/hakkimizda ""

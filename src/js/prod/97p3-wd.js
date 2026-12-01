@@ -36,18 +36,11 @@ if (YP_PROD) document.head.insertAdjacentHTML('beforeend', `<style id="p3css">
 const p3MyWd = () => need('me:wd', () => call('GET', 'me/withdrawals?limit=50', null, { quiet: true }).then(j => j.data || {}), 20000);
 const P3_WST = { bekliyor: ['p-bekliyor', 'Bekliyor'], 'onaylandı': ['p-onay', 'Gönderildi'], reddedildi: ['p-iade', 'Reddedildi'] };
 const p3WPill = s => { const x = P3_WST[s] || ['p-bekliyor', s]; return `<span class="pill ${x[0]}">${esc(x[1])}</span>`; };
-function p3WdForm(u) { const IB = u.ibans || [];
-  return `<div class="panel panel-b"><form class="stack" data-form="withdraw" style="max-width:560px" novalidate>
-      <div class="note note-info">En az ${TL(S.set.minWithdraw)} çekebilirsiniz. İşlem ücreti: <b>${wdFeeTxt()}</b>. Talepler mesai saatlerinde 2-6 saatte IBAN'ınıza gönderilir. IBAN ${esc(fullName(u) || 'sizin')} adına kayıtlı olmalıdır.</div>
-      <div class="fld"><span class="lbl">Hangi hesaba?</span><div class="ibl">${IB.map((b, i) => `<label for="wi_${esc(b.id)}"><input type="radio" name="wiban" id="wi_${esc(b.id)}" value="${esc(b.id)}" ${i === 0 ? 'checked' : ''} data-change="wiban"><b>${esc(b.bank)}</b><span class="mono">${esc(maskIban(b.iban))}</span><span class="muted">${esc(b.name)}</span></label>`).join('')}<label for="wi_new"><input type="radio" name="wiban" id="wi_new" value="_new" ${IB.length ? '' : 'checked'} data-change="wiban"><b>+ Yeni IBAN</b><span class="muted">Banka hesabı ekle</span></label></div></div>
-      <div class="stack" id="wNew" ${IB.length ? 'hidden' : ''}><div class="row2"><div class="fld"><label for="w_bank">Banka</label><select class="inp" id="w_bank">${TRBANKS.map(b => `<option>${esc(b)}</option>`).join('')}</select></div><div class="fld"><label for="w_name">Hesap sahibi adı soyadı</label><input class="inp" id="w_name" value="${esc(fullName(u))}" maxlength="80"></div></div>
-        <div class="fld"><label for="w_iban">IBAN</label><input class="inp mono" id="w_iban" placeholder="TR00 0000 0000 0000 0000 0000 00" autocomplete="off"></div>${IB.length < 5 ? `<label class="chk" for="w_save"><input type="checkbox" id="w_save" checked> Bu IBAN'ı sonraki çekimler için kaydet</label>` : '<span class="muted" style="font-size:12px">En fazla 5 IBAN kaydedilebilir; bu IBAN yalnız bu talep için kullanılır.</span>'}</div>
-      <div class="fld"><label for="w_amt">Tutar (TL) · çekilebilir ${TL(u.bal)}</label><input class="inp" id="w_amt" type="number" min="${+S.set.minWithdraw || 0}" max="${+u.bal || 0}" step="0.01" required inputmode="decimal" data-change="wdcalc"></div>
-      <div class="sum wdsum" id="wdsum"><div><span class="muted">Çekilecek brüt tutar</span><b class="mono" id="wd_a">${TL(0)}</b></div><div><span class="muted">İşlem ücreti</span><b class="mono" id="wd_f">${S.set.wdFee && S.set.wdFee.on ? TL(0) : 'Ücretsiz'}</b></div>${wdTaxPct() ? `<div><span class="muted">Vergi kesintisi (%${wdTaxPct()})</span><b class="mono" id="wd_st">${TL(0)}</b></div>` : ''}<div class="tot"><span>IBAN'ınıza gönderilecek net tutar</span><b class="mono" id="wd_n">${TL(0)}</b></div></div>
-      <button class="btn btn-primary">Çekim talebi oluştur</button></form></div>`; }
+/* 0.9: adım adım (1 Tutar · 2 Banka hesabı · 3 Kontrol ve onay) — 96-arayuz09.js wdWizard; alan kimlikleri ve FORM.withdraw aynı */
+function p3WdForm(u) { return wdWizard(u); }
 function p3Cek(u) {
   const d = p3MyWd(); const tc = u.tc || null;
-  const kp = `<div class="kpis"><div class="kpi hl"><small>Çekilebilir bakiye</small><b>${TL(u.bal)}</b><span class="muted" style="font-size:12px">Satışlar ve Havale/EFT yüklemeleri</span></div><div class="kpi"><small>Sadece alışveriş</small><b>${TL(u.bonus || 0)}</b><span class="muted" style="font-size:12px">Kart, kripto, cüzdan yüklemeleri ve bonuslar</span></div></div>`;
+  /* 0.9: bakiye kutuları kalktı; çekilebilir bakiye sihirbazın 1. adımında */
   let form;
   if (u.banned) form = '<div class="note note-bad">Hesabınız askıda olduğu için para çekemezsiniz.</div>';
   else if (tc && tc.state === 'inceleme') form = `<div class="panel panel-b tcgate"><div class="tcgate-i">${ICO.shield}</div><div class="stack" style="gap:6px"><b style="font-size:16px">Kimliğiniz inceleniyor</b><span class="muted" style="font-size:13px">Nüfus (NVİ) servisine o sırada ulaşılamadığı için bilgileriniz ekibimizce elle kontrol ediliyor. Onaylanınca bildirim alacaksınız ve para çekebileceksiniz.</span></div></div>`;
@@ -55,10 +48,8 @@ function p3Cek(u) {
   else if (tcOk(u) && !p3TcFull(u)) form = tcConfirm(u);
   else form = p3WdForm(u);
   const L = d && !d.err ? (d.wd || []) : [];
-  const net = w => w.net != null ? w.net : w.amount, cut = L.some(w => r2(net(w)) !== r2(w.amount));
-  const tbl = !d ? pLoading() : d.err ? `<div class="note note-bad">${esc(d.err)}</div>` : L.length ? `<div class="panel"><div class="panel-h"><h3>Çekim taleplerim</h3></div>
-    <div class="tbl-w"><table class="tbl mcards" id="userWdTbl"><thead><tr><th>Tarih</th><th>Banka / IBAN</th><th class="num">Tutar</th>${cut ? '<th class="num">Net gönderilen</th>' : ''}<th>Durum</th></tr></thead><tbody>${L.map(w => `<tr><td style="white-space:nowrap">${dtstr(w.t)}</td><td>${esc(w.bank || '')}<div class="mono" style="font-size:12px">${esc(maskIban(w.iban))}</div></td><td class="num"><b class="mono">${TL(w.amount)}</b></td>${cut ? `<td class="num"><b class="mono">${TL(net(w))}</b>${r2(net(w)) !== r2(w.amount) ? `<div class="muted" style="font-size:11px">${[w.fee ? 'İşlem ücreti ' + TL(w.fee) : '', w.stopaj ? 'Vergi kesintisi ' + TL(w.stopaj) : ''].filter(Boolean).join(' · ')}</div>` : ''}</td>` : ''}<td>${p3WPill(w.status)}${w.why ? `<div class="muted p3why">${esc(w.why)}</div>` : ''}${w.status === 'onaylandı' && w.pt ? `<div class="muted p3why">${dtstr(w.pt)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : '';
-  return kp + form + `<div class="panel panel-b note-row"><span class="muted">Kayıtlı IBAN'larınızı <a href="#hesabim" data-act="tab" data-t="banka">Banka hesaplarım</a> sekmesinden yönetin. Kart, kripto ve cüzdanla yüklenen bakiye ile bonuslar çekilemez.</span></div>` + tbl;
+  const tbl = !d ? pLoading() : d.err ? `<div class="note note-bad">${esc(d.err)}</div>` : L.length ? wdReqs(L, p3WPill) : '';
+  return form + tbl + `<div class="panel panel-b note-row"><span class="muted">Kayıtlı IBAN'larınızı <a href="#hesabim" data-act="tab" data-t="banka">Banka hesaplarım</a> sekmesinden yönetin. Kart, kripto ve cüzdanla yüklenen bakiye ile bonuslar çekilemez.</span></div>`;
 }
 { const t0 = p2AccTabs; p2AccTabs = (u, base) => { const T = t0(u, base); if (!T.some(([k]) => k === 'cek')) { const i = T.findIndex(([k]) => k === 'hareket'); T.splice(i < 0 ? T.length : i + 1, 0, ['cek', 'Para çek']); } return T; }; }
 { const b0 = p2AccBody; p2AccBody = (u, tab) => tab === 'cek' ? p3Cek(u) : b0(u, tab); }

@@ -148,6 +148,18 @@ sh('php', ['-r', '$i=imagecreatetruecolor(1200,630); imagefill($i,0,0,imagecolor
     await shot(M, 'yonetim-etbis');
     await V.reload(); await V.waitForSelector('#ftr');
     ok('ziyaretçi alt bilgisinde ETBİS rozeti (sunucu ayarı)', await V.locator('#ftr .etbis-b').count() === 1 && (await txt(V, '#ftr')).includes('ETBIS-1234'));
+    ok('0.9 alt bilgi: doldurulan şirket künyesi görünür (unvan, MERSİS)', (await txt(V, '#ftr .ft-co')).includes('YangPazar Bilişim Ltd. Şti.') && (await txt(V, '#ftr .ft-co')).includes('0123456789012345'));
+    ok('0.9 alt bilgi: sosyal medya girilmeden simge yok; ödeme logoları var', await V.locator('#ftr .ft-soc').count() === 0 && await V.locator('#ftr .ft-pay li').count() === 4);
+    /* sosyal medya hesapları: Site ayarları › Genel (yalnız https ve hesabın kendi alan adı) */
+    await nav(M, 'yonetim/ayar/genel', 1000); await M.waitForSelector('form[data-form=social] #so_instagram');
+    await M.fill('#so_instagram', 'https://evil.example.com/x'); await M.click('form[data-form=social] .asave button.btn-primary');
+    ok('sosyal medya: yanlış alan adı reddedildi (422)', await toast(M, 'Instagram adresini'));
+    await M.fill('#so_instagram', 'https://www.instagram.com/yangpazar'); await M.fill('#so_youtube', 'https://youtube.com/@yangpazar');
+    await M.click('form[data-form=social] .asave button.btn-primary');
+    ok('sosyal medya kaydedildi (sunucu)', await toast(M, 'Sosyal medya hesapları kaydedildi') && sq("SELECT v FROM yp_settings WHERE k='social'").includes('instagram.com/yangpazar'));
+    await V.reload(); await V.waitForSelector('#ftr .ft-soc');
+    ok('ziyaretçi alt bilgisinde Instagram ve YouTube simgeleri (yalnız dolu olanlar)', await V.locator('#ftr .ft-soc a').count() === 2 && await V.locator('#ftr .ft-soc a[href="https://www.instagram.com/yangpazar"]').count() === 1);
+    await shot(V, 'alt-bilgi-tam', true);
 
     /* ---------- 5. yayına alma kontrol listesi ---------- */
     await nav(M, 'yonetim/ayar/yayin', 1200);

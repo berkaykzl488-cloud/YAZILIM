@@ -181,6 +181,83 @@ final class Site
         return $out;
     }
 
+    /* ================= sosyal medya (0.9: alt bilgideki simgeler) ================= */
+
+    /** Alt bilgide gösterilebilen hesaplar: anahtar => [etiket, izinli alan adları] */
+    const SOCIAL = [
+        'facebook' => ['Facebook', ['facebook.com', 'fb.com']],
+        'instagram' => ['Instagram', ['instagram.com']],
+        'x' => ['X (Twitter)', ['x.com', 'twitter.com']],
+        'tiktok' => ['TikTok', ['tiktok.com']],
+        'youtube' => ['YouTube', ['youtube.com', 'youtu.be']],
+        'discord' => ['Discord', ['discord.gg', 'discord.com']],
+    ];
+
+    /** settings.social → her anahtar için https adresi ya da '' */
+    public static function social(Db $db)
+    {
+        $s = Settings::get('social', $db);
+        $out = [];
+        foreach (array_keys(self::SOCIAL) as $k) {
+            $out[$k] = is_array($s) && isset($s[$k]) && is_string($s[$k]) ? $s[$k] : '';
+        }
+        return $out;
+    }
+
+    /** PUT admin/settings/social gövdesi → doğrulanmış tam kayıt. Boş = simge gizlenir. Yalnız https ve hesabın kendi alan adı. */
+    public static function socialPatch(Db $db, array $in)
+    {
+        $out = self::social($db);
+        $f = [];
+        foreach ($in as $k => $v) {
+            if (!is_string($k) || !isset(self::SOCIAL[$k])) {
+                $f[is_string($k) ? $k : '_'] = 'Bilinmeyen alan.';
+                continue;
+            }
+            $s = is_scalar($v) ? trim((string)$v) : null;
+            if ($s === null) {
+                $f[$k] = 'Geçersiz değer.';
+                continue;
+            }
+            if ($s === '') {
+                $out[$k] = '';
+                continue;
+            }
+            $host = strtolower((string)parse_url($s, PHP_URL_HOST));
+            $okHost = false;
+            foreach (self::SOCIAL[$k][1] as $h) {
+                if ($host === $h || substr($host, -strlen('.' . $h)) === '.' . $h) {
+                    $okHost = true;
+                }
+            }
+            if (strlen($s) > 200 || !yp_valid_url($s) || strtolower((string)parse_url($s, PHP_URL_SCHEME)) !== 'https' || !$okHost || preg_match('/[<>"\'\s]/', $s)) {
+                $f[$k] = self::SOCIAL[$k][0] . ' adresini https://' . self::SOCIAL[$k][1][0] . '/… biçiminde yazın.';
+                continue;
+            }
+            $out[$k] = $s;
+        }
+        if (!$in) {
+            $f['_'] = 'Değiştirilecek alan gönderilmedi.';
+        }
+        if ($f) {
+            throw HttpError::validation($f);
+        }
+        return $out;
+    }
+
+    /** Açılış verisi: alt bilgide gösterilecek dolu şirket alanları (boş alan hiç gönderilmez) */
+    public static function publicCompany(Db $db)
+    {
+        $c = Content::company($db);
+        $out = [];
+        foreach (['unvan', 'adres', 'vd', 'vkn', 'mersis', 'tel', 'email', 'kep'] as $k) {
+            if (isset($c[$k]) && trim((string)$c[$k]) !== '') {
+                $out[$k] = (string)$c[$k];
+            }
+        }
+        return $out;
+    }
+
     /* ================= ETBİS ================= */
 
     public static function etbisUrlOk($u)

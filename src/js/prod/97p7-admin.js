@@ -77,12 +77,7 @@ vPage = function (k) {
 /* fiyat widget'ı: sunucudaki /widget/yang/ (başka sitelerde iframe içinde açılabilen tek sayfa) */
 widgetCode = function (sid) { const s = sid ? srv(sid) : null; const src = siteBase() + '/widget/yang/' + (s && s.slug ? '?server=' + p7enc(s.slug) : ''); const page = shareUrl(sid ? 'server-' + sid + '-yang' : 'metin2-pvp'); const t = s ? `${s.name} yang fiyatı` : 'Metin2 yang fiyatları';
   return `<iframe src="${src}" width="320" height="${sid ? 170 : 360}" style="border:0;max-width:100%" loading="lazy" title="${esc(t)}"></iframe>\n<p style="font-size:12px"><a href="${page}">${esc(t)}</a> · ${esc(S.set.siteName)}</p>`; };
-/* alt bilgi: yasal / kurumsal sayfalar sunucudan */
-{ const f = renderFooter; renderFooter = function () { f.apply(this, arguments);
-    const col = [...document.querySelectorAll('#ftr .fgrid > div')].find(x => { const h = x.querySelector('h4'); return h && /Yardım/.test(h.textContent); }); if (!col) return;
-    const L = (P7.pages && P7.pages.length ? P7.pages : P7_PAGES.map(([k, title]) => ({ k, title }))); const ord = P7_PAGES.map(x => x[0]);
-    const pages = L.slice().sort((a, b) => ord.indexOf(a.k) - ord.indexOf(b.k));
-    col.innerHTML = `<h4>Yardım & kurumsal</h4><a href="#guvenli">Güvenli Alışveriş & SSS</a><a href="#home" data-act="ls-open">Canlı Destek</a>${pages.map(p => `<a href="#sayfa-${esc(p.k)}">${esc(p.title)}</a>`).join('')}`; }; }
+/* alt bilgi: 0.9'da sabit Kurumsal / Destek sütunları (40-views-public.js renderFooter); sayfa adresleri P7_PAGES anahtarlarıyla aynı */
 
 /* ================= Yönetim ================= */
 P_TODAY_Q.push(['partners', 'seo', 'seo', '#yonetim/seo/backlink']);
@@ -130,7 +125,7 @@ function p7Ayar(sub) {
       <div class="row3"><label class="chk" for="st_pop"><input type="checkbox" id="st_pop" ${s.popupOn ? 'checked' : ''}> Popup reklam açık</label><div class="fld"><label for="st_pd">Popup gecikmesi (sn)</label><input class="inp" type="number" min="0" max="60" step="0.5" id="st_pd" value="${esc(s.popupDelay)}"></div><div class="fld"><label for="st_sh">Destek saatleri (alt bilgide görünen kısa metin)</label><input class="inp" id="st_sh" maxlength="40" value="${esc(s.supportHours || '')}"></div></div>
       <div class="row3"><div class="fld"><label for="st_pr">Puan karşılığı (kaç puan = 1 TL)</label><input class="inp" type="number" min="1" id="st_pr" value="${esc(s.ptRate)}"></div><div class="fld"><label for="st_wa">WhatsApp destek hattı</label><input class="inp mono" id="st_wa" value="${esc(s.whatsapp || '')}" placeholder="05xx xxx xx xx"></div></div>
       <span class="muted" style="font-size:12px">Tüm değerler sunucuda denetlenir; geçersiz alan kaydedilmez ve hangi alanın hatalı olduğu gösterilir.</span></div>
-    ${aSave('Ayarları kaydet')}</form>` }; }
+    ${aSave('Ayarları kaydet')}</form>${(S.set.social = Object.assign({}, Array.isArray(d.social) ? {} : d.social || S.set.social || {}), socForm())}` }; }
 function p7Yasal() {
   const d = p7Ld('adm:pages', 'admin/pages', null, 30000); if (!d) return { body: pLoading() }; if (d.err) return { body: p7Err(d) };
   const C = d.company || {}, F = d.fields || {}, L = d.legal || {}, miss = L.missingCompany || [];

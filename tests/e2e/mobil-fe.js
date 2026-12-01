@@ -334,7 +334,10 @@ const srv = cp.spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d
       for (const r of ['home', 'metin2-tr', 'metin2-pvp', 'borsa', 'guvenli', 'hesabim']) { await nav(P, r, 700); await chk(P, r + sfx); }
       await P.evaluate(() => { ui.tab = 'ozet'; render(); }); await P.waitForTimeout(400); await chk(P, 'ozetim' + sfx); await shot(P, '20-ozetim' + sfx, true);
       await nav(P, 'borsa', 800); await shot(P, '11-borsa' + sfx, true);
-      if (!sfx) ok('390 px üst satır: "yangpazar.com" tam görünür (girişli), Mesajlar simgesi gizli', await brandOk(P) && await P.evaluate(() => { const m = document.querySelector('#hdr a.hmsg'); return !m || !m.offsetParent; }));
+      if (!sfx) ok('390 px üst satır (girişli): marka taşmadan görünür, Mesajlar (zarf) simgesi zil ile aynı satırda', await brandOk(P) && await P.evaluate(() => { const m = document.querySelector('#hdr a.hmsg'), b = document.querySelector('#hdr a[href="#bildirimler"], #hdr a[href="/bildirimler"]'); return !!(m && m.offsetParent && b) && Math.abs(m.getBoundingClientRect().top - b.getBoundingClientRect().top) < 6; }));
+      /* 0.9: Aldıklarım, Sattıklarım, Para çek, alt bilgi — 390 px yatay taşma yok */
+      for (const t of ['alis', 'satis', 'cek']) { await nav(P, 'hesabim', 300); await P.evaluate(x => { ui.tab = x; render(); }, t); await P.waitForTimeout(700); await chk(P, 'hesabim-' + t + sfx); }
+      await nav(P, 'home', 500); await P.evaluate(() => document.querySelector('#ftr').scrollIntoView()); await P.waitForTimeout(200); await chk(P, 'alt-bilgi' + sfx); await nav(P, 'borsa', 800);
       await MOB.click(P, `#bxGrid .bx-card[data-id="${X2}"] [data-act=bx-al]`); await P.waitForSelector('#modal .bx-sheet'); await chk(P, 'al-penceresi' + sfx);
       if (!sfx) { const sm = await small16(P); ok('390 px AL penceresi: tüm alanlar ≥ 16 px', sm.length === 0, sm.join(', ')); } await shot(P, '12-al-penceresi' + sfx); await P.click('#modal [data-act=close]'); await modalGone(P);
       await MOB.click(P, '#mtab [data-mtab=pazar]'); await P.waitForSelector('#modal [data-sheet=pazar]'); await chk(P, 'pazar' + sfx); await shot(P, '13-pazar' + sfx); await P.keyboard.press('Escape'); await modalGone(P);

@@ -124,30 +124,39 @@ const mock = o => fs.writeFileSync(path.join(SITE, 'storage/test_mock.json'), JS
     ok('üye kaydı: maske var, tam numara tarayıcıda yok', await Bp.evaluate(tc => { const u = me(); return u.tc.ok && u.tc.mask === '100******46' && !JSON.stringify(S).includes(tc); }, TC));
 
     /* ---------- 6. B: çekim talebi ---------- */
-    await Bp.fill('#w_amt', '600'); await Bp.click('#app form[data-form=withdraw] button.btn-primary');
-    ok('çekilebilirden fazla tutar → uyarı (kart bakiyesi çekilemez)', await toast(Bp, 'Kart, mobil ödeme'));
+    /* 0.9: adım adım — 1 Tutar · 2 Banka hesabı · 3 Onay (aynı form, aynı alan kimlikleri) */
+    const wdNext = async () => { await Bp.locator('#app form[data-form=withdraw] .wds:not([hidden]) [data-act=wd-next]').click(); await Bp.waitForTimeout(150); };
+    const wdStep = () => Bp.evaluate(() => +(document.querySelector('#app form[data-form=withdraw]') || {}).dataset.step);
+    await Bp.fill('#w_amt', '600'); await wdNext();
+    ok('1. adım: çekilebilirden fazla tutar → uyarı (kart bakiyesi çekilemez), ilerlenmez', await toast(Bp, 'Kart, mobil ödeme') && await wdStep() === 1);
+    await Bp.fill('#w_amt', '150'); await Bp.dispatchEvent('#w_amt', 'change'); await Bp.waitForTimeout(150);
+    ok('özet: net tutar (ücretsiz)', (await txt(Bp, '#wd_n')).replace(/\s/g, '').includes('150,00'));
+    await wdNext(); ok('2. adım: banka hesabı', await wdStep() === 2);
     await Bp.selectOption('#w_bank', { index: 1 });
     ok('hesap sahibi adı üyenin adıyla dolu', (await Bp.inputValue('#w_name')) === 'Bora Alıcı');
-    await Bp.fill('#w_iban', 'TR33 0006 1005 1978 6457 8413 26'); await Bp.fill('#w_amt', '150'); await Bp.dispatchEvent('#w_amt', 'change'); await Bp.waitForTimeout(150);
-    ok('özet: net tutar (ücretsiz)', (await txt(Bp, '#wd_n')).replace(/\s/g, '').includes('150,00'));
-    await Bp.click('#app form[data-form=withdraw] button.btn-primary');
-    ok('talep alındı: toast + "Çekim taleplerim" satırı', await toast(Bp, 'Çekim talebiniz alındı') && await until(Bp, () => { const t = document.querySelector('#userWdTbl'); return t && /Bekliyor/.test(t.textContent); }));
+    await Bp.fill('#w_iban', 'TR33 0006 1005 1978 6457 8413 26'); await wdNext();
+    ok('3. adım: kontrol ve onay özeti (net, IBAN, hesap sahibi)', await wdStep() === 3 && /150,00/.test(await txt(Bp, '#wdRev')) && /TR33 0006/.test(await txt(Bp, '#wdRev')) && /Bora Alıcı/.test(await txt(Bp, '#wdRev')));
+    await Bp.click('#app form[data-form=withdraw] button[type=submit]');
+    ok('talep alındı: toast + "Çekim taleplerim" kartı ve zaman çizelgesi', await toast(Bp, 'Çekim talebiniz alındı') && await until(Bp, () => { const t = document.querySelector('#userWdTbl'); return t && /Bekliyor/.test(t.textContent) && /Talep alındı/.test(t.textContent) && /İnceleniyor/.test(t.textContent); }));
     ok('bakiye 150 düştü, IBAN kaydedildi (maskeli)', sq(`SELECT cash FROM yp_wallets WHERE user_id=(SELECT id FROM yp_users WHERE name='${UB.name}')`) === '35000' && sq('SELECT COUNT(*) FROM yp_user_ibans') === '1');
     await shot(Bp, 'uye-cekim-talebi');
     await Bp.reload(); await cekTab(Bp);
-    await Bp.fill('#w_amt', '60'); await Bp.click('#app form[data-form=withdraw] button.btn-primary');
-    ok('kayıtlı IBAN ile ikinci talep', await toast(Bp, 'Çekim talebiniz alındı') && await until(Bp, () => document.querySelectorAll('#userWdTbl tbody tr').length === 2));
+    await Bp.fill('#w_amt', '60'); await wdNext(); await wdNext(); await Bp.click('#app form[data-form=withdraw] button[type=submit]');
+    ok('kayıtlı IBAN ile ikinci talep (adım 2\'de kayıtlı hesap seçili)', await toast(Bp, 'Çekim talebiniz alındı') && await until(Bp, () => document.querySelectorAll('#userWdTbl .wdreq').length === 2));
     const noEgp = await pcall(Bp, 'GET', 'admin/withdrawals/w1/egp');
     ok('üye pusula API\'sine erişemez (403)', noEgp.http === 403);
 
-    /* ---------- 7. yönetici: tablo, kopyalama, onay ---------- */
+    /* ---------- 7. yönetici: liste → İncele → adım adım (kontrol, gönder, sonuç), kopyalama, onay ---------- */
     await go(M, 'yonetim/cekim/talepler', 900); await M.waitForSelector('.wdtbl tbody tr');
     const head = await M.locator('.wdtbl thead').innerText();
-    ok('tablo sütunları: Tarih, Üye, Banka & Hesap Sahibi, IBAN, Durum & e-Gider Pusulası, Gönderilecek Net, Mal / Hizmet Açıklaması, İşlem',
-      ['Tarih', 'Üye', 'Banka & Hesap Sahibi', 'IBAN', 'Durum & e-Gider Pusulası', 'Gönderilecek Net', 'Mal / Hizmet Açıklaması', 'İşlem'].every(h => head.toLocaleLowerCase('tr-TR').includes(h.toLocaleLowerCase('tr-TR'))), head);
-    ok('iki bekleyen talep, tam IBAN görünür', await M.locator('.wdtbl tbody tr.pend').count() === 2 && (await txt(M, '.wdtbl')).includes('TR33 0006'));
-    const row = M.locator('.wdtbl tbody tr.pend').first();
-    const descBtn = row.locator('button.cpy.big'); ok('görünür "📋 Açıklamayı Kopyala" düğmesi', await descBtn.isVisible() && (await descBtn.textContent()).includes('Açıklamayı Kopyala'));
+    ok('liste sütunları: Tarih, Üye, Banka / hesap sahibi, Gönderilecek net, Durum', ['Tarih', 'Üye', 'Banka / hesap sahibi', 'Gönderilecek net', 'Durum'].every(h => head.toLocaleLowerCase('tr-TR').includes(h.toLocaleLowerCase('tr-TR'))), head);
+    ok('iki bekleyen talep, her birinde "İncele"', await M.locator('.wdtbl tbody tr.pend').count() === 2 && await M.locator('.wdtbl tbody tr.pend [data-act=wd-open]').count() === 2);
+    await shot(M, 'yonetim-cekim-liste');
+    const firstId = await M.locator('.wdtbl tbody tr.pend [data-act=wd-open]').first().getAttribute('data-id');
+    await M.locator('.wdtbl tbody tr.pend [data-act=wd-open]').first().click(); await M.waitForSelector('.wdadm');
+    const row = M.locator('.wdadm');
+    ok('inceleme: 3 adım, tam IBAN, kimlikteki ad ve hesap sahibi', /Bilgileri kontrol et[\s\S]*bankadan gönderin[\s\S]*Sonucu kaydedin/.test(await txt(M, '.wdadm')) && (await txt(M, '.wdadm')).includes('TR33 0006') && (await txt(M, '.wdadm')).includes('Bora Alıcı'));
+    const descBtn = row.locator('button.cpy.big'); ok('görünür "Açıklamayı Kopyala" düğmesi', await descBtn.isVisible() && (await descBtn.textContent()).includes('Açıklamayı Kopyala'));
     const wantDesc = await descBtn.getAttribute('data-v');
     await descBtn.click(); await M.waitForTimeout(300);
     const clip = await M.evaluate(() => navigator.clipboard.readText().catch(() => ''));
@@ -159,14 +168,15 @@ const mock = o => fs.writeFileSync(path.join(SITE, 'storage/test_mock.json'), JS
     await row.locator('button.cpy[data-ck$=":net"]').click(); await M.waitForTimeout(200);
     ok('Net kopyalama: virgüllü tutar', /^(150|60),00$/.test(await M.evaluate(() => window.ypLastCopy)));
     await shot(M, 'yonetim-cekim-talepler');
-    const firstId = await row.locator('[data-act=wd-ok]').getAttribute('data-id');
     await row.locator('[data-act=wd-ok]').click(); await cfm(M);
     ok('"Gönderildi & Pusula Kes": belge kesildi', await toast(M, 'e-Gider Pusulası kesildi'));
     const no = sq(`SELECT egp_no FROM yp_withdrawals WHERE id=${firstId.slice(1)}`);
     ok('belge no YGP' + new Date().getFullYear() + '000000001', no === 'YGP' + new Date().getFullYear() + '000000001', no);
     await go(M, 'yonetim/cekim/talepler?f=tumu', 900);
-    ok('tabloda belge rozeti', await until(M, n => document.querySelector('.wdtbl') && document.querySelector('.wdtbl').textContent.includes(n), no));
-    await M.locator(`.wdtbl [data-act=egp-view][data-id=${firstId}]`).first().click();
+    ok('listede belge rozeti', await until(M, n => document.querySelector('.wdtbl') && document.querySelector('.wdtbl').textContent.includes(n), no));
+    await M.locator(`.wdtbl [data-act=wd-open][data-id=${firstId}]`).first().click(); await M.waitForSelector('.wdadm [data-act=egp-view]');
+    ok('onaylanan talep: 3. adım "Gönderildi" ve belge numarası', /Gönderildi/.test(await txt(M, '.wdadm')) && (await txt(M, '.wdadm')).includes(no));
+    await M.locator(`.wdadm [data-act=egp-view][data-id=${firstId}]`).first().click();
     ok('pusula görünümü: TAM T.C. kimlik no (maske değil), ad soyad, telefon', await until(M, tc => { const d = document.querySelector('#egpDocArea'); return d && d.textContent.includes(tc); }, TC)
       && !(await txt(M, '#egpDocArea')).includes('100******46') && (await txt(M, '#egpDocArea')).includes('Bora Alıcı') && (await txt(M, '#egpDocArea')).includes('0544 222 33 44'));
     ok('pusula açılışı audit\'e yazıldı', +sq("SELECT COUNT(*) FROM yp_audit_log WHERE action='egp_view'") >= 1);
@@ -174,7 +184,8 @@ const mock = o => fs.writeFileSync(path.join(SITE, 'storage/test_mock.json'), JS
     await M.click('#modal [data-act=close]');
     /* red → iade */
     await go(M, 'yonetim/cekim/talepler?f=bekliyor', 800);
-    await M.locator('.wdtbl tbody tr.pend [data-act=wd-no]').first().click();
+    await M.locator('.wdtbl tbody tr.pend [data-act=wd-open]').first().click(); await M.waitForSelector('.wdadm [data-act=wd-no]');
+    await M.locator('.wdadm [data-act=wd-no]').first().click();
     await M.waitForSelector('#modal form[data-form=p3wdno]'); await M.click('#modal form[data-form=p3wdno] button.btn-bad');
     ok('red: toast, tutar iade', await toast(M, 'reddedildi') && await until(M, () => true) && sq(`SELECT cash FROM yp_wallets WHERE user_id=(SELECT id FROM yp_users WHERE name='${UB.name}')`) === '35000');
     /* ayarlar */
@@ -229,7 +240,7 @@ const mock = o => fs.writeFileSync(path.join(SITE, 'storage/test_mock.json'), JS
     await P.evaluate(() => document.querySelector('#hdr [data-act=theme]').click()); await cekTab(P); await chk('hesabim/cek-light'); await shot(P, 'mobil-para-cek-gunduz-390'); await P.evaluate(() => document.querySelector('#hdr [data-act=theme]').click());
     await go(P, 'hesabim', 300); await MOB.hsLogout(P); await toast(P, 'Çıkış yapıldı');
     await login(P, 'Yonetici', APW); await modalGone(P);
-    for (const r of ['yonetim/cekim/talepler?f=tumu', 'yonetim/cekim/ayarlar', 'yonetim/muhasebe/rapor', 'yonetim/muhasebe/egider', 'yonetim/entegrasyon']) { await go(P, r, 900); await chk(r); }
+    for (const r of ['yonetim/cekim/talepler?f=tumu', 'yonetim/cekim/talepler?f=tumu&id=w1', 'yonetim/cekim/ayarlar', 'yonetim/muhasebe/rapor', 'yonetim/muhasebe/egider', 'yonetim/entegrasyon']) { await go(P, r, 900); await chk(r); }
     await go(P, 'yonetim/cekim/talepler?f=tumu', 800); await shot(P, 'mobil-yonetim-cekim-390');
     await go(P, 'yonetim/entegrasyon', 800); await shot(P, 'mobil-entegrasyon-390');
     await P.evaluate(() => document.querySelector('[data-act=theme]').click()); await go(P, 'yonetim/cekim/talepler?f=tumu', 800); await chk('cekim-light'); await shot(P, 'mobil-yonetim-cekim-gunduz-390');
