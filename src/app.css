@@ -2438,6 +2438,8 @@ div.hs-ti{cursor:default}.hs-ti:hover{background:var(--surface-2)}div.hs-ti:hove
 .egp9-env{gap:16px;flex-wrap:wrap;min-height:40px;align-items:center}
 .egp9-ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
 .egp9 textarea{font-family:inherit;line-height:1.5}
+.phone.wa{background:#e7f8de;color:#111b21;border-radius:10px;padding:8px 10px}.phone.wa small{color:#56656d}
+:root[data-theme="dark"] .phone.wa{background:#1f3b2c;color:#e9edef}:root[data-theme="dark"] .phone.wa small{color:#9fb0b6}
 .n9pol td,.n9pol th{vertical-align:top}
 .n9pol .n9m{display:none}
 .n9dev>div{display:flex;justify-content:space-between;gap:10px;align-items:center}

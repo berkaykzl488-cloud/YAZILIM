@@ -2442,6 +2442,8 @@ div.hs-ti{cursor:default}.hs-ti:hover{background:var(--surface-2)}div.hs-ti:hove
 .egp9-env{gap:16px;flex-wrap:wrap;min-height:40px;align-items:center}
 .egp9-ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
 .egp9 textarea{font-family:inherit;line-height:1.5}
+.phone.wa{background:#e7f8de;color:#111b21;border-radius:10px;padding:8px 10px}.phone.wa small{color:#56656d}
+:root[data-theme="dark"] .phone.wa{background:#1f3b2c;color:#e9edef}:root[data-theme="dark"] .phone.wa small{color:#9fb0b6}
 .n9pol td,.n9pol th{vertical-align:top}
 .n9pol .n9m{display:none}
 .n9dev>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -2849,8 +2851,8 @@ function mailAdmin(){ const M=S.mail, st=S.set;
   <div class="panel panel-b stack"><div class="eyebrow">E-posta gönderimi (SMTP)</div><div class="note note-info">Canlı sitede e-postalar sunucudan SMTP ile (PHPMailer) gönderilir; şifre sunucuda saklanır. Demo, gönderilecek e-postaları aşağıdaki kayıtlara yazar.</div>
     <div class="row3"><label class="chk" for="ml_on"><input type="checkbox" id="ml_on" ${M.on?'checked':''}> E-posta gönderimi açık</label><div class="fld"><label for="ml_fn">Gönderen adı</label><input class="inp" id="ml_fn" value="${esc(M.fromName)}" data-change="mailprev"></div><div class="fld"><label for="ml_fr">Gönderen adresi</label><input class="inp mono" id="ml_fr" type="email" value="${esc(M.from)}" data-change="mailprev"></div></div>
     <div class="row3"><div class="fld"><label for="ml_h">SMTP sunucusu</label><input class="inp mono" id="ml_h" value="${esc(M.host)}" placeholder="smtp.gmail.com"></div><div class="row2"><div class="fld"><label for="ml_p">Port</label><input class="inp mono" id="ml_p" type="number" value="${M.port}"></div><div class="fld"><label for="ml_sc">Güvenlik</label><select class="inp" id="ml_sc">${[['tls','TLS'],['ssl','SSL'],['','Yok']].map(([k,v])=>`<option value="${k}" ${M.sec===k?'selected':''}>${v}</option>`).join('')}</select></div></div><div class="row2"><div class="fld"><label for="ml_u">Kullanıcı</label><input class="inp mono" id="ml_u" value="${esc(M.user)}"></div><div class="fld"><label for="ml_pw">Şifre</label><input class="inp mono" id="ml_pw" type="password" value="${esc(M.pass)}"></div></div></div></div>
-  <div class="note note-info"><b>Doğrulama kodları:</b> Kod, üyenin profilinde seçtiği yönteme göre gider (E-posta veya SMS). Üye seçmediyse 2 adımlı doğrulama kapalıdır.</div>
-  <div class="note note-info">E-posta ve SMS metinlerini <a href="#yonetim/sms/sablonlar"><b>Mesaj şablonları</b></a> sekmesinden düzenleyin. Gönderilen e-postalar <a href="#yonetim/sms/kayitlar">Gönderim kayıtları</a> sekmesinde.</div>
+  <div class="note note-info"><b>Doğrulama kodları:</b> Kod, üyenin profilinde seçtiği yönteme göre gider (WhatsApp, SMS veya e-posta); o kanal kapalıysa <a href="#yonetim/sms/kanallar">Bildirim kanalları</a>'ndaki sıra kullanılır. Üye seçmediyse 2 adımlı doğrulama kapalıdır.</div>
+  <div class="note note-info">E-posta, WhatsApp ve SMS metinlerini <a href="#yonetim/sms/sablonlar"><b>Mesaj şablonları</b></a> sekmesinden düzenleyin. Gönderilen e-postalar <a href="#yonetim/sms/kayitlar">Gönderim kayıtları</a> sekmesinde.</div>
   ${aSave('E-posta ayarlarını kaydet')}</form>
   <form class="panel panel-b stack" data-form="mailtest"><div class="eyebrow">Deneme e-postası gönder</div><div class="row3" style="align-items:end"><div class="fld"><label for="mt_to">E-posta adresi</label><input class="inp mono" id="mt_to" type="email" required placeholder="ornek@mail.com"></div><div class="fld"><label for="mt_tp">Şablon</label><select class="inp" id="mt_tp">${Object.entries(MAILEV).map(([k,[v]])=>`<option value="${k}">${v}</option>`).join('')}</select></div><button class="btn btn-sm">Gönder</button></div></form>
   `; }
@@ -2861,18 +2863,6 @@ const tplHasSms = k => !!SMSEV[k] || ['ad','raffle','ticket'].includes(k);
 const smsDef = k => SMSDEF[k] || ({ad:'{site}: Reklam başvurunuz hakkında: {mesaj}',raffle:'{site}: Tebrikler! Çekilişi kazandınız. Ayrıntılar hesabınızda.',ticket:'{site}: Çekiliş biletiniz hesabınıza eklendi.'})[k] || '{site}: {mesaj}';
 const SMSDEF={tfa:'{site} doğrulama kodunuz: {kod}. Kodu kimseyle paylaşmayın.',order_new:'{site}: #{no} siparişiniz alındı ({tutar}). Ödemeniz havuzda güvende; satıcı hazır olunca haber vereceğiz.',sold:'{site}: "{ilan}" satıldı (#{no}). Teslimat: {teslimat}. Siparişi açıp teslim edin.',ready:'{site}: #{no} siparişiniz teslime hazır! {teslimat}. Lütfen oyunda bekleyin.',delivered:'{site}: #{no} teslim edildi. Ürünü kontrol edip onaylayın; {saat} saat içinde otomatik onaylanır.',autosoon:'{site}: #{no} siparişiniz 1 saat sonra otomatik onaylanacak. Ürünü almadıysanız hemen itiraz edin.',completed:'{site}: #{no} siparişiniz tamamlandı. Teşekkür ederiz!',confirmed:'{site}: #{no} onaylandı, {tutar} bakiyenize geçti.',refund:'{site}: #{no} siparişiniz iptal edildi, {tutar} bakiyenize iade edildi.',cancel_s:'{site}: #{no} siparişi iptal edildi. Bu sipariş için teslimat yapmayın.',dispute:'{site}: #{no} siparişinde itiraz açıldı. Tutar havuzda bekletiliyor.',dispute_done:'{site}: #{no} itirazı sonuçlandı: {durum}.',stock_out:'{site}: "{ilan}" ilanınızın stoğu bitti, ilan yayından kalktı.',deposit_ok:'{site}: Bakiyenize {tutar} yüklendi.',withdraw_req:'{site}: {tutar} çekim talebiniz alındı. 2-6 saat içinde gönderilir.',withdraw:'{site}: {tutar} IBAN\'ınıza gönderildi.',withdraw_no:'{site}: Çekim talebiniz reddedildi, {tutar} bakiyenize iade edildi.',ep_code:'{site}: {ep} EP kodunuz hazır. Kodu Hesabım > EP kodlarım bölümünde görebilirsiniz.',tc_ok:'{site}: Kimliğiniz doğrulandı, artık para çekebilirsiniz.',pass:'{site}: Hesap şifreniz değiştirildi. Siz yapmadıysanız hemen bize ulaşın.',borsa:'{site}: Borsa siparişiniz #{no}: {durum}.',call:'{site} borsa #{no}: {mesaj}',direct:'{site} üyesi {gonderen}: {mesaj}'};
 const TPLVARS={'{site}':'Site adı','{ad}':'Üye adı','{no}':'Sipariş no','{ilan}':'İlan adı','{tutar}':'Tutar','{teslimat}':'Teslimat bilgisi (karakter · kanal · yer)','{saat}':'Otomatik onay süresi','{ep}':'EP miktarı','{kod}':'Kod','{durum}':'Durum / neden','{gonderen}':'Gönderen üye','{mesaj}':'Bildirim metni'};
-function tplAdmin(){ const K=TPLK(); const k=K.includes(ui.tplk)?ui.tplk:K[0]; const M=S.mail, SM=S.sms; const info=MAILEV[k]||SMSEV[k]; const T=M.tpl[k]||{};
-  const ms=T.s||MAILSUB[k]||'{site}', mb=T.b||mailDefBody(k), sb=SM.tpl[k]||smsDef(k);
-  return `<div class="tpled"><div class="panel tpl-list"><div class="panel-h"><h3>Şablonlar</h3></div>${K.map(x=>`<button class="${x===k?'on':''}" data-act="tplk" data-k="${x}"><b>${esc(tplName(x))}</b><span>${tplHasMail(x)?`<i class="${M.ev[x]?'ok':''}">E-posta ${M.ev[x]?'açık':'kapalı'}</i>`:''}${tplHasSms(x)?`<i class="${SM.ev[x]?'ok':''}">SMS ${SM.ev[x]?'açık':'kapalı'}</i>`:''}</span></button>`).join('')}</div>
-  <form class="panel tpl-form" data-form="tplsave" data-k="${k}"><div class="panel-h" style="flex-wrap:wrap"><div><h3>${esc(tplName(k))}</h3><span class="muted" style="font-size:12px"><b>Ne zaman:</b> ${info[1]} · <b>Kime:</b> ${info[2]}</span></div><div class="hstack"><button type="button" class="btn btn-sm" data-act="tpldef" data-k="${k}">Varsayılana döndür</button></div></div>
-    <div class="panel-b stack">
-      <div class="tplvars"><span class="muted">Değişken ekle (imlecin olduğu yere):</span>${Object.entries(TPLVARS).map(([v,l])=>`<button type="button" class="chip" data-act="tpvar" data-v="${v}" title="${l}">${v}</button>`).join('')}</div>
-      ${tplHasMail(k)?`<section class="tplsec"><div class="tplsec-h"><b>E-posta</b><label class="chk" for="tp_me"><input type="checkbox" id="tp_me" ${M.ev[k]?'checked':''}> Gönderilsin</label></div>
-        <div class="tplgrid"><div class="stack" style="gap:8px;min-width:0"><div class="fld"><label for="tp_ms">Konu</label><input class="inp" id="tp_ms" value="${esc(ms)}" data-change="tplprev"></div><div class="fld"><label for="tp_mb">Metin</label><textarea class="inp" id="tp_mb" rows="9" data-change="tplprev">${esc(mb)}</textarea></div></div><div id="tpv_m">${mailPreview(ms,mb)}</div></div></section>`:''}
-      ${tplHasSms(k)?`<section class="tplsec"><div class="tplsec-h"><b>SMS</b><label class="chk" for="tp_se"><input type="checkbox" id="tp_se" ${SM.ev[k]?'checked':''}> Gönderilsin</label></div>
-        <div class="tplgrid"><div class="fld" style="min-width:0"><label for="tp_sb">SMS metni</label><textarea class="inp" id="tp_sb" rows="4" data-change="tplprev">${esc(sb)}</textarea><span class="muted" style="font-size:11.5px">Türkçe karakter içeren SMS 70, içermeyen 160 karakterde bir parça sayılır.</span></div><div id="tpv_s">${smsPreview(sb)}</div></div></section>`:''}
-    </div>${aSave('Şablonu kaydet')}</form></div>`; }
-function mailLogPanel(){ const L=(S.mailLog||[]).slice(0,30); return `<div class="panel"><div class="panel-h"><h3>E-posta kayıtları</h3><span class="muted" style="font-size:12px">${(S.mailLog||[]).length} e-posta</span></div>${L.length?`<div class="tbl-w"><table class="tbl mcards"><thead><tr><th>Tarih</th><th>Alıcı</th><th>Konu / mesaj</th><th>Durum</th></tr></thead><tbody>${L.map(m=>`<tr><td style="white-space:nowrap">${dtstr(m.t)}</td><td><b>${esc(user(m.u).name)}</b><div class="muted" style="font-size:11.5px">${esc(m.to)}</div></td><td><b>${esc(m.sub)}</b><div style="font-size:12.5px;white-space:pre-line">${esc(m.x)}</div></td><td><span class="pill ${/Kapalı/.test(m.status||'')?'p-iade':'p-tamam'}">${esc(m.status||'Gönderildi')}</span></td></tr>`).join('')}</tbody></table></div>`:emptyBox('Kayıt yok','')}</div>`; }
 /* 2 adımlı doğrulama — canlı sitede kod sunucuda üretilir ve SMS/e-posta sağlayıcısıyla gönderilir */
 let TFA=null, TFAT=null;
 function tfaSend(){ const u=user(TFA.u); TFA.code=String(Math.floor(100000+Math.random()*900000)); TFA.exp=now()+3*60000; TFA.sent=now(); TFA.tries=0;
@@ -5137,7 +5127,7 @@ function admNavHtml(P){ const G=admGrpState();
     return `<div class="asb-g ${open?'':'shut'} ${cur?'cur':''}" data-g="${esc(g.g)}"><button type="button" class="asb-gh" data-act="adm-grp" data-g="${esc(g.g)}" aria-expanded="${open}"><span class="asb-gic">${admIco(g.g)}</span><span class="asb-gt">${esc(g.g)}</span>${sum?`<span class="nb">${sum}</span>`:''}<span class="asb-chev">${ADM_ICO.chev}</span></button><div class="asb-l">${its.map(li).join('')}</div></div>`; }).join(''); }
 const admCmdBox = (id,mob) => `<div class="acmd" data-cmd><span class="acmd-ic">${ADM_ICO.q}</span><input class="acmd-in" id="${id}" type="search" placeholder="Bölüm, üye, sipariş no, borsa no, e-Gider no…" aria-label="Komut araması: bölüm, üye, sipariş, borsa veya e-Gider no" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${id}_pop" aria-autocomplete="list">${mob?'':'<kbd>Ctrl K</kbd>'}<div class="acmd-pop" id="${id}_pop" role="listbox"></div></div>`;
 function aSubs(it,cur){ const L=admSubs(it); if(L.length<2) return '';
-  return `<nav class="asub" aria-label="${esc(it.l)} alt bölümleri">${L.map(s=>{ const on=s.s===cur; const extra=it.k==='server'?` data-act="sv-sec" data-s="${s.s}"`:it.k==='sms'?` data-act="ntab" data-t="${({sablonlar:'tpl',eposta:'mail',sms:'sms',kayitlar:'log'})[s.s]}"`:''; const cnt=it.k==='server'?`<span class="chip">${S.servers.filter(x=>x.sec===s.s).length}</span>`:admBadge(it,s); return `<a href="#${admHash(it.k,s.s)}" class="${on?'on':''}" ${on?'aria-current="page"':''}${extra}>${esc(s.l)}${cnt}</a>`; }).join('')}</nav>`; }
+  return `<nav class="asub" aria-label="${esc(it.l)} alt bölümleri">${L.map(s=>{ const on=s.s===cur; const extra=it.k==='server'?` data-act="sv-sec" data-s="${s.s}"`:it.k==='sms'?` data-act="ntab" data-t="${({sablonlar:'tpl',eposta:'mail',whatsapp:'wa',sms:'sms',kanallar:'ch',kayitlar:'log'})[s.s]}"`:''; const cnt=it.k==='server'?`<span class="chip">${S.servers.filter(x=>x.sec===s.s).length}</span>`:admBadge(it,s); return `<a href="#${admHash(it.k,s.s)}" class="${on?'on':''}" ${on?'aria-current="page"':''}${extra}>${esc(s.l)}${cnt}</a>`; }).join('')}</nav>`; }
 function aPage(o){ return `<section class="apage"><div class="aph"><div><h1>${esc(o.title)}</h1>${o.desc?`<p>${o.desc}</p>`:''}</div>${o.actions?`<div class="aph-r">${o.actions}</div>`:''}</div>${o.subs||''}${o.body}</section>`; }
 function aChips(act,cur,L){ return `<div class="afchips" role="group">${L.map(([k,l,n])=>`<button type="button" class="afchip ${cur===k?'on':''}" data-act="${act}" data-f="${esc(k)}" aria-pressed="${cur===k}">${esc(l)}${n!=null?` <b>${n}</b>`:''}</button>`).join('')}</div>`; }
 function aFilter(o){ return `<div class="afbar">${o.q!==undefined?`<form class="afq" data-form="asearch" role="search">${ADM_ICO.q}<input class="inp" id="aq" type="search" value="${esc(o.q||'')}" placeholder="${esc(o.ph||'Ara')}" autocomplete="off" aria-label="${esc(o.ph||'Ara')}">${o.q?'<button type="button" class="afq-x" data-act="aq-clear" aria-label="Aramayı temizle">'+ADM_ICO.x+'</button>':''}</form>`:''}${o.chips||''}${o.extra||''}${o.right?`<div class="afbar-r">${o.right}</div>`:''}</div>`; }
@@ -5440,16 +5430,8 @@ function vAdmin(P){
       <div class="fld"><label for="sp_off">Kapalıyken gösterilen mesaj</label><textarea class="inp" id="sp_off" style="min-height:60px">${esc(S.support.offline)}</textarea></div>
       <div class="fld"><label for="sp_can">Hazır yanıtlar (her satır: Başlık | Metin)</label><textarea class="inp" id="sp_can">${esc(S.support.canned.map(c=>c[0]+' | '+c[1]).join('\n'))}</textarea></div><span class="muted" style="font-size:12.5px">Sitenin alt bilgisinde görünen kısa "Destek saatleri" metni ayrıdır: <a href="#yonetim/ayar/genel">Site ayarları › Genel</a></span></div>${aSave('Destek ayarlarını kaydet')}</form>`;
   }
-  if(t==='sms'){ const s=S.sms;
-    b=`<form class="stack" data-form="smsset"><div class="panel panel-b stack"><div class="eyebrow">SMS sağlayıcı</div><div class="note note-info">Canlı sitede bu bilgiler sunucuda saklanır ve sağlayıcının API'si sunucudan çağrılır. Demo, gönderilecek mesajları aşağıdaki kayıtlara yazar.</div>
-      <div class="row3"><label class="chk" for="sm_on"><input type="checkbox" id="sm_on" ${s.on?'checked':''}> SMS gönderimi açık</label><div class="fld"><label for="sm_p">Sağlayıcı</label><select class="inp" id="sm_p">${['NetGSM','İleti Merkezi','Verimor','Mutlucell','Twilio'].map(p=>`<option ${s.provider===p?'selected':''}>${p}</option>`).join('')}</select></div><div class="fld"><label for="sm_h">Başlık (gönderen adı)</label><input class="inp mono" id="sm_h" value="${esc(s.header)}" data-change="smsprev"></div></div>
-      <div class="row3"><div class="fld"><label for="sm_u">API kullanıcı adı</label><input class="inp mono" id="sm_u" value="${esc(s.user)}"></div><div class="fld"><label for="sm_pw">API şifresi</label><input class="inp mono" id="sm_pw" type="password" value="${esc(s.pass)}"></div><div class="fld"><label for="sm_up">Üyeden üyeye SMS ücreti (TL)</label><input class="inp" id="sm_up" type="number" step="0.5" min="0" value="${s.userPrice}"></div></div></div>
-      <div class="note note-info">SMS metinlerini <a href="#yonetim/sms/sablonlar"><b>Mesaj şablonları</b></a> sekmesinden düzenleyin.</div>
-      ${aSave('SMS ayarlarını kaydet')}</form>
-      <form class="panel panel-b stack" data-form="smstest"><div class="eyebrow">Deneme SMS'i gönder</div><div class="row3" style="align-items:end"><div class="fld"><label for="st_to">Telefon</label><input class="inp mono" id="st_to" placeholder="05xx xxx xx xx" required></div><div class="fld"><label for="st_tp">Şablon</label><select class="inp" id="st_tp">${Object.entries(SMSEV).map(([k,[v]])=>`<option value="${k}">${v}</option>`).join('')}</select></div><button class="btn btn-sm">Gönder</button></div></form>
-`; B.sms=b;
-      B.kayitlar=`${mailLogPanel()}<div class="panel"><div class="panel-h"><h3>SMS kayıtları</h3><span class="muted" style="font-size:12px">${S.smsLog.length} mesaj</span></div>${S.smsLog.length?`<div class="tbl-w"><table class="tbl mcards"><thead><tr><th>Tarih</th><th>Alıcı</th><th>Mesaj</th><th>Durum</th></tr></thead><tbody>${S.smsLog.slice(0,60).map(m=>`<tr><td style="white-space:nowrap">${dtstr(m.t)}</td><td><b>${esc(user(m.u).name)}</b><div class="mono muted" style="font-size:11.5px">${esc(m.to)}</div></td><td>${esc(m.x)}</td><td><span class="pill p-tamam">${esc(m.status)}</span></td></tr>`).join('')}</tbody></table></div>`:emptyBox('Kayıt yok','')}</div>`; }
-  if(t==='sms'){ B.sablonlar=tplAdmin(); B.eposta=mailAdmin(); b=''; }
+  // E-posta, WhatsApp & SMS: sayfalar demo/notify.js (n9DemoPages), görünüm 63-notify-ui.js; canlıda prod/98n-notify.js bu bölümü kendisi çizer
+  if(t==='sms'){ if(typeof n9DemoPages==='function') Object.assign(B,n9DemoPages(sub)); b=''; }
   if(t==='calisan'){ const ST_=S.users.filter(u=>u.staff); const meA=me().admin;
     const boxes=(pre,has)=>`<div class="pgrps">${PERM_GROUPS.map(([g,K])=>`<fieldset class="pgrp"><legend>${esc(g)}</legend>${K.filter(k=>PERMS[k]).map(k=>{ const dis=!meA&&!can(k); return `<label class="chk ${dis?'dis':''}" for="${pre}${k}"><input type="checkbox" id="${pre}${k}" ${has(k)?'checked':''} ${dis?'disabled':''}> ${PERMS[k]}</label>`; }).join('')}</fieldset>`).join('')}</div>${meA?'':'<span class="muted" style="font-size:12px">Yalnız kendi sahip olduğunuz yetkileri verebilir veya kaldırabilirsiniz.</span>'}`;
     const roles=pre=>`<div class="hstack proles"><span class="muted" style="font-size:12px">Hazır rol:</span>${Object.entries(PERM_ROLES).map(([k,[l]])=>`<button type="button" class="btn btn-sm" data-act="perm-role" data-r="${k}" data-p="${pre}">${l}</button>`).join('')}</div>`;
@@ -5740,6 +5722,147 @@ function exDetail(o){
     <details class="exlog"><summary>İşlem geçmişi (${o.log.length})</summary><div class="feed" style="margin-top:8px">${o.log.slice().reverse().map(e=>`<div><span>${esc(e.x)}</span><time>${dtstr(e.t)}</time></div>`).join('')}</div></details>
   </div></div>`;
 }
+/* ================== 0.9 bildirim ekranları — paylaşılan görünüm (demo + canlı) ==================
+   Yönetim › E-posta, WhatsApp & SMS sayfalarının ve Hesabım › 2 adımlı doğrulama panelinin HTML'i burada; veriyi
+   canlıda prod/97-p0b-views.js, prod/97p6-comm.js, prod/98n-notify.js (sunucu), demoda demo/notify.js (yerel S) verir.
+   Yalnız çizim: ağ çağrısı, durum değişikliği yok. CSP: satır içi işleyici yok (data-act / data-form / data-change).        */
+/* ---------------- WhatsApp (Meta Cloud API) formu, gönderim kayıtları — eskiden prod/97-p0b-views.js ---------------- */
+let P_WACHK=null; // WhatsApp bağlantı testi sonucu {ok,name,number,quality} | {ok:false,error}
+const pSec = (id,label,val,hint) => `<div class="fld"><label for="${id}">${label}</label><input class="inp mono" id="${id}" type="password" autocomplete="new-password" value="" placeholder="${val?'Kayıtlı · değiştirmek için yeni değeri yazın':'Girilmedi'}">${val?`<span class="muted" style="font-size:12px">Kayıtlı: <span class="mono">${esc(val)}</span></span>`:hint?`<span class="muted" style="font-size:12px">${hint}</span>`:''}</div>`;
+const pWaTpl = (id,label,val,ph,hint) => `<div class="fld"><label for="${id}">${label}</label><input class="inp mono" id="${id}" value="${esc(val||'')}" placeholder="${esc(ph||'')}" autocomplete="off" spellcheck="false">${hint?`<span class="muted" style="font-size:12px">${hint}</span>`:''}</div>`;
+const pWaLang = (id,val) => `<div class="fld"><label for="${id}">Şablon dili</label><input class="inp mono" id="${id}" value="${esc(val||'tr')}" maxlength="10" placeholder="tr" autocomplete="off"><span class="muted" style="font-size:12px">Türkçe için <b class="mono">tr</b></span></div>`;
+function pSmsForm(s,st){ const ready=!!(s.wa_phone_id&&s.wa_token); const C=P_WACHK;
+  return `<form class="stack" data-form="smsset"><div class="panel panel-b stack"><div class="hstack" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="eyebrow">WhatsApp Business (Meta Cloud API)</div>${s.on?'<span class="pill p-tamam">Açık</span>':ready?'<span class="pill p-bekliyor">Kapalı</span>':'<span class="pill p-bekliyor">Kurulmadı</span>'}</div>
+    <div class="note note-info">Üyelerin 2 adımlı giriş kodları (ve isterseniz bildirimler) Meta'nın resmî WhatsApp Business Cloud API'si ile sunucudan WhatsApp'a gönderilir. Erişim anahtarı sunucuda şifreli saklanır, burada yalnız maskeli görünür. Kurulum adımları sayfanın altında.</div>
+    <div class="row3"><label class="chk" for="sm_on"><input type="checkbox" id="sm_on" ${s.on?'checked':''}> WhatsApp gönderimi açık</label><div class="fld"><label for="sm_p">Sağlayıcı</label><select class="inp" id="sm_p"><option value="whatsapp" selected>WhatsApp Business (Meta Cloud API)</option></select></div><div class="fld"><label for="sm_hr">Saatlik sınır (bildirimler)</label><input class="inp" id="sm_hr" type="number" min="1" value="${+s.hourly||60}"><span class="muted" style="font-size:12px">Doğrulama kodları bu sınıra takılmaz.</span></div></div>
+    <div class="row3"><div class="fld"><label for="sm_pid">Telefon numarası kimliği (Phone number ID)</label><input class="inp mono" id="sm_pid" value="${esc(s.wa_phone_id||'')}" inputmode="numeric" autocomplete="off" placeholder="ör. 106540352242922"><span class="muted" style="font-size:12px">developers.facebook.com › Uygulamanız › WhatsApp › API Kurulumu</span></div>
+      <div class="fld"><label for="sm_waba">WhatsApp işletme hesabı kimliği (isteğe bağlı)</label><input class="inp mono" id="sm_waba" value="${esc(s.wa_waba_id||'')}" inputmode="numeric" autocomplete="off" placeholder="WABA ID"><span class="muted" style="font-size:12px">Aynı sayfada, numaranın üstünde yazar.</span></div>
+      ${pSec('sm_tok','Kalıcı erişim anahtarı',s.wa_token,'İşletme ayarları › Sistem kullanıcıları › Anahtar oluştur')}</div>
+    <div class="eyebrow" style="margin-top:4px">Doğrulama kodu şablonu · Kimlik doğrulama kategorisi</div>
+    <div class="row2">${pWaTpl('sm_ot','Şablon adı',s.wa_otp_tpl||'yangpazar_kod','yangpazar_kod','Meta\'da Authentication kategorisinde, "Kodu kopyala" butonlu, Türkçe ve onaylı olmalı.')}${pWaLang('sm_ol',s.wa_otp_lang)}</div>
+    <div class="eyebrow" style="margin-top:4px">Bildirim şablonu · Yardımcı program kategorisi · isteğe bağlı</div>
+    <label class="chk" for="sm_non"><input type="checkbox" id="sm_non" ${s.wa_note_on?'checked':''}> Bildirimler de WhatsApp'tan gitsin (para çekme, kimlik onayı, borsa çağrısı…)</label>
+    <div class="row2">${pWaTpl('sm_nt','Şablon adı',s.wa_note_tpl,'yangpazar_bildirim','Kapalıysa bildirimler yalnız e-posta ve site bildirimi olarak gider.')}${pWaLang('sm_nl',s.wa_note_lang)}</div>
+    <div class="eyebrow" style="margin-top:4px">Kampanya şablonu · Pazarlama kategorisi · isteğe bağlı</div>
+    <div class="row2">${pWaTpl('sm_mt','Şablon adı',s.wa_mkt_tpl,'boş = kampanyalar yalnız e-postayla','Geri kazanım kampanyaları Meta kuralı gereği bildirim şablonuyla gönderilemez; yalnız ayrı, onaylı bir pazarlama şablonuyla gider.')}${pWaLang('sm_ml',s.wa_mkt_lang)}</div>
+    ${st?`<div class="muted" style="font-size:12.5px">Son bir saatte gönderilen: <b>${NUM(st.smsLastHour)}</b> WhatsApp mesajı</div>`:''}
+    </div>${aSave('WhatsApp ayarlarını kaydet')}</form>
+  <div class="panel panel-b stack" id="wa_check"><div class="eyebrow">Bağlantıyı test et</div><span class="muted" style="font-size:12.5px">Kayıtlı Telefon numarası kimliği ve erişim anahtarıyla Meta'ya bağlanır; numaranızı ve doğrulanmış işletme adınızı gösterir. Mesaj gönderilmez.</span>
+    <div><button type="button" class="btn btn-sm btn-primary" data-act="wa-check" ${ready?'':'disabled'}>Bağlantıyı test et</button>${ready?'':' <span class="muted" style="font-size:12px">Önce kimlik ve anahtarı kaydedin.</span>'}</div>
+    ${C?(C.ok?`<div class="note note-ok">Bağlantı başarılı. İşletme adı: <b>${esc(C.name||'—')}</b> · Numara: <b class="mono">${esc(C.number||'')}</b>${C.quality?` · Kalite: ${esc(({GREEN:'yüksek',YELLOW:'orta',RED:'düşük'})[C.quality]||C.quality)}`:''}</div>`:`<div class="note note-bad">${esc(C.error||'Bağlantı kurulamadı.')}</div>`):''}</div>
+  <form class="panel panel-b stack" data-form="smstest"><div class="eyebrow">Deneme mesajı gönder</div><span class="muted" style="font-size:12.5px">Doğrulama kodu şablonu sahte <b class="mono">123456</b> koduyla bu numaranın WhatsApp'ına gönderilir. Kayıtlı ayarlar kullanılır; önce kaydedin.</span><div class="row3" style="align-items:end"><div class="fld"><label for="st_to">Telefon</label><input class="inp mono" id="st_to" placeholder="05xx xxx xx xx" required value="${esc((me()||{}).tel||'')}"></div><button class="btn btn-sm">Gönder</button></div></form>
+  ${pWaHelp()}`; }
+function pWaHelp(){ const st=[
+    ['Meta Business hesabı açın','<b>business.facebook.com</b> adresinde işletmeniz için bir Meta Business hesabı oluşturun; ardından aynı hesapta bir <b>WhatsApp Business hesabı</b> açılır (sonraki adımda otomatik önerilir).'],
+    ['Uygulama oluşturup WhatsApp\'ı ekleyin','<b>developers.facebook.com</b> › Uygulamalarım › <b>Uygulama oluştur</b> (tür: İşletme). Uygulamayı Meta Business hesabınıza bağlayın ve ürünlerden <b>WhatsApp</b>\'ı ekleyin.'],
+    ['Telefon numarasını ekleyip doğrulayın','WhatsApp › <b>API Kurulumu</b> bölümünde "Telefon numarası ekle" ile numaranızı ekleyin; Meta\'nın kısa mesaj ya da sesli aramayla gönderdiği kodla doğrulayın. Bu numara <b>kişisel WhatsApp\'ta ya da WhatsApp Business uygulamasında kullanılmayan</b> bir numara olmalı (kullanılıyorsa önce o uygulamadan hesabı silin). Görünen ad (ör. yangpazar.com) Meta onayından geçer.'],
+    ['"Telefon numarası kimliği"ni kopyalayın','API Kurulumu sayfasında numaranın altındaki <b>Telefon numarası kimliği</b> (Phone number ID) değerini yukarıdaki alana yapıştırın. WhatsApp işletme hesabı kimliği (WABA ID) isteğe bağlıdır.'],
+    ['Kalıcı erişim anahtarı alın','business.facebook.com › <b>İşletme ayarları</b> › Kullanıcılar › <b>Sistem kullanıcıları</b> › Ekle (rol: Yönetici). Bu kullanıcıya uygulamayı ve WhatsApp hesabını atayın, <b>Yeni anahtar oluştur</b> deyip <b class="mono">whatsapp_business_messaging</b> (ve <b class="mono">whatsapp_business_management</b>) iznini seçin, süre "Hiçbir zaman" olsun. Anahtarı "Kalıcı erişim anahtarı" alanına yapıştırın. API Kurulumu sayfasındaki geçici anahtar 24 saatte biter; onu kullanmayın.'],
+    ['Doğrulama kodu şablonunu oluşturun','WhatsApp Yöneticisi › <b>Mesaj şablonları</b> › Şablon oluştur: kategori <b>Kimlik doğrulama</b> (Authentication), ad <b class="mono">yangpazar_kod</b>, dil <b>Türkçe</b>, kod teslim yöntemi <b>"Kodu kopyala"</b> (Copy code). Metni Meta hazır verir ("… doğrulama kodunuzdur"); isterseniz güvenlik uyarısını ve "3 dakika geçerli" notunu ekleyin. Onay genelde birkaç dakika sürer.'],
+    ['İsteğe bağlı: bildirim şablonu','Kategori <b>Yardımcı program</b> (Utility), ad <b class="mono">yangpazar_bildirim</b>, dil Türkçe, gövde örneğin <b class="mono">yangpazar.com: {{1}}</b> (tek değişken). Onaylanınca yukarıda "Bildirimler de WhatsApp\'tan gitsin"i işaretleyin.'],
+    ['Gönderim sınırı','<b>İşletme doğrulaması</b> (İşletme ayarları › Güvenlik merkezi) tamamlanmadan ve numara yeniyken günlük gönderim sınırı düşüktür (24 saatte sınırlı sayıda farklı numara). Doğrulama ve düzenli, şikâyetsiz gönderimle sınır kendiliğinden artar.'],
+    ['Ücretlendirme','Meta ücreti <b>mesaj başınadır</b>; şablon kategorisine (kimlik doğrulama, yardımcı program, pazarlama) ve alıcının ülkesine göre değişir. Güncel fiyatlar Meta\'nın WhatsApp fiyatlandırma sayfasındadır. WhatsApp Yöneticisi › Ödeme ayarlarından bir ödeme yöntemi ekleyin.']];
+  return `<div class="panel"><div class="panel-h"><h3>WhatsApp kurulumu · adım adım</h3><span class="muted" style="font-size:12px">Bir kez yapılır</span></div><div class="panel-b stack">
+    <ol class="stack" style="margin:0;padding-left:20px;gap:10px;font-size:13.5px;line-height:1.5">${st.map(([t,x])=>`<li><b>${t}.</b> ${x}</li>`).join('')}</ol>
+    <div class="note note-info" style="font-size:12.5px">Son olarak bilgileri kaydedin, <b>Bağlantıyı test et</b>'e basın ve kendi numaranıza <b>deneme mesajı</b> gönderin. Mesaj geldiyse "WhatsApp gönderimi açık"ı işaretleyip yeniden kaydedin. Kapalıyken doğrulama kodları e-postayla gider.</div></div></div>`; }
+const pProvLbl = p => ({netgsm:'NetGSM',whatsapp:'WhatsApp',brevo:'Brevo',mailjet:'Mailjet',smtp:'SMTP',phpmail:'Hosting (mail)'})[p]||p;
+function pLogTbl(L,ch){ return L.length?`<div class="tbl-w"><table class="tbl mcards"><thead><tr><th>Tarih</th><th>Alıcı</th><th>${ch==='mail'?'Konu / mesaj':'Mesaj'}</th><th>Durum</th></tr></thead><tbody>${L.map(m=>`<tr><td style="white-space:nowrap">${dtstr(m.t)}</td><td><b>${esc(m.uname||'—')}</b><div class="muted mono" style="font-size:11.5px">${esc(m.to)}</div></td><td>${ch==='mail'?`<b>${esc(m.sub)}</b><div style="font-size:12.5px;white-space:pre-line;max-height:7.5em;overflow:hidden">${esc(m.x)}</div>`:esc(m.x)}</td><td><span class="pill ${/Gönderildi/.test(m.status)?'p-tamam':/Gönderilemedi/.test(m.status)?'p-iade':'p-bekliyor'}">${esc(m.status)}</span>${m.provider?`<div class="muted" style="font-size:11px">${esc(pProvLbl(m.provider))}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`:emptyBox('Kayıt yok',''); }
+
+/* ---------------- mesaj şablonları: e-posta + WhatsApp (görünüm; veri: prod P6.tpl = GET admin/templates, demo n9DemoTpl) — eskiden prod/97p6-comm.js ---------------- */
+function p6WaPrev(x, fixed, ch) { ch = ch || (typeof P6 !== 'undefined' && P6.tpl && P6.tpl.channels) || {};
+  if (fixed) return `<div class="phone wa"><small>WhatsApp · ${esc(ch.waOtpTpl || 'yangpazar_kod')} (kimlik doğrulama)</small><p><b>482913</b> doğrulama kodunuzdur. Güvenliğiniz için bu kodu kimseyle paylaşmayın.</p><small>[ Kodu kopyala ]</small></div><div class="muted" style="font-size:11.5px;margin-top:4px">Metni Meta belirler; yalnız kod değişir.</div>`;
+  const m = smsFill(x || ''); return `<div class="phone wa"><small>WhatsApp · ${esc(ch.waNoteTpl || 'yangpazar_bildirim')} (bildirim)</small><p>${esc(m) || '<span class="muted">Mesaj boş</span>'}</p></div><div class="muted" style="font-size:11.5px;margin-top:4px">${m.length} / 900 karakter · Meta şablonunun {{1}} değişkeni</div>`; }
+var p6MailVars = { link: (S && S.set && S.set.siteUrl ? String(S.set.siteUrl).replace(/\/$/, '') : location.origin) + '/#sifre-…' };
+function p6TplView(d) {
+  const L = d.templates || []; if (!L.length) return { body: emptyBox('Şablon yok', '') };
+  const k = L.some(t => t.k === ui.tplk) ? ui.tplk : L[0].k; const T = L.find(t => t.k === k), ch = d.channels || {};
+  S.mail.fromName = ch.fromName || S.set.siteName; S.mail.from = ch.from || '';
+  const chip = (on, l) => `<i class="${on ? 'ok' : ''}">${l} ${on ? 'açık' : 'kapalı'}</i>`;
+  const list = `<div class="panel tpl-list"><div class="panel-h"><h3>Şablonlar</h3></div>${L.map(x => `<button class="${x.k === k ? 'on' : ''}" data-act="tplk" data-k="${esc(x.k)}"><b>${esc(x.name)}</b><span>${x.mail ? chip(x.mail.on, 'E-posta') : ''}${x.wa ? (x.wa.fixed ? '<i class="ok">WhatsApp · Meta şablonu</i>' : chip(x.wa.on, 'WhatsApp')) : ''}</span></button>`).join('')}</div>`;
+  const M = T.mail, W = T.wa;
+  const form = `<form class="panel tpl-form" data-form="tplsave" data-k="${esc(k)}"><div class="panel-h" style="flex-wrap:wrap"><div><h3>${esc(T.name)}</h3><span class="muted" style="font-size:12px"><b>Ne zaman:</b> ${esc(T.when)} · <b>Kime:</b> ${esc(T.to)}</span></div><div class="hstack"><button type="button" class="btn btn-sm" data-act="tpldef" data-k="${esc(k)}" ${(M && M.custom) || (W && W.custom) ? '' : 'disabled'}>Varsayılana döndür</button></div></div>
+    <div class="panel-b stack">
+      <div class="tplvars"><span class="muted">Değişken ekle (imlecin olduğu yere):</span>${Object.entries(d.vars || {}).map(([v, l]) => `<button type="button" class="chip" data-act="tpvar" data-v="${esc(v)}" title="${esc(l)}">${esc(v)}</button>`).join('')}</div>
+      ${M ? `<section class="tplsec"><div class="tplsec-h"><b>E-posta</b><label class="chk" for="tp_me"><input type="checkbox" id="tp_me" ${M.on ? 'checked' : ''} ${T.always ? 'disabled title="Her zaman gönderilir"' : ''}> ${T.always ? 'Her zaman gönderilir' : 'Gönderilsin'}</label></div>
+        ${ch.mail ? '' : '<div class="note note-warn">E-posta gönderimi kapalı; şablon kaydedilir ama e-posta gitmez. <a href="#yonetim/sms/eposta">E-posta ayarları</a></div>'}
+        ${M.needCode ? '<div class="note note-info">Bu e-postada <b class="mono">{kod}</b> değişkeni zorunludur; üyeye giden kod oraya yazılır.' + (k === 'reset' ? ' <b class="mono">{link}</b> tek kullanımlık sıfırlama bağlantısıdır.' : '') + '</div>' : ''}
+        <div class="tplgrid"><div class="stack" style="gap:8px;min-width:0"><div class="fld"><label for="tp_ms">Konu</label><input class="inp" id="tp_ms" value="${esc(M.s)}" data-change="tplprev" maxlength="200"></div><div class="fld"><label for="tp_mb">Metin</label><textarea class="inp" id="tp_mb" rows="9" data-change="tplprev" maxlength="5000">${esc(M.b)}</textarea></div></div><div id="tpv_m">${mailPreview(M.s, M.b, p6MailVars)}</div></div></section>` : ''}
+      ${W ? `<section class="tplsec"><div class="tplsec-h"><b>WhatsApp</b>${W.fixed ? '<span class="pill p-tamam">Meta şablonu · sabit</span>' : `<label class="chk" for="tp_se"><input type="checkbox" id="tp_se" ${W.on ? 'checked' : ''}> Gönderilsin</label>`}</div>
+        ${W.fixed ? `<div class="note note-info">Bu ileti Meta'da onaylı <b>kimlik doğrulama</b> şablonuyla (<b class="mono">${esc(ch.waOtpTpl || 'yangpazar_kod')}</b>) gider. Metni Meta belirler ve buradan değiştirilemez; yalnız 6 haneli kod gönderilir.</div><div class="tplgrid"><div></div><div id="tpv_s">${p6WaPrev('', true, ch)}</div></div>`
+          : `${ch.waNote ? '' : '<div class="note note-warn">WhatsApp bildirimleri kapalı (bildirim şablonu ayarlanmamış); metin kaydedilir ama WhatsApp gitmez. <a href="#yonetim/sms/whatsapp">WhatsApp ayarları</a></div>'}
+          <div class="tplgrid"><div class="fld" style="min-width:0"><label for="tp_sb">WhatsApp metni (bizim taraf)</label><textarea class="inp" id="tp_sb" rows="4" data-change="tplprev" maxlength="900">${esc(W.x)}</textarea><span class="muted" style="font-size:11.5px">Bu metin Meta'da onaylı bildirim şablonunuzun (<b class="mono">${esc(ch.waNoteTpl || 'yangpazar_bildirim')}</b>) {{1}} değişkenine yazılır; şablonun kendisi Meta'da sabittir. Tek satır, en çok 900 karakter.</span></div><div id="tpv_s">${p6WaPrev(W.x, false, ch)}</div></div>`}</section>` : ''}
+    </div>${aSave('Şablonu kaydet')}</form>`;
+  return { desc: 'Bildirim e-postalarının konu ve metnini, WhatsApp bildirimlerinde bizim tarafımızdaki metni düzenleyin. Doğrulama kodu ve şifre sıfırlama WhatsApp iletileri Meta şablonudur ve değişmez.', body: `<div class="tpled p6tpl">${list}${form}</div>` }; }
+
+/* ---------------- 0.9 bildirim kanalları: SMS (NetGSM) formu, politika, SMS önizleme, 2FA paneli — eskiden prod/98n-notify.js ---------------- */
+const N9_CH = { mail: 'E-posta', wa: 'WhatsApp', sms: 'SMS' };
+const n9Help = t => `<span class="muted egp9-h">${t}</span>`;
+const n9Lock = d => d.admin ? '' : '<div class="note note-info">Sağlayıcı ve hesap bilgilerini (anahtar, şifre, kullanıcı kodu) yalnız yönetici değiştirebilir; siz saatlik sınırı ve olay ayarlarını değiştirebilirsiniz.</div>';
+function n9SmsForm(s, st, d) { const ready = !!(s.user && s.pass && s.header), dis = d.admin ? '' : 'disabled';
+  return `<form class="stack" data-form="ngset"><div class="panel panel-b stack"><div class="hstack" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="eyebrow">SMS · NetGSM</div>${s.on ? '<span class="pill p-tamam">Açık</span>' : ready ? '<span class="pill p-bekliyor">Kapalı</span>' : '<span class="pill p-bekliyor">Kurulmadı</span>'}</div>
+    <div class="note note-info">Doğrulama kodları ve (Bildirim kanalları'nda seçerseniz) sipariş bildirimleri NetGSM üzerinden SMS olarak gider. Bilgiler yalnız buradan girilir ve sunucuda şifreli saklanır; API şifresi yalnız son iki karakteriyle görünür. SMS ücreti NetGSM paketinizden düşer (155 karakter = 1 SMS).</div>${n9Lock(d)}
+    <div class="row3"><label class="chk" for="ng_on"><input type="checkbox" id="ng_on" ${s.on ? 'checked' : ''}> SMS gönderimi açık</label><div class="fld"><label for="ng_hr">Saatlik sınır (bildirimler)</label><input class="inp" id="ng_hr" type="number" min="1" value="${+s.hourly || 60}">${n9Help('Doğrulama kodları bu sınıra takılmaz.')}</div><div></div></div>
+    <div class="row3"><div class="fld"><label for="ng_u">Kullanıcı kodu (abone no)</label><input class="inp mono" id="ng_u" value="${esc(s.user || '')}" autocomplete="off" placeholder="ör. 850xxxxxxx" ${dis}>${n9Help('NetGSM paneli › Abonelik bilgileri. Ayrı bir API alt kullanıcısı açtıysanız onun kodu.')}</div>
+      <div class="fld"><label for="ng_p">API şifresi</label><input class="inp mono" id="ng_p" type="password" autocomplete="new-password" value="" placeholder="${s.pass ? 'Kayıtlı · değiştirmek için yeni değeri yazın' : 'Girilmedi'}" ${dis}>${s.pass ? `<span class="muted egp9-h">Kayıtlı: <span class="mono">${esc(s.pass)}</span></span>` : n9Help('NetGSM paneli › Ayarlar › API işlemleri (alt kullanıcı şifresi).')}</div>
+      <div class="fld"><label for="ng_h">SMS başlığı</label><input class="inp mono" id="ng_h" value="${esc(s.header || '')}" maxlength="11" autocomplete="off" placeholder="ör. YANGPAZAR" ${dis}>${n9Help('NetGSM\'de onaylı gönderici adı (en çok 11 karakter), harfi harfine aynı.')}</div></div>
+    ${st ? `<div class="muted" style="font-size:12.5px">Son bir saatte gönderilen: <b>${NUM(st.smsLastHour || 0)}</b> SMS</div>` : ''}</div>${aSave('SMS ayarlarını kaydet')}</form>
+  <form class="panel panel-b stack" data-form="ngtest"><div class="eyebrow">Test SMS gönder</div><span class="muted" style="font-size:12.5px">Kayıtlı bilgilerle bu numaraya sahte <b class="mono">123456</b> kodlu bir deneme SMS'i gönderilir. Önce kaydedin.</span><div class="row3" style="align-items:end"><div class="fld"><label for="ng_to">Telefon</label><input class="inp mono" id="ng_to" placeholder="05xx xxx xx xx" required value="${esc((me() || {}).tel || '')}" inputmode="tel"></div><button class="btn btn-sm" ${ready ? '' : 'disabled'}>Test SMS gönder</button></div></form>
+  <div class="panel"><div class="panel-h"><h3>NetGSM kurulumu · adım adım</h3></div><div class="panel-b"><ol class="stack" style="margin:0;padding-left:20px;gap:8px;font-size:13.5px;line-height:1.5">
+    <li><b>netgsm.com.tr</b> adresinden kurumsal hesap açın ve bir SMS paketi alın.</li>
+    <li>Panelde <b>SMS başlığı</b> (gönderici adı, ör. YANGPAZAR) başvurusu yapın; onaylanınca başlığı yukarıya aynen yazın.</li>
+    <li>Ayarlar › <b>API işlemleri</b>: API erişimini açın, bir alt kullanıcı oluşturun; sunucunuzun IP kısıtı varsa sitenizin sunucu IP'sini ekleyin.</li>
+    <li>Kullanıcı kodunu ve API şifresini girip kaydedin, kendi numaranıza <b>Test SMS</b> gönderin. Geldiyse "SMS gönderimi açık"ı işaretleyip yeniden kaydedin.</li></ol></div></div>`; }
+function n9Policy(d) { const P = d.policy || {}, C = {}; (P.channels || []).forEach(c => { C[c.id] = c; });
+  const chip = c => C[c] ? (C[c].ready ? '<span class="pill p-tamam">hazır</span>' : '<span class="pill p-bekliyor">kurulmadı / kapalı</span>') : '';
+  const T = d.tfa || {}, opts = (sel, name) => ['wa', 'sms', 'mail'].map(c => `<option value="${c}" ${sel === c ? 'selected' : ''}>${N9_CH[c]}</option>`).join('');
+  return `<form class="panel panel-b stack" data-form="ntfpol"><div class="eyebrow">Hangi bildirim nereden gitsin?</div>
+    <div class="note note-info">Kural: e-posta, WhatsApp ve SMS <b>yalnız siparişlerle ilgili</b> olaylarda ve para çekme sonucunda kullanılır. Hoş geldin, ilan onayı, bakiye yükleme, kimlik, şifre değişti gibi diğer her şey <b>yalnız site içi bildirim</b> olarak gider. E-posta ayrıca şifre yenileme bağlantısı için kullanılır.</div>
+    <div class="tbl-w"><table class="tbl n9pol"><thead><tr><th>Olay grubu</th>${['mail', 'wa', 'sms'].map(c => `<th>${N9_CH[c]} ${chip(c)}</th>`).join('')}</tr></thead><tbody>
+      ${(P.groups || []).map(g => `<tr><td><b>${esc(g.name)}</b><div class="muted" style="font-size:12px">${esc(g.desc)}</div></td>${['mail', 'wa', 'sms'].map(c => `<td><label class="chk" for="np_${g.id}_${c}"><input type="checkbox" id="np_${g.id}_${c}" ${g.on && g.on[c] ? 'checked' : ''}> <span class="n9m">${N9_CH[c]}</span></label></td>`).join('')}</tr>`).join('')}
+      <tr><td><b>Diğer her şey</b><div class="muted" style="font-size:12px">Hoş geldin, ilan, bakiye yükleme, kimlik, şifre değişti, mesaj, çekiliş…</div></td><td colspan="3"><span class="muted">Yalnız site içi bildirim</span></td></tr></tbody></table></div>
+    ${n9Help('Bir kanal "kurulmadı / kapalı" ise işaretli olsa da kullanılmaz. Tek tek olayları Mesaj şablonları sayfasından kapatabilirsiniz. SMS mesaj başına ücretlidir.')}
+    <div class="row2"><div class="fld"><label for="np_tfa">Giriş doğrulama kodu — üyenin kanalı kullanılamazsa önce</label><select class="inp" id="np_tfa">${opts(P.tfa)}</select>${n9Help('Üye 2 adımlı doğrulamada kendi kanalını seçer; o kanal kapalıysa buradaki, o da yoksa diğerleri denenir.')}</div>
+      <div class="fld"><label for="np_reset">Şifre sıfırlama — önce</label><select class="inp" id="np_reset">${opts(P.reset)}</select>${n9Help('E-posta seçiliyse üyeye tek kullanımlık bağlantı + kod gider (önerilir); WhatsApp / SMS\'te yalnız kod.')}</div></div>
+    ${aSave('Bildirim kanallarını kaydet')}</form>
+  <form class="panel panel-b stack" data-form="tfatrust"><div class="eyebrow">Giriş doğrulaması · yeni cihaz kuralı</div>
+    <div class="note note-info">2 adımlı doğrulamayı açan üyeye kod <b>yalnız yeni ya da farklı bir cihazdan</b> girişte sorulur. Kod bir kez doğru girilen tarayıcı tanınır; çıkış yapsa da tekrar sorulmaz. Şifre değişince, üye "Tüm cihazlardan çık" deyince ya da cihazı listesinden kaldırınca tanıma silinir.</div>
+    <label class="chk" for="tt_dev"><input type="checkbox" id="tt_dev" ${T.device !== false ? 'checked' : ''}> Yeni cihazda doğrulama (açık: kod yalnız yeni cihazda · kapalı: her girişte kod)</label>
+    <div class="row3" style="align-items:end"><div class="fld"><label for="tt_days">Cihaz kaç gün hatırlansın</label><input class="inp mono" id="tt_days" type="number" min="1" max="${+T.maxDays || 730}" value="${+T.days || 365}">${n9Help('Her girişte süre yeniden başlar. 365 gün önerilir.')}</div><div><button class="btn btn-primary" type="submit">Kaydet</button></div></div></form>`; }
+const n9Parts = m => { const uni = /[^\x20-\x7E]/.test(m), n = m.length; return n <= 160 && !uni ? 1 : Math.max(1, Math.ceil(n / 155)); };
+/* SMS önizlemesindeki başlık: prod sunucudan gelen (adm:mail), demo S.sms.header (demo/notify.js değiştirir) */
+let n9SmsHdr = () => (typeof API !== 'undefined' && ((API.cache['adm:mail'] || {}).v || {}).sms && API.cache['adm:mail'].v.sms.header) || 'BAŞLIK';
+function n9SmsPrev(x) { const m = smsFill(x || ''); const p = n9Parts(m); return `<div class="phone"><small>SMS · ${esc(n9SmsHdr())}</small><p>${esc(m) || '<span class="muted">Mesaj boş</span>'}</p></div><div class="muted n9cnt" style="font-size:11.5px;margin-top:4px">${m.length} karakter · <b>${p}</b> SMS${p > 1 ? ' (uzun mesaj birden çok SMS olarak ücretlendirilir)' : ''}</div>`; }
+/* p6TplView çıktısına grup / kanal rozetleri, "yalnız site içi" notu ve SMS bölümü ekler */
+function n9TplX(r, d) {
+    const L = d.templates || []; const k = L.some(t => t.k === ui.tplk) ? ui.tplk : (L[0] || {}).k; const T = L.find(t => t.k === k); if (!T) return r; const ch = d.channels || {};
+    let b = r.body;
+    // liste rozetleri: grup ve kanal
+    b = b.replace(/<button class="(on|)" data-act="tplk" data-k="([^"]+)"><b>([^<]*)<\/b><span>[\s\S]*?<\/span><\/button>/g, (m0, on, kk, nm) => { const x = L.find(t => t.k === kk) || {};
+      const chips = x.group === 'site' ? '<i>Yalnız site bildirimi</i>' : [x.mail ? `<i class="${x.mail.on ? 'ok' : ''}">E-posta</i>` : '', x.wa ? `<i class="${x.wa.on ? 'ok' : ''}">WhatsApp</i>` : '', x.sms ? `<i class="${x.sms.on ? 'ok' : ''}">SMS</i>` : ''].join('');
+      return `<button class="${on}" data-act="tplk" data-k="${kk}"><b>${nm}</b><span><i class="n9g">${esc(x.groupName || '')}</i>${chips}</span></button>`; });
+    if (T.group === 'site') {
+      b = b.replace(/<div class="panel-b stack">[\s\S]*<\/div>(<div class="asave">[\s\S]*?<\/div>)<\/form>/, `<div class="panel-b stack"><div class="note note-info"><b>Yalnız site içi bildirim.</b> 0.9 kuralı gereği bu olay için e-posta, WhatsApp ya da SMS gönderilmez; üye bildirimi sitede (zil simgesi) görür.</div></div></form>`);
+      b = b.replace(/<button type="button" class="btn btn-sm" data-act="tpldef"[^>]*>Varsayılana döndür<\/button>/, '');
+      return Object.assign({}, r, { body: b }); }
+    const X = T.sms; if (X) { const sec = `<section class="tplsec"><div class="tplsec-h"><b>SMS (NetGSM)</b><label class="chk" for="tp_xe"><input type="checkbox" id="tp_xe" ${X.on ? 'checked' : ''} ${T.always ? 'disabled title="Her zaman gönderilir"' : ''}> ${T.always ? 'Her zaman gönderilir' : 'Gönderilsin'}</label></div>
+        ${ch.sms ? '' : '<div class="note note-warn">SMS gönderimi kapalı ya da kurulmadı; metin kaydedilir ama SMS gitmez. <a href="#yonetim/sms/sms">SMS ayarları</a></div>'}
+        ${X.needCode ? '<div class="note note-info">Bu SMS\'te <b class="mono">{kod}</b> değişkeni zorunludur.</div>' : ''}
+        <div class="tplgrid"><div class="fld" style="min-width:0"><label for="tp_xb">SMS metni</label><textarea class="inp" id="tp_xb" rows="3" data-change="tplprev" maxlength="900">${esc(X.x)}</textarea><span class="muted" style="font-size:11.5px">Tek satır olarak gider. 155 karakteri geçerse birden çok SMS sayılır; kısa tutun.</span></div><div id="tpv_x">${n9SmsPrev(X.x)}</div></div></section>`;
+      b = b.replace(/(<\/section>)(\s*<\/div><div class="asave">)/, '$1' + sec + '$2'); if (b.indexOf('id="tp_xb"') < 0) b = b.replace(/(<\/div>)(<div class="asave">)/, sec + '$1$2'); }
+    b = b.replace('data-act="tpldef" data-k="' + esc(k) + '" disabled', 'data-act="tpldef" data-k="' + esc(k) + '"' + ((T.mail && T.mail.custom) || (T.wa && T.wa.custom) || (X && X.custom) ? '' : ' disabled'));
+    return Object.assign({}, r, { desc: 'E-posta, WhatsApp ve SMS metinlerini olay olay düzenleyin. Bu kanallar yalnız sipariş ve para çekme sonucu olaylarında, doğrulama kodunda ve şifre sıfırlamada kullanılır; diğer olaylar yalnız site bildirimidir.', body: b }); }
+/* Hesabım › 2 adımlı doğrulama: wa / sm = kanal kullanılabilir mi, D = tanınan cihazlar {devices, deviceMode} (null: yükleniyor) */
+function n9TfaPanel(u, wa, sm, D) { if (!S.set.tfaOn) return ''; const m = u.tfa || '';
+  const sub = (on, nm) => !on ? nm + ' ile doğrulama şu an kullanılamıyor' : u.tel ? maskTel(u.tel) : 'Önce profilinize cep telefonu ekleyin';
+  const O = [['', 'Kapalı', 'Sadece şifreyle giriş', false], ['wa', 'WhatsApp ile kod', sub(wa, 'WhatsApp'), !wa || !u.tel], ['sms', 'SMS ile kod', sub(sm, 'SMS'), !sm || !u.tel], ['mail', 'E-posta ile kod', u.email ? maskMail(u.email) : 'Önce e-posta ekleyin', false]]
+    .filter(o => o[0] !== 'sms' || sm || m === 'sms');
+  const dev = !m ? '' : !D ? `<div class="muted" style="font-size:12.5px">Tanınan cihazlar yükleniyor…</div>` : D.err ? '' : `<div class="eyebrow" style="margin-top:6px">Tanınan cihazlar</div>
+    <p class="muted" style="margin:0;font-size:12.5px">${D.deviceMode === false ? 'Şu an her girişte kod isteniyor.' : 'Bu cihazlardan girişte kod sorulmaz. Tanımadığınız bir cihaz görürseniz kaldırın ve şifrenizi değiştirin.'}</p>
+    ${(D.devices || []).length ? `<div class="feed n9dev">${D.devices.map(x => `<div><span><b>${esc(x.ua)}</b>${x.current ? ' <span class="pill p-tamam">Bu cihaz</span>' : ''}<br><span class="muted" style="font-size:12px">Son giriş ${esc(dtstr(x.used))} · ilk ${esc(dtstr(x.created))}${x.ip ? ' · ' + esc(x.ip) : ''}</span></span><button type="button" class="btn btn-sm" data-act="dev-del" data-id="${esc(x.id)}">Kaldır</button></div>`).join('')}</div>` : '<span class="muted" style="font-size:12.5px">Henüz tanınan cihaz yok; bir sonraki kodlu girişte bu cihaz eklenir.</span>'}
+    <div><button type="button" class="btn btn-sm btn-bad" data-act="logout-all">Tüm cihazlardan çık</button></div>`;
+  return `<div class="panel panel-b stack" style="max-width:560px"><div class="eyebrow">2 adımlı doğrulama</div><p class="muted" style="margin:0;font-size:13px">Açarsanız <b>yeni ya da farklı bir cihazdan</b> girişte şifrenizden sonra 6 haneli bir kod istenir; kodu bir kez girdiğiniz cihazda (çıkış yapsanız da) tekrar sorulmaz. Şifreniz başkasının eline geçse bile hesabınıza başka cihazdan girilemez.</p>
+    <div class="tfaopts">${O.map(([k, t, s, dis]) => `<label for="tf_${k || 'off'}" ${dis ? 'style="opacity:.6;cursor:not-allowed" title="' + esc(s) + '"' : ''}><input type="radio" name="tfa" id="tf_${k || 'off'}" value="${k}" ${m === k ? 'checked' : ''} ${dis && m !== k ? 'disabled' : ''}><b>${t}</b><span>${esc(s)}</span></label>`).join('')}</div>
+    <div class="hstack"><button type="button" class="btn btn-primary" data-act="tfa-save">Kaydet</button><span class="chip ${m ? 'ok' : ''}">${m ? 'Açık · ' + ({ mail: 'e-posta', wa: 'WhatsApp', sms: 'SMS' })[m] : 'Kapalı'}</span></div><span class="muted" style="font-size:12px">Açarken ve kapatırken güvenliğiniz için bir doğrulama kodu istenir.${(m === 'wa' && !wa) || (m === 'sms' && !sm) ? ' ' + N9_CH[m] + ' şu an kapalı olduğu için giriş kodunuz e-postanıza gönderilir.' : ''}</span>${dev}</div>`; }
 const DAYS=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const SMSEV={tfa:['Giriş doğrulama kodu','2 adımlı doğrulamada kod istendiğinde (her zaman gönderilir)','üyeye'],order_new:MAILEV.order_new,sold:MAILEV.sold,ready:MAILEV.ready,delivered:MAILEV.delivered,autosoon:MAILEV.autosoon,completed:MAILEV.completed,confirmed:MAILEV.confirmed,refund:MAILEV.refund,cancel_s:MAILEV.cancel_s,dispute:MAILEV.dispute,dispute_done:MAILEV.dispute_done,stock_out:MAILEV.stock_out,deposit_ok:MAILEV.deposit_ok,withdraw_req:MAILEV.withdraw_req,withdraw:MAILEV.withdraw,withdraw_no:MAILEV.withdraw_no,ep_code:MAILEV.ep_code,tc_ok:MAILEV.tc_ok,pass:MAILEV.pass,borsa:['Borsa sipariş durumu','borsa siparişi sıraya alındığında, üstlenildiğinde, bilgi istendiğinde ve bittiğinde','üyeye'],call:['Borsa: alıcıyı çağır','operatör borsa siparişinde “Alıcıyı çağır” dediğinde','alıcıya'],direct:['Üyeden üyeye ücretli SMS','bir üye “SMS ile ulaş” kullandığında','mesaj gönderilen üyeye']};
 const SMS_SAMPLE={kod:'482913',ad:'Deniz',ilan:'Bozok2 100M Yang',no:'S100004',tutar:'245,00 TL',durum:'Tamamlandı',gonderen:'KurtPazar',mesaj:'İlanınız için mesaj attım',teslimat:'KaraSavaşçı karakteriyle CH3 · Mavi bayrak gardiyanı',saat:'12',ep:'10.000'};
@@ -9000,7 +9123,7 @@ function finSum(id){ const G=(S.ledger||[]).filter(g=>g.u===id); const sum=k=>r2
 function mUser(id){ const U=user(id); const ords=S.orders.filter(o=>o.buyer===id||o.seller===id); const f=finSum(id); const la=lastAct(U);
   const FM=f.G.filter(g=>['yukleme','cekim_talep','cekim_odendi','cekim_red','duzeltme','bonus','iade'].includes(g.k)).slice(0,40); const tx=S.tx.filter(t=>t.u===id);
   modal(`<div class="md" style="width:min(880px,100%)" role="dialog" aria-label="Üye"><div class="md-h"><h3>${esc(U.name)}</h3><button class="md-x" data-act="close" aria-label="Kapat">×</button></div><div class="md-b">
-    <div class="sum"><div><span class="muted">Ad soyad</span><b>${esc(fullName(U))}</b></div><div><span class="muted">Telefon</span><b class="mono">${esc(U.tel||'-')}</b></div><div><span class="muted">E-posta</span><b>${esc(U.email||'-')}</b></div><div><span class="muted">Durum</span>${seenTxt(U)}</div><div><span class="muted">Son hareket</span><b>${la?dtstr(la)+' · '+ago(la):'—'}</b></div><div><span class="muted">2 adımlı doğrulama</span><b>${U.tfa?(U.tfa==='sms'?'Açık · SMS':'Açık · e-posta'):'Kapalı'}</b></div><div><span class="muted">Üyelik</span><b>${esc(U.joined)}</b></div><div><span class="muted">Satış / hacim</span><b>${NUM(U.sales)} · ${TL(U.vol)}</b></div></div>
+    <div class="sum"><div><span class="muted">Ad soyad</span><b>${esc(fullName(U))}</b></div><div><span class="muted">Telefon</span><b class="mono">${esc(U.tel||'-')}</b></div><div><span class="muted">E-posta</span><b>${esc(U.email||'-')}</b></div><div><span class="muted">Durum</span>${seenTxt(U)}</div><div><span class="muted">Son hareket</span><b>${la?dtstr(la)+' · '+ago(la):'—'}</b></div><div><span class="muted">2 adımlı doğrulama</span><b>${U.tfa?'Açık · '+(({sms:'SMS',wa:'WhatsApp',mail:'e-posta'})[U.tfa]||'e-posta'):'Kapalı'}</b></div><div><span class="muted">Üyelik</span><b>${esc(U.joined)}</b></div><div><span class="muted">Satış / hacim</span><b>${NUM(U.sales)} · ${TL(U.vol)}</b></div></div>
     <div class="hstack">${can('uye')?`<button class="btn btn-sm btn-primary" data-act="admin-sms" data-id="${U.id}">SMS gönder</button>`:''}<a class="btn btn-sm" href="#mesajlar-${U.id}" data-act="close">Mesaj yaz</a>${can('uye')?`<button class="btn btn-sm" data-act="u-ver" data-id="${U.id}">${U.verified?'Doğrulamayı kaldır':'Doğrula'}</button><button class="btn btn-sm ${U.banned?'':'btn-bad'}" data-act="u-ban" data-id="${U.id}">${U.banned?'Yasağı kaldır':'Yasakla'}</button>`:''}<button class="btn btn-sm" data-act="xls-user" data-id="${U.id}">Hesap ekstresi (Excel)</button></div>
     ${!U.admin&&!U.staff?`<div class="cprow" style="font-size:12.5px"><span><span class="muted">TC kimlik</span><br>${tcOk(U)?`<b>Doğrulandı</b> · <span class="mono">${esc(U.tc.mask||'')}</span>${tcFull(U)?'':' · <b class="neg">e-Gider için tam no eksik</b>'} · doğum yılı ${esc(String(U.tc.yil||'—'))} · ${dtstr(U.tc.t)}${U.tc.by==='demo'?' · önizleme':''}`:`<b class="neg">Doğrulanmadı</b> · para çekemez${U.tcLock&&U.tcLock>now()?' · hatalı deneme kilidi':''}`}</span>${can('uye')&&(tcOk(U)||U.tcLock)?`<button type="button" class="btn btn-sm btn-bad" data-act="tc-reset" data-id="${U.id}">Sıfırla</button>`:''}</div>`:''}
     <div class="eyebrow">Finansal özet</div>
@@ -9514,7 +9637,7 @@ document.addEventListener('keydown',e=>{ if(!e.target||e.target.id!=='q') return
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(i>=0) it[i].classList.remove('on'); i=e.key==='ArrowDown'?(i+1)%it.length:(i<=0?it.length-1:i-1); it[i].classList.add('on'); it[i].scrollIntoView({block:'nearest'}); }
   else if(e.key==='Enter'&&i>=0&&it[i].tagName==='A'){ e.preventDefault(); location.hash=it[i].getAttribute('href').slice(1); qClose(); e.target.blur(); }
   else if(e.key==='Escape'){ qClose(); } });
-document.addEventListener('focusin',e=>{ const id=e.target&&e.target.id; if(['tp_ms','tp_mb','tp_sb'].includes(id)) ui.tplf=id; });
+document.addEventListener('focusin',e=>{ const id=e.target&&e.target.id; if(['tp_ms','tp_mb','tp_sb','tp_xb'].includes(id)) ui.tplf=id; });
 document.addEventListener('input',e=>{const el=e.target; if(el.id==='q') return qSug(el.value); if(el.id==='f_sq') return sqApply(el.value); if(el.id==='egp_q') return egpApply(el.value); if(['wdcalc','tplprev','mailprev','calc','qty','depcalc','ex-calc','smsprev','supv','ccfmt','seoprev','utm','srvq'].includes(el.dataset.change)) CHG[el.dataset.change](el);});
 
 /* ================== Yang Borsası kartları: işleyiciler (demo ve prod ortak) ==================
@@ -10431,7 +10554,7 @@ const safeUrl = u => { u=String(u||'').trim(); return /^(https?:\/\/|#|\/(?!\/))
     'admin-tk':()=>admGo('destek','talepler'),
     'adm-tk':(d)=>{ ui.tk=d.id; ui.tkf='hepsi'; admGo('destek','talepler',{f:'hepsi'}); },
     'adm-wdq':(d)=>{ const w=S.wd.find(x=>x.id===d.id); ui.egpQ=w?(w.name||''):''; admGo('cekim','talepler',{f:'tumu',q:ui.egpQ||null}); },
-    ntab:(d)=>admGo('sms',{tpl:'sablonlar',mail:'eposta',sms:'sms',log:'kayitlar'}[d.t]||d.t),
+    ntab:(d)=>admGo('sms',{tpl:'sablonlar',mail:'eposta',wa:'whatsapp',sms:'sms',ch:'kanallar',log:'kayitlar'}[d.t]||d.t),
     tkf:(d)=>{ ui.tkf=d.f; ui.tk=null; if(inAdm()) admSet({f:d.f}); else render(); },
     exf:(d)=>{ ui.exf=d.f; if(inAdm()) admSet({f:d.f}); else render(); },
     adf:(d)=>{ ui.adf=d.t; if(inAdm()) admSet({f:d.t}); else render(); },
@@ -10854,6 +10977,160 @@ if (typeof YP_PROD === 'undefined' || !YP_PROD) {
       try { ok0(d); } finally { E.autoOnApprove = a; save(); } toast('Ödeme onaylandı ancak e-Gider Pusulası kesilmedi: ' + egpBlockedTxt(m), true); }; }
   { const f0 = FORM.egpissue; if (f0) FORM.egpissue = (f) => { const w = S.wd.find(x => x.id === f.dataset.id), m = egpMissingOf(egpSrc()); if (m.length && !(w && w.egp)) return toast(egpBlockedTxt(m), true); return f0(f); }; }
 }
+/* ================== 0.9 bildirim ekranları — DEMO (yalnız --single ve --prod --demo; canlıda prod/98n-notify.js) ==================
+   Canlıdaki ekranların aynısı (görünüm 63-notify-ui.js), veri sunucu yerine yerel S'de:
+   - Yönetim › E-posta, WhatsApp & SMS: Mesaj şablonları (e-posta / WhatsApp / SMS), E-posta ayarları, WhatsApp (Meta Cloud API),
+     SMS (NetGSM), Bildirim kanalları (grup × kanal, kod kanalı sırası, yeni cihaz kuralı), Gönderim kayıtları
+   - Hesabım › 2 adımlı doğrulama: WhatsApp / SMS / e-posta, tanınan cihazlar (kaldır, tüm cihazlardan çık)
+   Hiçbir şey gönderilmez: "gönderilen" iletiler Gönderim kayıtları'na yazılır. Gizli alanlar boş başlar, yalnız son iki karakter görünür.
+   Durum: S.wa (WhatsApp), S.sms (NetGSM; eski demo SMS nesnesi), S.notify (politika), S.set.tfaDevice / tfaTrustDays, S.waLog, u.devs */
+const N9_ORDER = ['order_new', 'sold', 'ready', 'delivered', 'autosoon', 'completed', 'confirmed', 'refund', 'cancel_s', 'dispute', 'dispute_done', 'ep_code', 'borsa', 'call', 'borsa_off'];
+const N9_MONEY = ['withdraw', 'withdraw_no'], N9_CODE = ['tfa', 'reset', 'test'];
+const n9Grp = k => N9_ORDER.includes(k) ? 'order' : N9_MONEY.includes(k) ? 'money' : N9_CODE.includes(k) ? 'code' : 'site';
+const N9_GN = { order: 'Sipariş', money: 'Para çekme', code: 'Kod', site: 'Yalnız site bildirimi' };
+const N9_GROUPS = [['order', 'Siparişler', 'Satın alma, teslimat, alıcı onayı, itiraz, iptal / iade, EP kodu ve Yang Borsası'], ['money', 'Para çekme sonucu', '“Paranız gönderildi” ve “Çekim talebiniz reddedildi”']];
+const n9Mask = v => v ? '••••' + String(v).slice(-2) : '';
+const n9W = (fn, p) => function () { if (!admOk(p)) return toast('Bu işlem için yetkiniz yok.', true); return fn.apply(this, arguments); };
+
+/* eksik demo alanlarını tamamlar (eski kayıtlar, "Demo verilerini sıfırla" sonrası); her giriş noktasında çağrılır */
+function n9S() {
+  if (!S.wa) S.wa = { on: false, hourly: 60, wa_phone_id: '', wa_waba_id: '', wa_token: '', wa_otp_tpl: 'yangpazar_kod', wa_otp_lang: 'tr', wa_note_on: false, wa_note_tpl: '', wa_note_lang: 'tr', wa_mkt_tpl: '', wa_mkt_lang: 'tr', ev: {}, tpl: {} };
+  S.wa.ev = S.wa.ev || {}; S.wa.tpl = S.wa.tpl || {};
+  if (!S.sms) S.sms = { on: false, user: '', pass: '', header: '', ev: {}, tpl: {} };
+  S.sms.ev = S.sms.ev || {}; S.sms.tpl = S.sms.tpl || {}; if (S.sms.hourly == null) S.sms.hourly = 60;
+  if (!S.notify) S.notify = { order: { mail: true, wa: true, sms: false }, money: { mail: true, wa: true, sms: false }, tfa: 'wa', reset: 'mail' };
+  if (S.set.tfaDevice == null) S.set.tfaDevice = true; if (S.set.tfaTrustDays == null) S.set.tfaTrustDays = 365;
+  if (!S.mailLog) S.mailLog = []; if (!S.smsLog) S.smsLog = [];
+  if (!S.waLog) { const t = now(); S.waLog = [
+    { id: 'w0', u: 'u2', to: '0532 000 00 02', x: S.set.siteName + ': #S100004 siparişiniz teslime hazır! Lütfen oyunda bekleyin.', t: t - 50 * 60000, ev: 'ready', status: 'Gönderildi (demo)', provider: 'whatsapp' },
+    { id: 'w1', u: 'u4', to: '0532 000 00 04', x: S.set.siteName + ': 600,00 TL IBAN\'ınıza gönderildi.', t: t - 5 * H, ev: 'withdraw', status: 'Gönderildi (demo)', provider: 'whatsapp' }]; }
+  if (!S.mailLog.length && !S.set.n9mail) { S.set.n9mail = 1; S.mailLog.push({ id: 'e0', u: 'u2', to: 'deniz@example.com', sub: S.set.siteName + ' · #S100004 siparişiniz alındı', x: 'Merhaba Deniz,\n\n#S100004 siparişiniz alındı. Ödemeniz havuzda güvende; satıcı hazır olunca haber vereceğiz.', t: now() - 2 * H, ev: 'order_new', status: 'Gönderildi (demo)' }); }
+  return S; }
+/* kanal hazır mı (canlıdaki Channels::ready karşılığı) */
+function n9Rd() { n9S(); const w = S.wa, s = S.sms; const wa = !!(w.on && w.wa_phone_id && w.wa_token);
+  return { mail: !!(S.mail && S.mail.on), wa, waCode: !!(wa && w.wa_otp_tpl), waNote: !!(wa && w.wa_note_on && w.wa_note_tpl), sms: !!(s.on && s.user && s.pass && s.header) }; }
+const n9LastHour = L => (L || []).filter(m => m.t > now() - H).length;
+
+/* ---------------- menü: E-posta, WhatsApp & SMS (canlıdaki 98w + 98n menüsüyle aynı) ---------------- */
+{ const it = ADM_NAV.flatMap(g => g.items).find(i => i.k === 'sms');
+  if (it) { it.l = 'E-posta, WhatsApp & SMS'; it.desc = 'Mesaj şablonları, e-posta / WhatsApp / SMS ayarları, bildirim kanalları, gönderim kayıtları.'; it.kw = 'sms netgsm whatsapp e-posta mail şablon doğrulama kodu cihaz';
+    it.subs = [{ s: 'sablonlar', l: 'Mesaj şablonları' }, { s: 'eposta', l: 'E-posta ayarları', kw: 'smtp mail' }, { s: 'whatsapp', l: 'WhatsApp', kw: 'whatsapp meta cloud api şablon kod' },
+      { s: 'sms', l: 'SMS (NetGSM)', kw: 'netgsm sms başlık' }, { s: 'kanallar', l: 'Bildirim kanalları', kw: 'politika sipariş doğrulama cihaz' }, { s: 'kayitlar', l: 'Gönderim kayıtları' }]; } }
+Object.assign(PERMS_, { sms: 'E-posta, WhatsApp & SMS' }); Object.assign(PERMS, { sms: 'E-posta, WhatsApp & SMS' });
+ACT.ntab = (d) => admGo('sms', ({ tpl: 'sablonlar', mail: 'eposta', wa: 'whatsapp', sms: 'sms', ch: 'kanallar', log: 'kayitlar' })[d.t] || (d.t && d.t !== 'undefined' ? d.t : 'sablonlar'));
+
+/* ---------------- mesaj şablonları: canlıdaki GET admin/templates biçiminde yerel veri ---------------- */
+const n9Def = k => SMSDEF[k] || smsDef(k);
+function n9Ch() { const R = n9Rd(); return { mail: R.mail, wa: !!S.wa.on, waNote: R.waNote, sms: R.sms, waOtpTpl: S.wa.wa_otp_tpl || '', waNoteTpl: S.wa.wa_note_tpl || '', from: S.mail.from || '', fromName: S.mail.fromName || S.set.siteName }; }
+function n9DemoTpl() { n9S();
+  const templates = TPLK().map(k => { const g = n9Grp(k), ext = g !== 'site', fixed = k === 'tfa' || k === 'reset', info = MAILEV[k] || SMSEV[k] || [k, '', ''];
+    const on = ev => fixed ? true : ev && ev[k] != null ? !!ev[k] : ext; const T = S.mail.tpl[k] || {}, wd = n9Def(k), sx = S.sms.tpl[k];
+    return { k, name: info[0], when: info[1], to: info[2], always: fixed, group: g, groupName: N9_GN[g],
+      mail: ext ? { s: T.s || MAILSUB[k] || '{site}', b: T.b || mailDefBody(k), custom: !!S.mail.tpl[k], on: on(S.mail.ev), needCode: fixed } : null,
+      wa: ext ? { x: !fixed && S.wa.tpl[k] != null ? S.wa.tpl[k] : wd, custom: !fixed && S.wa.tpl[k] != null, on: on(S.wa.ev), fixed } : null,
+      sms: ext ? { x: sx != null ? sx : wd, custom: sx != null && sx !== wd, on: on(S.sms.ev), needCode: fixed } : null }; });
+  return { templates, vars: TPLVARS, channels: n9Ch() }; }
+function n9TplHtml() { const d = n9DemoTpl(), L = d.templates;
+  if (!L.some(t => t.k === ui.tplk)) { const f = L.find(t => t.group !== 'site'); if (f) ui.tplk = f.k; }
+  return n9TplX(p6TplView(d), d).body; }
+CHG.tplprev = () => { const ch = n9Ch(); const m = $('#tpv_m'); if (m && $('#tp_ms')) m.innerHTML = mailPreview(v_('tp_ms'), $('#tp_mb').value, p6MailVars);
+  const sv = $('#tpv_s'); if (sv && $('#tp_sb')) sv.innerHTML = p6WaPrev($('#tp_sb').value, false, ch); const x = $('#tpv_x'); if (x && $('#tp_xb')) x.innerHTML = n9SmsPrev($('#tp_xb').value); };
+n9SmsHdr = () => (S.sms && S.sms.header) || 'BAŞLIK';
+FORM.tplsave = n9W((f) => { const k = f.dataset.k, t = n9DemoTpl().templates.find(x => x.k === k); if (!t) return;
+  const mb = $('#tp_mb') ? $('#tp_mb').value : null, xb = $('#tp_xb') ? $('#tp_xb').value : null;
+  if (t.mail && t.mail.needCode && mb != null && mb.indexOf('{kod}') < 0) return toast('E-posta metninde {kod} değişkeni olmalı.', true);
+  if (t.sms && t.sms.needCode && xb != null && xb.indexOf('{kod}') < 0) return toast('SMS metninde {kod} değişkeni olmalı.', true);
+  if (mb != null) { S.mail.tpl[k] = { s: v_('tp_ms'), b: mb }; if (!t.always) S.mail.ev[k] = !!($('#tp_me') || {}).checked; }
+  if ($('#tp_sb')) { S.wa.tpl[k] = $('#tp_sb').value; S.wa.ev[k] = !!($('#tp_se') || {}).checked; }
+  if (xb != null) { S.sms.tpl[k] = xb; if (!t.always) S.sms.ev[k] = !!($('#tp_xe') || {}).checked; }
+  save(); admDirtyClear(); toast('“' + t.name + '” · Şablon kaydedildi.'); render(); }, 'sms');
+ACT.tpldef = n9W((d) => { const k = d.k; n9S(); delete S.mail.tpl[k]; delete S.wa.tpl[k]; S.sms.tpl[k] = n9Def(k); save(); admDirtyClear(); toast('Şablon varsayılana döndü.'); render(); }, 'sms');
+
+/* ---------------- sayfalar (61-admin-tabs.js vAdmin çağırır) ---------------- */
+function n9DemoPages(sub) { n9S(); const R = n9Rd(), d = { admin: !!(me() && me().admin) }, o = {};
+  if (sub === 'sablonlar') o.sablonlar = n9TplHtml();
+  else if (sub === 'eposta') o.eposta = mailAdmin();
+  else if (sub === 'whatsapp') o.whatsapp = n9Lock(d) + pSmsForm(Object.assign({}, S.wa, { wa_token: n9Mask(S.wa.wa_token) }), { smsLastHour: n9LastHour(S.waLog) });
+  else if (sub === 'sms') o.sms = n9SmsForm(Object.assign({}, S.sms, { pass: n9Mask(S.sms.pass) }), { smsLastHour: n9LastHour(S.smsLog) }, d);
+  else if (sub === 'kanallar') o.kanallar = n9Policy({ policy: { channels: [{ id: 'mail', ready: R.mail }, { id: 'wa', ready: R.waNote }, { id: 'sms', ready: R.sms }],
+      groups: N9_GROUPS.map(([id, name, desc]) => ({ id, name, desc, on: S.notify[id] || {} })), tfa: S.notify.tfa, reset: S.notify.reset },
+    tfa: { device: S.set.tfaDevice !== false, days: S.set.tfaTrustDays, maxDays: 730 } });
+  else if (sub === 'kayitlar') { const row = m => ({ t: m.t, uname: (user(m.u) || {}).name || '—', to: m.to || '', sub: m.sub || '', x: m.x || '', status: m.status || 'Gönderildi', provider: m.provider || '' });
+    o.kayitlar = [['mail', S.mailLog], ['wa', S.waLog], ['sms', S.smsLog]].map(([c, L]) => `<div class="panel"><div class="panel-h"><h3>${N9_CH[c]} kayıtları</h3><span class="muted" style="font-size:12px">Son 100 · demo: hiçbir ileti gerçekten gönderilmez</span></div>${pLogTbl((L || []).slice(0, 100).map(row), c)}</div>`).join(''); }
+  return o; }
+
+/* ---------------- işleyiciler: yönetim ---------------- */
+FORM.smsset = n9W(() => { n9S(); const w = S.wa;
+  if (me().admin) { w.wa_phone_id = v_('sm_pid').replace(/\s/g, ''); w.wa_waba_id = v_('sm_waba').replace(/\s/g, ''); const t = v_('sm_tok').trim(); if (t) w.wa_token = t; }
+  w.hourly = Math.max(1, +v_('sm_hr') || 60); w.wa_otp_tpl = v_('sm_ot').trim(); w.wa_otp_lang = v_('sm_ol').trim() || 'tr'; w.wa_note_on = $('#sm_non').checked; w.wa_note_tpl = v_('sm_nt').trim(); w.wa_note_lang = v_('sm_nl').trim() || 'tr';
+  w.wa_mkt_tpl = v_('sm_mt').trim(); w.wa_mkt_lang = v_('sm_ml').trim() || 'tr'; w.on = $('#sm_on').checked; P_WACHK = null;
+  if (w.on && !(w.wa_phone_id && w.wa_token)) { w.on = false; toast('WhatsApp ayarları kaydedildi; gönderim kapalı kaldı: önce Telefon numarası kimliği ve erişim anahtarını girin.', true); }
+  else toast('WhatsApp ayarları kaydedildi.');
+  save(); admDirtyClear(); render(); }, 'sms');
+ACT['wa-check'] = n9W(() => { n9S(); const w = S.wa;
+  P_WACHK = w.wa_phone_id && w.wa_token ? { ok: true, name: S.set.siteName + ' (demo)', number: 'demo numarası', quality: 'GREEN' } : { ok: false, error: 'Önce Telefon numarası kimliği ve erişim anahtarını kaydedin.' };
+  toast(P_WACHK.ok ? 'Demo: bağlantı testi benzetildi. Canlı sitede Meta\'ya bağlanılır.' : P_WACHK.error, !P_WACHK.ok); render(); }, 'sms');
+FORM.smstest = n9W(() => { n9S(); const w = S.wa, to = v_('st_to').trim();
+  if (!(w.wa_phone_id && w.wa_token)) return toast('Önce Telefon numarası kimliği ve erişim anahtarını kaydedin.', true);
+  S.waLog.unshift({ id: uid('w'), u: S.cur, to, x: `[${w.wa_otp_tpl || 'yangpazar_kod'}] 123456 doğrulama kodunuzdur.`, t: now(), ev: 'test', status: 'Gönderildi (demo)', provider: 'whatsapp' });
+  save(); toast('Deneme WhatsApp mesajı gönderildi (demo: Gönderim kayıtları\'na yazıldı).'); render(); }, 'sms');
+FORM.ngset = n9W(() => { n9S(); const s = S.sms; const u = $('#ng_u');
+  if (u && !u.disabled) { const h = v_('ng_h').trim(); if (h.length > 11) return toast('SMS başlığı en çok 11 karakter olabilir.', true); s.user = v_('ng_u').trim(); s.header = h; const p = v_('ng_p'); if (p) s.pass = p; }
+  s.on = $('#ng_on').checked; s.hourly = Math.max(1, +v_('ng_hr') || 60); s.provider = 'NetGSM'; save(); admDirtyClear(); toast('SMS ayarları kaydedildi.'); render(); }, 'sms');
+FORM.ngtest = n9W(() => { n9S(); const s = S.sms; if (!(s.user && s.pass && s.header)) return toast('Önce kullanıcı kodu, API şifresi ve SMS başlığını kaydedin.', true);
+  S.smsLog.unshift({ id: uid('m'), u: S.cur, to: v_('ng_to').trim(), x: smsFill('{site} deneme SMS\'i. Deneme kodu: 123456'), t: now(), ev: 'test', status: 'Gönderildi (demo)', provider: 'netgsm' });
+  save(); toast('Test SMS gönderildi (demo: Gönderim kayıtları\'na yazıldı).'); render(); }, 'sms');
+FORM.ntfpol = n9W(() => { n9S(); const N = S.notify; N.tfa = v_('np_tfa') || 'wa'; N.reset = v_('np_reset') || 'mail';
+  ['order', 'money'].forEach(g => { N[g] = N[g] || {}; ['mail', 'wa', 'sms'].forEach(c => { const i = $('#np_' + g + '_' + c); if (i) N[g][c] = i.checked; }); });
+  save(); admDirtyClear(); toast('Bildirim kanalları kaydedildi.'); render(); }, 'sms');
+FORM.tfatrust = n9W(() => { const n = Math.round(+v_('tt_days')); if (!(n >= 1 && n <= 730)) return toast('1 ile 730 gün arasında bir sayı yazın.', true);
+  S.set.tfaDevice = $('#tt_dev').checked; S.set.tfaTrustDays = n; save(); admDirtyClear(); toast('Giriş doğrulaması ayarı kaydedildi.'); render(); }, 'sms');
+
+/* ---------------- tanınan cihazlar (bu tarayıcı = yerel cihaz kimliği) ---------------- */
+let N9_DEV = '';
+function n9DevId() { if (N9_DEV) return N9_DEV; try { N9_DEV = localStorage.getItem('yangpazar_dev') || ''; } catch (e) { N9_DEV = ''; }
+  if (!N9_DEV) { N9_DEV = 'dv' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('yangpazar_dev', N9_DEV); } catch (e) {} } return N9_DEV; }
+function n9Ua() { const a = navigator.userAgent || ''; const b = /Edg\//.test(a) ? 'Edge' : /Firefox\//.test(a) ? 'Firefox' : /Chrome\//.test(a) ? 'Chrome' : /Safari\//.test(a) ? 'Safari' : 'Tarayıcı';
+  const o = /iPhone|iPad/.test(a) ? 'iPhone / iPad' : /Android/.test(a) ? 'Android' : /Windows/.test(a) ? 'Windows' : /Mac OS X/.test(a) ? 'macOS' : /Linux/.test(a) ? 'Linux' : 'Bilinmeyen sistem'; return b + ' · ' + o; }
+const n9DevLive = u => (u.devs || []).filter(x => x.used > now() - (+S.set.tfaTrustDays || 365) * D);
+const n9Known = u => n9DevLive(u).some(x => x.id === n9DevId());
+function n9DevAdd(u) { if (!u || !u.id) return; const id = n9DevId(); u.devs = (u.devs || []).filter(x => x.id !== id); u.devs.unshift({ id, ua: n9Ua(), created: now(), used: now() }); save(); }
+function n9DevView(u) { if (u.devs == null) { u.devs = [{ id: n9DevId(), ua: n9Ua(), created: now() - 12 * D, used: now() }, { id: 'dv_demo_' + u.id, ua: 'Safari · iPhone / iPad', created: now() - 40 * D, used: now() - 6 * D }]; save(); }
+  return { deviceMode: S.set.tfaDevice !== false, devices: n9DevLive(u).sort((a, b) => b.used - a.used).map(x => ({ id: x.id, ua: x.ua, created: x.created, used: x.used, current: x.id === n9DevId() })) }; }
+ACT['dev-del'] = (d) => { const u = me(); if (!u) return; u.devs = (u.devs || []).filter(x => x.id !== d.id); save(); toast('Cihaz kaldırıldı; o cihazdan girişte yeniden kod sorulur.'); render(); };
+ACT['logout-all'] = (d, e) => { const u = me(); if (!u) return; const b = e && e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+  if (b && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Emin misiniz? Tekrar basın'; setTimeout(() => { if (b.isConnected) render(); }, 4000); return; }
+  u.devs = []; save(); toast('Tüm cihazlardan çıkış yapıldı; tanınan cihazlar silindi. Bir sonraki girişte kod sorulur.'); render(); };
+
+/* ---------------- Hesabım › 2 adımlı doğrulama ve giriş kodu ---------------- */
+tfaPanel = function (u) { if (!S.set.tfaOn) return ''; const R = n9Rd(), m = u.tfa || ''; return n9TfaPanel(u, R.waCode, R.sms, m ? n9DevView(u) : null); };
+const N9_TFAL = { wa: 'WhatsApp', sms: 'SMS', mail: 'e-posta' };
+/* kod kanalı: üyenin seçtiği, o kullanılamıyorsa Bildirim kanalları'ndaki sıra, sonra kalanlar (canlıdaki Channels::codeOrder) */
+function n9CodeCh(u, pref) { const R = n9Rd(); const ok = c => c === 'mail' ? !!u.email : !!u.tel && (c === 'wa' ? R.waCode : R.sms);
+  const L = [pref, S.notify.tfa, 'mail', 'wa', 'sms'].filter((c, i, a) => c && a.indexOf(c) === i && ok(c)); return L[0] || pref || 'mail'; }
+{ const t0 = tfaStart; tfaStart = function (uid_, m, purpose, onOk) { n9S(); const u = user(uid_); if (purpose !== 'enable') m = n9CodeCh(u, m);
+    if (purpose === 'login' || purpose === 'enable') { const o = onOk; onOk = () => { n9DevAdd(user(uid_)); o(); }; }
+    return t0(uid_, m, purpose, onOk); }; }
+{ const s0 = tfaSend; tfaSend = function () { if (!TFA || TFA.m !== 'wa') return s0();
+    const u = user(TFA.u); TFA.code = String(Math.floor(100000 + Math.random() * 900000)); TFA.exp = now() + 3 * 60000; TFA.sent = now(); TFA.tries = 0; n9S();
+    S.waLog.unshift({ id: uid('w'), u: u.id, to: u.tel, x: `[${S.wa.wa_otp_tpl || 'yangpazar_kod'}] ${TFA.code} doğrulama kodunuzdur.`, t: now(), ev: 'tfa', status: 'Gönderildi (demo)', provider: 'whatsapp' }); save(); }; }
+{ const m0 = mTfa; mTfa = function (err) { m0(err); if (!TFA) return; const f = document.querySelector('#modal form[data-form=tfaf]'); if (!f) return; const u = user(TFA.u);
+    const n = f.querySelector('.note-info'); if (n) n.innerHTML = `${({ wa: 'WhatsApp numaranıza', sms: 'Telefonunuza SMS ile', mail: 'E-posta adresinize' })[TFA.m] || 'E-posta adresinize'} (<b>${esc(TFA.m === 'mail' ? maskMail(u.email) : maskTel(u.tel))}</b>) 6 haneli bir kod gönderdik. Kod 3 dakika geçerlidir.`;
+    const sw = f.querySelector('[data-act=tfa-switch]'); if (sw) { const alt = n9TfaAlt(u); if (alt) sw.textContent = alt === 'mail' ? 'E-postaya gönder' : N9_TFAL[alt] + ' olarak gönder'; else sw.remove(); }
+    const dc = f.querySelector('.demo-code'); if (dc) dc.innerHTML = dc.innerHTML.replace('SMS ve e-posta servisi', 'WhatsApp, SMS ve e-posta servisi'); }; }
+function n9TfaAlt(u) { if (!TFA) return ''; if (TFA.m !== 'mail') return u.email ? 'mail' : ''; if (!u.tel) return ''; const R = n9Rd();
+  return [u.tfa, S.notify.tfa, 'wa', 'sms'].find(c => c === 'wa' ? R.waCode : c === 'sms' ? R.sms : false) || ''; }
+ACT['tfa-switch'] = () => { if (!TFA) return; const alt = n9TfaAlt(user(TFA.u)); if (!alt) return; TFA.m = alt; tfaSend(); mTfa(); };
+ACT['tfa-save'] = () => { const u = me(); if (!u) return; const R = n9Rd(); const v = (document.querySelector('input[name=tfa]:checked') || {}).value || ''; if (v === (u.tfa || '')) return toast('Değişiklik yok.');
+  if ((v === 'wa' || v === 'sms') && !u.tel) return toast('Telefonla kod için önce profilinize cep telefonunuzu ekleyin.', true);
+  if (v === 'wa' && !R.waCode) return toast('WhatsApp ile doğrulama şu an kullanılamıyor.', true); if (v === 'sms' && !R.sms) return toast('SMS ile doğrulama şu an kullanılamıyor.', true);
+  if (v === 'mail' && !u.email) return toast('Önce profilinize e-posta ekleyin.', true);
+  if (v) return tfaStart(u.id, v, 'enable', () => { u.tfa = v; save(); notify(u.id, `2 adımlı doğrulama açıldı (${N9_TFAL[v]}).`, '#hesabim'); toast('2 adımlı doğrulama açıldı.'); render(); });
+  tfaStart(u.id, u.tfa, 'disable', () => { u.tfa = ''; save(); notify(u.id, '2 adımlı doğrulama kapatıldı.', '#hesabim'); toast('2 adımlı doğrulama kapatıldı.'); render(); }); };
+/* yeni cihaz kuralı: kod bir kez girilen tarayıcıda (süre dolmadıysa) tekrar sorulmaz */
+{ const a0 = ACT.as; ACT.as = (d, e) => { const u = user(d.id); n9S();
+    if (u && u.id && !d.ok && needTfa(u) && S.set.tfaDevice !== false && n9Known(u)) { const x = u.devs.find(y => y.id === n9DevId()); if (x) x.used = now(); return a0(Object.assign({}, d, { ok: 1 }), e); }
+    return a0(d, e); }; }
 render();
 
 </script>

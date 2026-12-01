@@ -16,7 +16,7 @@ const safeUrl = u => { u=String(u||'').trim(); return /^(https?:\/\/|#|\/(?!\/))
     'admin-tk':()=>admGo('destek','talepler'),
     'adm-tk':(d)=>{ ui.tk=d.id; ui.tkf='hepsi'; admGo('destek','talepler',{f:'hepsi'}); },
     'adm-wdq':(d)=>{ const w=S.wd.find(x=>x.id===d.id); ui.egpQ=w?(w.name||''):''; admGo('cekim','talepler',{f:'tumu',q:ui.egpQ||null}); },
-    ntab:(d)=>admGo('sms',{tpl:'sablonlar',mail:'eposta',sms:'sms',log:'kayitlar'}[d.t]||d.t),
+    ntab:(d)=>admGo('sms',{tpl:'sablonlar',mail:'eposta',wa:'whatsapp',sms:'sms',ch:'kanallar',log:'kayitlar'}[d.t]||d.t),
     tkf:(d)=>{ ui.tkf=d.f; ui.tk=null; if(inAdm()) admSet({f:d.f}); else render(); },
     exf:(d)=>{ ui.exf=d.f; if(inAdm()) admSet({f:d.f}); else render(); },
     adf:(d)=>{ ui.adf=d.t; if(inAdm()) admSet({f:d.t}); else render(); },

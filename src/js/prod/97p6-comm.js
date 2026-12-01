@@ -21,8 +21,6 @@ if (YP_PROD) document.head.insertAdjacentHTML('beforeend', `<style id="p6css">
 .p6rate{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12.5px}
 .p6rate i{display:block;height:8px;border-radius:4px;background:var(--accent);min-width:2px}
 .p6tpl .tplsec .note{font-size:12.5px}
-.phone.wa{background:#e7f8de;color:#111b21;border-radius:10px;padding:8px 10px}.phone.wa small{color:#56656d}
-:root[data-theme="dark"] .phone.wa{background:#1f3b2c;color:#e9edef}:root[data-theme="dark"] .phone.wa small{color:#9fb0b6}
 .ls-login .qr a{display:inline-flex;align-items:center}
 .tk-list .tkb{display:inline-block;margin-left:4px;background:var(--bad);color:var(--on-solid);border-radius:9px;font-size:10.5px;padding:0 6px;font-weight:700}
 </style>`);
@@ -231,30 +229,9 @@ function p6FlLoad() { if (P6.flLoad) return; P6.flLoad = true;
 /* ================= yönetim: mesaj şablonları [sms] ================= */
 function p6TplLoad() { if (P6.tplLoad) return; P6.tplLoad = true;
   call('GET', 'admin/templates', null, { quiet: true }).then(j => { P6.tpl = j.data || {}; }, e => { P6.tpl = { err: apiErr(e) }; }).finally(() => { P6.tplLoad = false; render(); }); }
-function p6WaPrev(x, fixed) { const ch = (P6.tpl && P6.tpl.channels) || {};
-  if (fixed) return `<div class="phone wa"><small>WhatsApp · ${esc(ch.waOtpTpl || 'yangpazar_kod')} (kimlik doğrulama)</small><p><b>482913</b> doğrulama kodunuzdur. Güvenliğiniz için bu kodu kimseyle paylaşmayın.</p><small>[ Kodu kopyala ]</small></div><div class="muted" style="font-size:11.5px;margin-top:4px">Metni Meta belirler; yalnız kod değişir.</div>`;
-  const m = smsFill(x || ''); return `<div class="phone wa"><small>WhatsApp · ${esc(ch.waNoteTpl || 'yangpazar_bildirim')} (bildirim)</small><p>${esc(m) || '<span class="muted">Mesaj boş</span>'}</p></div><div class="muted" style="font-size:11.5px;margin-top:4px">${m.length} / 900 karakter · Meta şablonunun {{1}} değişkeni</div>`; }
-var p6MailVars = { link: (S && S.set && S.set.siteUrl ? String(S.set.siteUrl).replace(/\/$/, '') : location.origin) + '/#sifre-…' };
+/* p6WaPrev, p6MailVars, şablon sayfası görünümü (p6TplView): 63-notify-ui.js (demo ile paylaşılır) */
 function p6TplPage() { const d = P6.tpl; if (!d) { p6TplLoad(); return { body: pLoading() }; } if (d.err) return { body: p6ErrBox(d) };
-  const L = d.templates || []; if (!L.length) return { body: emptyBox('Şablon yok', '') };
-  const k = L.some(t => t.k === ui.tplk) ? ui.tplk : L[0].k; const T = L.find(t => t.k === k), ch = d.channels || {};
-  S.mail.fromName = ch.fromName || S.set.siteName; S.mail.from = ch.from || '';
-  const chip = (on, l) => `<i class="${on ? 'ok' : ''}">${l} ${on ? 'açık' : 'kapalı'}</i>`;
-  const list = `<div class="panel tpl-list"><div class="panel-h"><h3>Şablonlar</h3></div>${L.map(x => `<button class="${x.k === k ? 'on' : ''}" data-act="tplk" data-k="${esc(x.k)}"><b>${esc(x.name)}</b><span>${x.mail ? chip(x.mail.on, 'E-posta') : ''}${x.wa ? (x.wa.fixed ? '<i class="ok">WhatsApp · Meta şablonu</i>' : chip(x.wa.on, 'WhatsApp')) : ''}</span></button>`).join('')}</div>`;
-  const M = T.mail, W = T.wa;
-  const form = `<form class="panel tpl-form" data-form="tplsave" data-k="${esc(k)}"><div class="panel-h" style="flex-wrap:wrap"><div><h3>${esc(T.name)}</h3><span class="muted" style="font-size:12px"><b>Ne zaman:</b> ${esc(T.when)} · <b>Kime:</b> ${esc(T.to)}</span></div><div class="hstack"><button type="button" class="btn btn-sm" data-act="tpldef" data-k="${esc(k)}" ${(M && M.custom) || (W && W.custom) ? '' : 'disabled'}>Varsayılana döndür</button></div></div>
-    <div class="panel-b stack">
-      <div class="tplvars"><span class="muted">Değişken ekle (imlecin olduğu yere):</span>${Object.entries(d.vars || {}).map(([v, l]) => `<button type="button" class="chip" data-act="tpvar" data-v="${esc(v)}" title="${esc(l)}">${esc(v)}</button>`).join('')}</div>
-      ${M ? `<section class="tplsec"><div class="tplsec-h"><b>E-posta</b><label class="chk" for="tp_me"><input type="checkbox" id="tp_me" ${M.on ? 'checked' : ''} ${T.always ? 'disabled title="Her zaman gönderilir"' : ''}> ${T.always ? 'Her zaman gönderilir' : 'Gönderilsin'}</label></div>
-        ${ch.mail ? '' : '<div class="note note-warn">E-posta gönderimi kapalı; şablon kaydedilir ama e-posta gitmez. <a href="#yonetim/sms/eposta">E-posta ayarları</a></div>'}
-        ${M.needCode ? '<div class="note note-info">Bu e-postada <b class="mono">{kod}</b> değişkeni zorunludur; üyeye giden kod oraya yazılır.' + (k === 'reset' ? ' <b class="mono">{link}</b> tek kullanımlık sıfırlama bağlantısıdır.' : '') + '</div>' : ''}
-        <div class="tplgrid"><div class="stack" style="gap:8px;min-width:0"><div class="fld"><label for="tp_ms">Konu</label><input class="inp" id="tp_ms" value="${esc(M.s)}" data-change="tplprev" maxlength="200"></div><div class="fld"><label for="tp_mb">Metin</label><textarea class="inp" id="tp_mb" rows="9" data-change="tplprev" maxlength="5000">${esc(M.b)}</textarea></div></div><div id="tpv_m">${mailPreview(M.s, M.b, p6MailVars)}</div></div></section>` : ''}
-      ${W ? `<section class="tplsec"><div class="tplsec-h"><b>WhatsApp</b>${W.fixed ? '<span class="pill p-tamam">Meta şablonu · sabit</span>' : `<label class="chk" for="tp_se"><input type="checkbox" id="tp_se" ${W.on ? 'checked' : ''}> Gönderilsin</label>`}</div>
-        ${W.fixed ? `<div class="note note-info">Bu ileti Meta'da onaylı <b>kimlik doğrulama</b> şablonuyla (<b class="mono">${esc(ch.waOtpTpl || 'yangpazar_kod')}</b>) gider. Metni Meta belirler ve buradan değiştirilemez; yalnız 6 haneli kod gönderilir.</div><div class="tplgrid"><div></div><div id="tpv_s">${p6WaPrev('', true)}</div></div>`
-          : `${ch.waNote ? '' : '<div class="note note-warn">WhatsApp bildirimleri kapalı (bildirim şablonu ayarlanmamış); metin kaydedilir ama WhatsApp gitmez. <a href="#yonetim/sms/whatsapp">WhatsApp ayarları</a></div>'}
-          <div class="tplgrid"><div class="fld" style="min-width:0"><label for="tp_sb">WhatsApp metni (bizim taraf)</label><textarea class="inp" id="tp_sb" rows="4" data-change="tplprev" maxlength="900">${esc(W.x)}</textarea><span class="muted" style="font-size:11.5px">Bu metin Meta'da onaylı bildirim şablonunuzun (<b class="mono">${esc(ch.waNoteTpl || 'yangpazar_bildirim')}</b>) {{1}} değişkenine yazılır; şablonun kendisi Meta'da sabittir. Tek satır, en çok 900 karakter.</span></div><div id="tpv_s">${p6WaPrev(W.x)}</div></div>`}</section>` : ''}
-    </div>${aSave('Şablonu kaydet')}</form>`;
-  return { desc: 'Bildirim e-postalarının konu ve metnini, WhatsApp bildirimlerinde bizim tarafımızdaki metni düzenleyin. Doğrulama kodu ve şifre sıfırlama WhatsApp iletileri Meta şablonudur ve değişmez.', body: `<div class="tpled p6tpl">${list}${form}</div>` }; }
+  return p6TplView(d); }
 
 /* ================= yönetim sayfaları ================= */
 { const v0 = vAdmin; vAdmin = function (P) { P = P || admParse('yonetim'); if (!isPanel()) return v0(P);

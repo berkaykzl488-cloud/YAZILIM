@@ -22,6 +22,7 @@ demo/migrate.js
 60-admin-shell.js
 61-admin-tabs.js
 62-admin-panels.js
+63-notify-ui.js
 70-support.js
 71-modals.js
 demo/kits.js
@@ -65,5 +66,6 @@ prod/98p7-actions.js
 prod/98s-csp.js
 96-arayuz09.js
 64-egp-set.js
+demo/notify.js
 prod/98n-notify.js
 99z-start.js

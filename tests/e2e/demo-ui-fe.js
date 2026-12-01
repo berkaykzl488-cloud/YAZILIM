@@ -220,6 +220,60 @@ const ok = (name, cond, info) => { if (cond) { PASS++; console.log('PASS  ' + na
     await ctx.close();
   }
 
+  /* ---------- 0.9 bildirimleri demoda: E-posta, WhatsApp & SMS sayfaları, bildirim kanalları, tanınan cihazlar ---------- */
+  for (const W of [390, 1280]) {
+    const { ctx, P } = await open(W, W === 390 ? 844 : 900, 'n9-' + W);
+    await P.evaluate(() => ACT.as({ id: 'admin', ok: 1 })); await P.waitForTimeout(300);
+    await nav(P, 'yonetim/sms/whatsapp', 500);
+    const subs = await P.evaluate(() => [...document.querySelectorAll('#app nav.asub a')].map(a => a.textContent.trim()).join('|'));
+    ok(`${W} px menü "E-posta, WhatsApp & SMS": Mesaj şablonları, E-posta ayarları, WhatsApp, SMS (NetGSM), Bildirim kanalları, Gönderim kayıtları`,
+      /^Mesaj şablonları\|E-posta ayarları\|WhatsApp\|SMS \(NetGSM\)\|Bildirim kanalları\|Gönderim kayıtları/.test(subs) && /E-posta, WhatsApp & SMS/.test(await P.evaluate(() => document.querySelector('#app').innerText)), subs);
+    const wa = await P.evaluate(() => ({ f: !!document.querySelector('form[data-form=smsset] #sm_pid') && !!document.querySelector('#sm_waba') && document.querySelector('#sm_tok').type === 'password' && !!document.querySelector('#sm_ot'),
+      empty: !document.querySelector('#sm_pid').value && !document.querySelector('#sm_tok').value, help: /WhatsApp kurulumu/.test(document.querySelector('#app').innerText) }));
+    ok(`${W} px WhatsApp: Meta Cloud API alanları (numara kimliği, WABA, maskeli anahtar, şablon adları) boş başlar, kurulum kutusu, yatay taşma yok`, wa.f && wa.empty && wa.help && await noOverflow(P), JSON.stringify(wa));
+    if (W === 390) await shot(P, 'n9-whatsapp-390');
+    if (W === 1280) {
+      await P.fill('#sm_pid', '000000000000000'); await P.fill('#sm_tok', 'DEMO-ORNEK-ANAHTAR-xy'); await P.check('#sm_on');
+      await P.click('form[data-form=smsset] .asave button'); await P.waitForTimeout(400);
+      ok('WhatsApp kaydedildi: açık, anahtar yalnız son iki karakterle görünür (alan boş)', await P.evaluate(() => S.wa.on === true && S.wa.wa_phone_id === '000000000000000' && !document.querySelector('#sm_tok').value && /••••xy/.test(document.querySelector('#app').innerText)));
+      await P.click('form[data-form=smstest] button'); await P.waitForTimeout(300);
+      ok('WhatsApp deneme mesajı → bildirim + gönderim kaydı', await P.evaluate(() => S.waLog[0].ev === 'test' && /Deneme WhatsApp/.test(document.querySelector('#toasts').innerText)));
+    }
+    await nav(P, 'yonetim/sms/sms', 500);
+    const sm = await P.evaluate(() => ({ u: !!document.querySelector('form[data-form=ngset] #ng_u'), p: (document.querySelector('#ng_p') || {}).type, h: !!document.querySelector('#ng_h'), on: !!document.querySelector('#ng_on'), t: /Test SMS gönder/.test(document.querySelector('#app').innerText) }));
+    ok(`${W} px SMS (NetGSM): kullanıcı kodu, maskeli şifre, başlık, açık/kapalı, "Test SMS gönder", yatay taşma yok`, sm.u && sm.p === 'password' && sm.h && sm.on && sm.t && await noOverflow(P), JSON.stringify(sm));
+    if (W === 390) await shot(P, 'n9-sms-390');
+    await nav(P, 'yonetim/sms/kanallar', 500);
+    const kn = await P.evaluate(() => ({ g: ['order', 'money'].every(g => ['mail', 'wa', 'sms'].every(c => !!document.querySelector(`#np_${g}_${c}`))), tfa: !!document.querySelector('#np_tfa'), rs: !!document.querySelector('#np_reset'), dev: !!document.querySelector('#tt_dev'), days: !!document.querySelector('#tt_days') }));
+    ok(`${W} px Bildirim kanalları: Siparişler / Para çekme sonucu × e-posta / WhatsApp / SMS, kod ve sıfırlama sırası, yeni cihaz kuralı, yatay taşma yok`, kn.g && kn.tfa && kn.rs && kn.dev && kn.days && await noOverflow(P), JSON.stringify(kn));
+    if (W === 390) await shot(P, 'n9-kanallar-390');
+    if (W === 1280) {
+      await P.uncheck('#np_money_wa'); await P.click('form[data-form=ntfpol] .asave button'); await P.waitForTimeout(300);
+      ok('Bildirim kanalları kaydedildi (demo durumu)', await P.evaluate(() => S.notify.money.wa === false && S.notify.order.wa === true));
+      await nav(P, 'yonetim/sms/sablonlar', 500); await P.click('.tpl-list [data-act=tplk][data-k=completed]'); await P.waitForTimeout(300);
+      ok('Mesaj şablonları: sipariş olayında e-posta, WhatsApp ve SMS (karakter sayacı)', await P.evaluate(() => !!document.querySelector('#tp_ms') && !!document.querySelector('#tp_sb') && !!document.querySelector('#tp_xb') && /karakter · /.test(document.querySelector('#tpv_x').innerText)));
+      await P.click('.tpl-list [data-act=tplk][data-k=welcome]'); await P.waitForTimeout(300);
+      ok('Mesaj şablonları: hoş geldin "Yalnız site içi bildirim"', await P.evaluate(() => /Yalnız site içi bildirim/.test(document.querySelector('.tpl-form').innerText) && !document.querySelector('#tp_ms')));
+      await nav(P, 'yonetim/sms/kayitlar', 500);
+      ok('Gönderim kayıtları: e-posta, WhatsApp, SMS', await P.evaluate(() => /E-posta kayıtları[\s\S]*WhatsApp kayıtları[\s\S]*SMS kayıtları/.test(document.querySelector('#app').innerText)) && await noOverflow(P));
+      // üye: WhatsApp ile 2FA açık → tanınan cihazlar
+      await P.evaluate(() => { const u = user('u2'); u.tfa = 'wa'; u.devs = null; save(); ACT.as({ id: 'u2', ok: 1 }); }); await P.waitForTimeout(300);
+      await nav(P, 'hesabim', 400); await P.evaluate(() => { ui.tab = 'profil'; render(); }); await P.waitForTimeout(300);
+      const dv = await P.evaluate(() => ({ wa: !!document.querySelector('#tf_wa') && !document.querySelector('#tf_wa').disabled, n: document.querySelectorAll('.n9dev [data-act=dev-del]').length, all: !!document.querySelector('[data-act=logout-all]') }));
+      ok('Hesabım: WhatsApp ile kod seçilebilir, Tanınan cihazlar listesi ve "Tüm cihazlardan çık"', dv.wa && dv.n === 2 && dv.all && await noOverflow(P), JSON.stringify(dv));
+      await P.locator('.n9dev [data-act=dev-del]').last().click(); await P.waitForTimeout(250);
+      ok('cihaz kaldırıldı', await P.evaluate(() => document.querySelectorAll('.n9dev [data-act=dev-del]').length === 1));
+      await P.click('[data-act=logout-all]'); await P.waitForTimeout(100); await P.click('[data-act=logout-all]'); await P.waitForTimeout(250);
+      ok('Tüm cihazlardan çık: tanınan cihaz kalmadı', await P.evaluate(() => (user('u2').devs || []).length === 0));
+      await P.evaluate(() => { S.cur = null; save(); ACT.as({ id: 'u2' }); }); await P.waitForTimeout(300);
+      ok('tanınmayan cihaz: giriş kodu WhatsApp\'a gider (kayıtta)', await P.evaluate(() => !!document.querySelector('#modal form[data-form=tfaf]') && /WhatsApp/.test(document.querySelector('#modal').innerText) && S.waLog[0].ev === 'tfa'));
+      await P.evaluate(() => { document.querySelector('#tf_code').value = TFA.code; }); await P.click('form[data-form=tfaf] button.btn-primary'); await P.waitForTimeout(300);
+      await P.evaluate(() => { S.cur = null; save(); render(); ACT.as({ id: 'u2' }); }); await P.waitForTimeout(300);
+      ok('tanınan cihaz: ikinci girişte kod sorulmaz', await P.evaluate(() => S.cur === 'u2' && !document.querySelector('#modal form[data-form=tfaf]')));
+    }
+    await ctx.close();
+  }
+
   ok('konsol / sayfa hatası yok', !errs.length, errs.join('\n'));
   await browser.close();
   console.log(`\n${PASS} geçti, ${FAIL} kaldı · ekran görüntüleri: ${SHOTS}`);

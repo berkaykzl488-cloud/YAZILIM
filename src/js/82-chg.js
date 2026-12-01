@@ -62,6 +62,6 @@ document.addEventListener('keydown',e=>{ if(!e.target||e.target.id!=='q') return
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(i>=0) it[i].classList.remove('on'); i=e.key==='ArrowDown'?(i+1)%it.length:(i<=0?it.length-1:i-1); it[i].classList.add('on'); it[i].scrollIntoView({block:'nearest'}); }
   else if(e.key==='Enter'&&i>=0&&it[i].tagName==='A'){ e.preventDefault(); location.hash=it[i].getAttribute('href').slice(1); qClose(); e.target.blur(); }
   else if(e.key==='Escape'){ qClose(); } });
-document.addEventListener('focusin',e=>{ const id=e.target&&e.target.id; if(['tp_ms','tp_mb','tp_sb'].includes(id)) ui.tplf=id; });
+document.addEventListener('focusin',e=>{ const id=e.target&&e.target.id; if(['tp_ms','tp_mb','tp_sb','tp_xb'].includes(id)) ui.tplf=id; });
 document.addEventListener('input',e=>{const el=e.target; if(el.id==='q') return qSug(el.value); if(el.id==='f_sq') return sqApply(el.value); if(el.id==='egp_q') return egpApply(el.value); if(['wdcalc','tplprev','mailprev','calc','qty','depcalc','ex-calc','smsprev','supv','ccfmt','seoprev','utm','srvq'].includes(el.dataset.change)) CHG[el.dataset.change](el);});
 
