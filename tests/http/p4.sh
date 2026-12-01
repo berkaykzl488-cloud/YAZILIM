@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# P4 uçtan uca HTTP testleri: Yang Borsası (alım siparişi, satış emri, operatör konsolu, kapat/aç), EP mağazası, izinler, defter.
+# P4 + 0.9 uçtan uca HTTP testleri: Yang Borsası (0.9: otomatik fiyat R / AL / SAT tavanı, otomatik eşleşme, bölme, kârsız uyarısı, kalanı iptal, parça teslim, eşzamanlılık), EP mağazası, izinler, defter.
 # Canlıdaki yükseltme senaryosu: P3 sürümü ($P3_REF) sihirbazla kurulur, üzerinde veri oluşur (bakiye, çekim talebi) →
 # P4 kodu (çalışma ağacı) üzerine kopyalanır → ilk istek ex_* / ep_* tablolarını ve göç 0005'i ekler, veri korunur.
 # Üç oturum: alıcı (B), satıcı (C, satış emri), operatör ([borsa]); ayrıca [borsa_ayar], [ep], [ilan] çalışanları ve yönetici.
